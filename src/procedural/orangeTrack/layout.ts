@@ -1,3 +1,4 @@
+import type { LoopPlan } from '../../stunts';
 import { createTrack, type Track } from '../../track';
 import { DEG, pieceHeading, piecesLength, smoothstep, withJumps, type Jump, type Piece } from '../../trackPieces';
 
@@ -18,11 +19,13 @@ const DECK_LEVELS = [
 
 /** The jumps of the course (R418), on its straights and clear of the gates and of the decks above. */
 export const FORJA_SOLAR_JUMPS: readonly Jump[] = [
-  { at: 480, kind: 'bridge' }, { at: 1250, kind: 'relief' }, { at: 2100, kind: 'bridge' }, { at: 3200, kind: 'relief' },
+  { at: 480, kind: 'bridge' }, { at: 1250, kind: 'relief' }, { at: 2100, kind: 'broken' }, { at: 3200, kind: 'relief' },
   { at: 4000, kind: 'bridge' }, { at: 6750, kind: 'bridge' }, { at: 7750, kind: 'relief' }, { at: 8450, kind: 'relief' },
-  { at: 9150, kind: 'bridge' }, { at: 10030, kind: 'relief' }, { at: 11600, kind: 'bridge' }, { at: 13150, kind: 'bridge' },
+  { at: 9150, kind: 'bridge' }, { at: 10030, kind: 'relief' }, { at: 11600, kind: 'broken' }, { at: 13150, kind: 'bridge' },
   { at: 13980, kind: 'relief' },
 ];
+/** R427: on the longest straight, well past the gate of the double bridge. */
+export const FORJA_SOLAR_LOOPS: readonly LoopPlan[] = [{ at: 7330, side: 1 }];
 
 export function orangeTrackLayout(seed = 49103): { track: Track; length: number; joints: number[] } {
   let randomState = seed >>> 0;

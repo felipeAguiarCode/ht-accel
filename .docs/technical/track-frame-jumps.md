@@ -16,7 +16,7 @@
 
 ## Como está no jogo
 
-- **Duas peças** (`JUMP_SHAPES`): o relevo, de 2,3 m, com 50 m de subida e 66 m de descida; e a ponte, de 6 m, com 88 m e 118 m. A subida fica mais íngreme até o topo. A lista de cada pista está em `jumps`, no circuito.
+- **Três peças** (`JUMP_SHAPES`): o relevo, de 2,3 m, com 50 m de subida e 66 m de descida; a ponte, de 6 m, com 88 m e 118 m; e a ponte quebrada (R428), que termina numa ponta curvada e deixa 86 m sem pista ([nota](unrolled-loops.md)). A subida fica mais íngreme até o topo. A lista de cada pista está em `jumps`, no circuito.
 - **`withJumps(altura, saltos)`** soma as peças ao perfil da pista. A mesma função alimenta o desenho, a rampa da física e a IA, então não há malha nem colisão novas. A pintura da rampa, a luz do topo e os apoios da ponte ficam em `orangeTrack/jumps.ts`.
 - **`stepAir`** roda no passo do carro e devolve `jump` ou `land`. Os eventos ligam som, vibração, poeira, faíscas, clarão e a mola da carroceria.
 - **Não salta:** abaixo de 110 km/h, em duas rodas, ou curvando em grip acima de 26 m/s².
@@ -26,7 +26,7 @@
 
 ## Números
 
-Cada salto simulado em passo fixo, do chão ao pouso, nas 58 peças das oito pistas:
+Cada salto simulado em passo fixo, do chão ao pouso, nas 58 peças que as oito pistas tinham no R421 (desde o R428 são 54, sete delas quebradas):
 
 | Velocidade | Relevo | Ponte |
 | --- | --- | --- |

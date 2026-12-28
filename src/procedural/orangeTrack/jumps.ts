@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { RAIL_OFFSET, ROAD_HALF_WIDTH, getRoadSample, sceneryPoint } from '../../track';
-import { JUMP_SHAPES, jumpHeight, type Jump } from '../../trackPieces';
+import { RAIL_OFFSET, ROAD_HALF_WIDTH } from '../../track';
+import { JUMP_SHAPES, jumpGap, jumpHeight, type Jump } from '../../trackPieces';
 import { addInstances, canvasTexture, getRibbon, type Chunk } from '../../world/common';
+import { TUBE, beside, tube } from './stuntSigns';
 
 /**
  * What a jump of the toy track looks like (R418). Every lip has a painted red ramp with arrows, a line of light on the
@@ -17,22 +18,7 @@ export const JUMP_LOOK = {
   towers: [-28, 46], tower: 13.5, out: 2, cables: [8, 17, 26, 35],
 } as const;
 
-const TUBE = new THREE.CylinderGeometry(1, 1, 1, 8);
 const LAMP = new THREE.SphereGeometry(.42, 12, 8);
-const UP = new THREE.Vector3(0, 1, 0);
-
-function tube(a: THREE.Vector3, b: THREE.Vector3, radius: number): THREE.Matrix4 {
-  const axis = b.clone().sub(a), length = axis.length();
-  return new THREE.Matrix4().compose(a.clone().lerp(b, .5), new THREE.Quaternion().setFromUnitVectors(UP, axis.divideScalar(length)),
-    new THREE.Vector3(radius, length, radius));
-}
-
-/** Point beside the road: `offset` to one side of the centre line and `height` over the deck there. */
-function beside(distance: number, offset: number, height: number): THREE.Vector3 {
-  const point = sceneryPoint(getRoadSample(distance), offset);
-  point.y += height;
-  return point;
-}
 
 function rampArt(glow: boolean): THREE.CanvasTexture {
   return canvasTexture(512, 1024, ctx => {
@@ -135,12 +121,14 @@ export function createJumpScenery(jumps: readonly Jump[]) {
         named(edge, 'Jump lip light');
         group.add(edge);
       }
-      if (kind !== 'bridge') continue;
+      if (kind === 'relief') continue;
 
-      const { up, down } = JUMP_SHAPES.bridge, { bay, under } = JUMP_LOOK, edge = RAIL_OFFSET + .35;
+      // R428: a broken bridge has the same steel on both sides of what is missing.
+      const gap = jumpGap(kind), missing = (distance: number) => gap > 0 && distance > lip - 1 && distance < lip + gap + 1;
+      const { up, down } = JUMP_SHAPES[kind], { bay, under } = JUMP_LOOK, edge = RAIL_OFFSET + .35;
       const low = (distance: number, side: number) => beside(distance, side * edge, -jumpHeight(kind, distance - lip) - under);
       for (let distance = lip - up; distance < lip + down - bay / 2; distance += bay) {
-        if (!inside(distance)) continue;
+        if (!inside(distance) || missing(distance) || missing(distance + bay)) continue;
         const next = distance + bay, turn = Math.round((distance - lip + up) / bay) % 2 === 0;
         for (const side of [-1, 1]) {
           const a = low(distance, side), b = low(next, side);
@@ -149,7 +137,7 @@ export function createJumpScenery(jumps: readonly Jump[]) {
         }
         frame.push(tube(low(distance, -1), low(distance, 1), .14), tube(low(distance, turn ? -1 : 1), low(next, turn ? 1 : -1), .09));
       }
-      for (const place of JUMP_LOOK.towers) {
+      for (const place of gap ? [JUMP_LOOK.towers[0], gap + 30] : JUMP_LOOK.towers) {
         const distance = lip + place, drop = jumpHeight(kind, place) + under + .6;
         if (!inside(distance)) continue;
         for (const side of [-1, 1]) {
@@ -159,6 +147,12 @@ export function createJumpScenery(jumps: readonly Jump[]) {
           towers.push(tube(base, top, .4), tube(low(distance, side), base.clone().setY(low(distance, side).y), .22));
           lamps.push(new THREE.Matrix4().setPosition(top.x, top.y + .35, top.z));
           for (const reach of JUMP_LOOK.cables) for (const way of [-1, 1]) {
+            if (missing(distance + way * reach)) {
+              // Cut loose: it hangs from the tower.
+              const from = top.clone().lerp(base, .02 + .012 * reach / 8), knee = beside(distance + way * (3 + reach * .16), side * (RAIL_OFFSET + 2.4), 6 - reach * .1);
+              cables.push(tube(from, knee, .05), tube(knee, knee.clone().setY(knee.y - 7 - reach * .2), .05));
+              continue;
+            }
             cables.push(tube(top.clone().lerp(base, .02 + .012 * reach / 8), beside(distance + way * reach, side * (RAIL_OFFSET + .6), .8), .05));
           }
         }

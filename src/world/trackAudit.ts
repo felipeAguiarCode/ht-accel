@@ -3,6 +3,7 @@ import { CIRCUIT } from '../circuits';
 import { createAir, stepAir } from '../physics/air';
 import { ROAD_OBSTACLES } from '../obstacles';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, getRoadSample, roadPoint } from '../track';
+import { gapNear } from '../stunts';
 import type { RaceWorld } from '../world';
 
 export interface TrackFinding {
@@ -27,8 +28,8 @@ export const ROADBED_SURFACE = 'shoulder and guardrail foundation';
 function flights(): (distance: number) => number {
   const paths = (CIRCUIT.jumps ?? []).map(({ at }) => {
     const air = createAir(), path: [number, number][] = [];
-    for (let s = at - 40; s < at + 320; s += FASTEST / 120) {
-      stepAir(air, 1 / 120, FASTEST, s, { grade: ROSSO_TRACK.grade });
+    for (let s = at - 40; s < at + 460; s += FASTEST / 120) {
+      stepAir(air, 1 / 120, FASTEST, s, { grade: ROSSO_TRACK.grade, gap: distance => gapNear(ROSSO_TRACK, distance) !== null });
       if (air.airborne) path.push([s, air.height]);
     }
     return path;
@@ -46,7 +47,9 @@ function flights(): (distance: number) => number {
 /** Samples the rendered road against the physics centreline and probes its open driving space. */
 export function auditRoad(world: RaceWorld, from: number, to: number, step: number, playerDistance: number, elapsed: number) {
   const findings: TrackFinding[] = [];
-  const down = new THREE.Vector3(0, -1, 0), up = new THREE.Vector3(0, 1, 0);
+  // Along the way up of the road: inside a loop (R427) that is not the sky's.
+  const down = new THREE.Vector3(), up = new THREE.Vector3(), point = new THREE.Vector3();
+  const aboveSurface = (hit: THREE.Intersection) => point.copy(hit.point).sub(surface).dot(up);
   const ray = new THREE.Raycaster();
   const surface = new THREE.Vector3();
   const origin = new THREE.Vector3();
@@ -83,6 +86,10 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
         });
       }
       const sample = getRoadSample(s);
+      if (sample.up) up.copy(sample.up); else up.set(0, 1, 0);
+      down.copy(up).negate();
+      // R428: no road in a broken bridge, but the flight over it needs its room.
+      const open = gapNear(ROSSO_TRACK, s) !== null;
       const VEHICLE_CLEARANCE = CLEARANCE + flight(s);
       const grade = ROSSO_TRACK.grade(s);
       minGrade = Math.min(minGrade, grade);
@@ -92,7 +99,7 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
         roadPoint(sample, lateral, surface);
         ray.set(origin.copy(surface).addScaledVector(up, 0.45), down);
         ray.far = 1;
-        const supported = beds.some(mesh => {
+        const supported = open || beds.some(mesh => {
           const box = bounds.get(mesh)!;
           return surface.x >= box.min.x && surface.x <= box.max.x && surface.z >= box.min.z && surface.z <= box.max.z
             && ray.intersectObject(mesh, false).length > 0;
@@ -107,27 +114,28 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
         candidates.length = 0;
         for (const mesh of active) {
           const box = bounds.get(mesh)!;
-          if (surface.x < box.min.x || surface.x > box.max.x || surface.z < box.min.z || surface.z > box.max.z ||
-              box.max.y < surface.y - 0.6 || box.min.y > surface.y + VEHICLE_CLEARANCE) continue;
+          const reach = sample.up ? VEHICLE_CLEARANCE : 0;
+          if (surface.x < box.min.x - reach || surface.x > box.max.x + reach || surface.z < box.min.z - reach || surface.z > box.max.z + reach ||
+              box.max.y < surface.y - Math.max(0.6, reach) || box.min.y > surface.y + VEHICLE_CLEARANCE) continue;
           candidates.push(mesh);
         }
         ray.set(origin.copy(surface).addScaledVector(up, VEHICLE_CLEARANCE), down);
         ray.far = VEHICLE_CLEARANCE + 0.6;
         const hits = ray.intersectObjects(candidates, false);
         const road = hits.find(hit => hit.object.name === ROAD_SURFACE);
-        if (!road) findings.push({ distance: s, lateral, kind: 'surface-gap' });
+        if (open) { if (road && Math.abs(aboveSurface(road)) < 1) findings.push({ distance: s, lateral, kind: 'surface-height', metres: aboveSurface(road) }); }
+        else if (!road) findings.push({ distance: s, lateral, kind: 'surface-gap' });
         else {
-          const metres = road.point.y - surface.y;
+          const metres = aboveSurface(road);
           maxSurfaceError = Math.max(maxSurfaceError, Math.abs(metres));
           if (Math.abs(metres) > SURFACE_TOLERANCE) findings.push({ distance: s, lateral, kind: 'surface-height', metres });
         }
-        const pavementY = road?.point.y ?? surface.y;
+        const pavement = road ? aboveSurface(road) : 0;
         const blocks = (hit: THREE.Intersection) => hit.object.name !== ROAD_SURFACE &&
-          hit.point.y > pavementY + ABOVE_MARKINGS && hit.point.y <= pavementY + VEHICLE_CLEARANCE;
+          aboveSurface(hit) > pavement + ABOVE_MARKINGS && aboveSurface(hit) <= pavement + VEHICLE_CLEARANCE;
         let obstruction = hits.find(blocks);
         if (!obstruction) {
-          ray.set(origin.copy(surface).addScaledVector(up, ABOVE_MARKINGS), up);
-          ray.ray.origin.y = pavementY + ABOVE_MARKINGS;
+          ray.set(origin.copy(surface).addScaledVector(up, pavement + ABOVE_MARKINGS), up);
           ray.far = VEHICLE_CLEARANCE - ABOVE_MARKINGS;
           obstruction = ray.intersectObjects(candidates, false).find(blocks);
         }
@@ -136,7 +144,7 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
           const planned = ROAD_OBSTACLES.some(wagon =>
             (wagon.model ? object === wagon.model : /^ghost_(boxcar|subway_car|tank_car)(-lod)?$/.test(object)) &&
             s >= wagon.start - 0.2 && s <= wagon.end + 0.2 && Math.abs(lateral - wagon.lateral) <= wagon.halfWidth + 0.2);
-          findings.push({ distance: s, lateral, kind: 'intrusion', metres: obstruction.point.y - pavementY,
+          findings.push({ distance: s, lateral, kind: 'intrusion', metres: aboveSurface(obstruction) - pavement,
             object, ...(planned ? { planned: true } : {}) });
         }
       }

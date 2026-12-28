@@ -106,7 +106,7 @@ export function createProceduralScenery(root: THREE.Group, circuit: CircuitConfi
   const byGroup = new WeakMap<THREE.Object3D, Map<string, Cell>>();
   const shapes = new Map<string, Shape>();
   const resident = new Set<Cell>();
-  const track = circuit.track();
+  const track = circuit.track().ground ?? circuit.track();
   const position = new THREE.Vector3();
   const authored = new Set(edit?.props?.map(p => p.id));
   let station = false;

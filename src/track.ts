@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three';
 import { COAST_STAGES } from './stages';
+import type { GapSpan, LoopSpan } from './stunts';
 
 /**
  * Road cross-section of the selected circuit. Live bindings: `setActiveTrack` (called by `selectCircuit` in
@@ -67,7 +68,21 @@ export interface TrackProjection {
 export interface Track {
   /** Distinct drivable levels can occupy the same plan coordinates. */
   multilevel?: boolean;
+  /** R427: height that keeps two stretches of the planar physics apart (the elevation, unless the road is unrolled). */
+  level?(distance: number): number;
+  /** R427: the loops of the course, and the pieces of road that are missing (R428). */
+  loops?: readonly LoopSpan[];
+  gaps?: readonly GapSpan[];
+  /** R427: the road unrolled for the physics, and the ground under its loops for the terrain. */
+  readonly flat?: Track;
+  ground?: Track;
+  /** The driven track, seen from its ground view. */
+  driven?: Track;
+  /** R427: inside a loop, the road's own axes (true when there is one here). */
+  frameInto?(distance: number, frame: RoadFrame): boolean;
   readonly lapLength?: number;
+  /** R427: the lap of an unrolled circuit, which never closes on itself. */
+  readonly raceLap?: number;
   /** A route selection can move future rail segments while retaining the current track and vehicle bodies. */
   readonly revision?: number;
   /** Extra half-width of a shared junction, used by both driven models. */
@@ -87,6 +102,9 @@ export interface Track {
   /** dy/ds at a distance (negative downhill). */
   grade(distance: number): number;
 }
+
+/** The axes of a road that stands on its edge or hangs upside down (R427). */
+export interface RoadFrame { forward: THREE.Vector3; right: THREE.Vector3; up: THREE.Vector3 }
 
 export const createFlatSample = (): FlatSample => ({ x: 0, y: 0, z: 0, heading: 0, curvature: 0, grade: 0 });
 
@@ -255,6 +273,8 @@ export interface RoadSample {
   /** Right-positive curvature, 1/m. */
   curvature: number;
   bank?: number;
+  /** Inside a loop (R427): the way up of the road there. */
+  up?: THREE.Vector3;
 }
 
 const sampleScratch = createFlatSample();
@@ -263,6 +283,10 @@ const sampleScratch = createFlatSample();
 export function getRoadSample(distance: number, track: Track = ROSSO_TRACK): RoadSample {
   const s = track.sampleInto(distance, sampleScratch);
   const h = s.heading;
+  if (track.loops) {
+    const frame = { forward: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3() };
+    if (track.frameInto?.(distance, frame)) return { position: new THREE.Vector3(s.x, s.y, s.z), heading: h, curvature: 0, ...frame };
+  }
   return {
     position: new THREE.Vector3(s.x, s.y, s.z),
     forward: new THREE.Vector3(Math.sin(h), s.grade, Math.cos(h)).normalize(),
@@ -283,4 +307,19 @@ export function roadPoint(sample: RoadSample, lateral: number, target = new THRE
 /** Point at a scenery lateral offset (positive = inland / screen-left, negative = sea / screen-right). */
 export function sceneryPoint(sample: RoadSample, sceneryLateral: number, target = new THREE.Vector3()): THREE.Vector3 {
   return roadPoint(sample, -sceneryLateral, target);
+}
+
+/** Point over (or under) the road, `height` along its own way up. */
+export function overRoad(sample: RoadSample, point: THREE.Vector3, height: number): THREE.Vector3 {
+  if (sample.up) return point.addScaledVector(sample.up, height);
+  point.y += height;
+  return point;
+}
+
+/** Runs `build` with another view of the selected course: the ground under its loops, for the terrain (R427). */
+export function onTrack<T>(track: Track | undefined, build: () => T): T {
+  if (!track || track === ROSSO_TRACK) return build();
+  const driven = ROSSO_TRACK;
+  ROSSO_TRACK = track;
+  try { return build(); } finally { ROSSO_TRACK = driven; }
 }

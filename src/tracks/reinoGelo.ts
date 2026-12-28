@@ -1,6 +1,6 @@
 import type { CircuitConfig } from '../circuits';
 import type { Jump, Piece } from '../trackPieces';
-import { pieceCourse, quarters } from './pieceCourse';
+import { pieceCourse } from './pieceCourse';
 
 /** Down from the glacier to the lava, with one steep straight between the two (R403). */
 const PIECES: readonly Piece[] = [
@@ -20,25 +20,26 @@ const LEVELS = [
 
 /** The jumps of the course (R418), on its straights and clear of the gates and of the decks above. */
 const JUMPS: readonly Jump[] = [
-  { at: 330, kind: 'relief' }, { at: 1980, kind: 'relief' }, { at: 3100, kind: 'bridge' }, { at: 3560, kind: 'relief' },
+  { at: 330, kind: 'relief' }, { at: 1980, kind: 'relief' }, { at: 3100, kind: 'broken' }, { at: 3560, kind: 'relief' },
   { at: 4810, kind: 'relief' }, { at: 6330, kind: 'relief' }, { at: 7620, kind: 'bridge' }, { at: 9070, kind: 'relief' },
   { at: 10130, kind: 'bridge' },
 ];
 
-const { track, length } = pieceCourse({ pieces: PIECES, levels: LEVELS, bank: [23, 190], jumps: JUMPS });
+const RAIL = 8.85;
+const { track, length, jumps, quarters } = pieceCourse({ pieces: PIECES, levels: LEVELS, bank: [23, 190], jumps: JUMPS, railOffset: RAIL });
 
 export const REINO_GELO: CircuitConfig = {
   id: 'reino-gelo', name: 'REINO DO GELO', jp: '雪と火の谷',
   tag: 'DESCIDA NOTURNA', place: 'CÂNION DE GELO E LAVA', accent: '#57b6ff',
   text: 'Da coroa de gelo, à noite, a pista despenca sob uma ponte congelada e segue o rio de lava no fundo do cânion.',
-  stages: quarters(length, [
+  stages: quarters([
     ['crown', 'Coroa Glacial', '雪山の頂'],
     ['bridge', 'Ponte de Gelo', 'アイスブリッジ'],
     ['embers', 'Garganta de Brasa', '火の谷'],
     ['rift', 'Fenda Rubra', '赤い谷'],
   ]),
-  profile: { length, roadHalfWidth: 7.6, shoulderHalfWidth: 8.4, edgeLineOffset: 7.3, railOffset: 8.85, gradeShare: .75 },
-  track: () => track, jumps: JUMPS, lanes: [-4.4, 0, 4.4], trafficScale: 0,
+  profile: { length, roadHalfWidth: 7.6, shoulderHalfWidth: 8.4, edgeLineOffset: 7.3, railOffset: RAIL, gradeShare: .75 },
+  track: () => track, jumps, lanes: [-4.4, 0, 4.4], trafficScale: 0,
   timeScale: { start: .84, bonus: .90 },
   courses: { free: { time: { start: 114, bonus: 95 } } },
   startBanner: ['REINO DO GELO', 'COROA GLACIAL'], finishBanner: ['GOAL', 'FENDA RUBRA'],

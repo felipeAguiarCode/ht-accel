@@ -16,9 +16,11 @@
  */
 import type { Collider, EventQueue, RigidBody, World } from '@dimforge/rapier3d-compat';
 import {
-  BACK_SPIN, backTapping, beginStep, clearBackSpin, collide, endBackSpin, endStep, getRpm, hasRaceClock, integrateSpeed, smoothSteering, topSpeed,
+  BACK_SPIN, backTapping, bankDrift, beginStep, clearBackSpin, collide, endBackSpin, endStep, getRpm, hasRaceClock, integrateSpeed, smoothSteering, topSpeed,
   type GameEvent, type GameInput, type GameState, type StepStart,
 } from '../game';
+import { gapNear, loopNear, type LoopSpan } from '../stunts';
+import { RIDE, holdSpeed, loopKmh, rollBack, type LoopRide } from './loop';
 import { GRADE_SHARE, RAIL_OFFSET, ROSSO_TRACK, createFlatSample, type Track } from '../track';
 import { LANES, stepAirScrapes, stepTraffic, type TrafficCar, type TrafficState } from '../traffic';
 import { bestWake, stepDraft, wakeOf, type WakeSource } from '../slipstream';
@@ -56,6 +58,8 @@ const RAIL_HALF_THICKNESS = 0.5;
 const SCRAPE_SPEED = 3.5;
 const SCRAPE_ANGLE = Math.sin(2.5 * Math.PI / 180);
 const GHOST_TIME = 1.5;
+/** R428: how deep a car falls into a gap before it is put back (m), for how long at most (s), and where and how fast. */
+const FALL = { depth: 16, longest: 2.6, beyond: 12, kmh: 95 } as const;
 const RIVAL_ESCAPE_STEP = 12;
 const RIVAL_ESCAPE_RANGE = 120;
 /** Player collider: half-width of the core box plus its rounded edge (m), and that edge's radius. */
@@ -154,6 +158,8 @@ interface CarRig {
   handling: HandlingConfig;
   director: DirectorState;
   touchingRails: Set<number>;
+  /** R428: it was falling into a gap a step ago. */
+  falling: boolean;
   ghost: number;
   stuckTime: number;
   stalledTime: number;
@@ -186,21 +192,27 @@ interface CarRig {
   spinApplied: number;
   shoveX: number;
   shoveZ: number;
+  /** R427: the loop it is in (or rolling back out of), and the one whose booster is lit for it. */
+  ride: LoopRide | null;
+  boost: LoopSpan | null;
 }
 
 function createRig(index: number): CarRig {
   return {
     index, body: null, collider: null, handling: getHandling('458'), director: createDirector(), touchingRails: new Set(),
-    ghost: 0, stuckTime: 0, stalledTime: 0, stallDistance: 0, recoveryRetry: 0, reversedTime: 0, respawns: 0, lastCourseOffset: 0, lastBeta: 0, sideVelocity: 0, heldSteer: 0,
+    falling: false, ghost: 0, stuckTime: 0, stalledTime: 0, stallDistance: 0, recoveryRetry: 0, reversedTime: 0, respawns: 0, lastCourseOffset: 0, lastBeta: 0, sideVelocity: 0, heldSteer: 0,
     appliedWidth: 1, halfLength: 2.2, leanInput: { throttle: 0, brake: 0, steer: 0, handbrake: false },
     start: null, before: { x: 0, z: 0 }, wasTouching: false, trafficHit: null, carHit: null,
     touchingObstacles: new Set(), obstacleHit: null, wasTouchingObstacle: false,
-    spin: 0, spinApplied: 0, shoveX: 0, shoveZ: 0,
+    spin: 0, spinApplied: 0, shoveX: 0, shoveZ: 0, ride: null, boost: null,
   };
 }
 
 /** The shared world: rails, traffic and any number of driven cars. */
-function createCarWorld(R: Rapier, track: Track) {
+function createCarWorld(R: Rapier, course: Track) {
+  // R427: a course with loops is driven on its unrolled road. Everything the game reads is a distance and a lateral.
+  const track = course.flat ?? course;
+  const level = (distance: number) => (track.level ?? track.elevation)(distance);
   const world = new R.World({ x: 0, y: 0, z: 0 });
   const RAIL_FACE = railFace();
   world.timestep = PHYSICS_STEP;
@@ -218,7 +230,7 @@ function createCarWorld(R: Rapier, track: Track) {
   let lastWindows = '';
   let railRevision = track.revision;
   const lap = track.lapLength;
-  const railStep = lap ? lap / Math.ceil(lap / 5) : track.railEnabled ? 5 : RAIL_SEGMENT;
+  const railStep = lap ? lap / Math.ceil(lap / 5) : track.railEnabled || track.raceLap ? 5 : RAIL_SEGMENT;
   let railBase = 0;
   const trafficByHandle = new Map<number, TrafficBody>();
   const playerTrafficContacts = new Set<number>();
@@ -339,7 +351,7 @@ function createCarWorld(R: Rapier, track: Track) {
   /** Put a traffic body on its car: on the lane, facing its way; `teleport` jumps there instead of moving there. */
   function poseTraffic(body: RigidBody, car: TrafficCar, teleport: boolean): void {
     const point = pointAt(car.distance, car.lateral);
-    const translation = { x: point.x, y: BODY_Y + (track.multilevel ? track.elevation(car.distance) : 0), z: point.z };
+    const translation = { x: point.x, y: BODY_Y + (track.multilevel ? level(car.distance) : 0), z: point.z };
     // Oncoming cars face back down the course; a hit car turns with its wreck (R338).
     const rotation = yawQuaternion((car.direction < 0 ? point.heading + Math.PI : point.heading) + (car.wreck?.yaw ?? car.steerYaw ?? 0));
     if (teleport) {
@@ -358,7 +370,7 @@ function createCarWorld(R: Rapier, track: Track) {
     const a = pointAt(s, offset(s));
     const b = pointAt(end, offset(end));
     return {
-      x: (a.x + b.x) / 2, y: BODY_Y + (track.multilevel ? track.elevation((s + end) / 2) : 0), z: (a.z + b.z) / 2, yaw: Math.atan2(b.x - a.x, b.z - a.z),
+      x: (a.x + b.x) / 2, y: BODY_Y + (track.multilevel ? level((s + end) / 2) : 0), z: (a.z + b.z) / 2, yaw: Math.atan2(b.x - a.x, b.z - a.z),
       halfLength: Math.hypot(b.x - a.x, b.z - a.z) / 2 + 0.15, enabled: true,
     };
   }
@@ -563,7 +575,7 @@ function createCarWorld(R: Rapier, track: Track) {
     const point = pointAt(distance, lateral);
     const yaw = point.heading - yawOffset;
     const course = point.heading - courseOffset;
-    rig.body.setTranslation({ x: point.x, y: BODY_Y + (track.multilevel ? track.elevation(distance) : 0), z: point.z }, true);
+    rig.body.setTranslation({ x: point.x, y: BODY_Y + (track.multilevel ? level(distance) : 0), z: point.z }, true);
     rig.body.setRotation(yawQuaternion(yaw), true);
     rig.body.setLinvel({ x: Math.sin(course) * speed, y: 0, z: Math.cos(course) * speed }, true);
     rig.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
@@ -618,6 +630,7 @@ function createCarWorld(R: Rapier, track: Track) {
     resetAir(state.air);
     state.airHeight = state.airRoll = 0;
     clearBackSpin(state);
+    leaveLoop(rig, state);
     resetDirector(rig.director);
     rig.ghost = GHOST_TIME;
     rig.collider?.setCollisionGroups(carGroups(rig));
@@ -706,6 +719,8 @@ function createCarWorld(R: Rapier, track: Track) {
     rig.trafficHit = null;
     rig.carHit = null;
     rig.spin = rig.spinApplied = rig.shoveX = rig.shoveZ = 0;
+    leaveLoop(rig, state);
+    rig.boost = null;
     // A new race or car starts flat on four wheels.
     resetTwoWheel(state.twoWheel, false);
     resetAir(state.air);
@@ -714,14 +729,104 @@ function createCarWorld(R: Rapier, track: Track) {
     placeCar(rig, state.distance, state.lateral, state.yawOffset, state.speed / 3.6, courseOffset);
   }
 
+  function leaveLoop(rig: CarRig, state: GameState): void {
+    rig.ride = null;
+    state.rollingBack = false;
+  }
+
+  function enterLoop(rig: CarRig, state: GameState, loop: LoopSpan): void {
+    rig.ride = { loop, speed: Math.max(0, state.speed / 3.6 * Math.cos(rig.lastCourseOffset)), back: false, across: 0 };
+    rig.boost = null;
+    resetDirector(rig.director);
+    resetTwoWheel(state.twoWheel, false);
+    applyWidth(rig, 1);
+    resetAir(state.air);
+    state.airHeight = state.airRoll = 0;
+    rig.spin = rig.spinApplied = rig.shoveX = rig.shoveZ = rig.sideVelocity = 0;
+  }
+
+  /** R427: one step on the way round: gravity along the road, the engine, and the wheel moving the car across it. */
+  function rideLoop(rig: CarRig, ride: LoopRide, state: GameState, start: StepStart, brake: number): void {
+    const { input, dt, events } = start, body = rig.body!, { loop } = ride;
+    const lap = track.raceLap, along = (lap ? state.distance - Math.floor(state.distance / lap) * lap : state.distance) - loop.start;
+    if (state.drifting) {
+      const banked = bankDrift(state);
+      if (banked) events.push(banked);
+    }
+    smoothSteering(state, input, dt, COMMON.steerRateGrip, COMMON.steerRateDrift);
+    stepDraft(state, 0, dt);
+    if (!ride.back) {
+      const { angle } = loop.profile(along);
+      state.speed = Math.max(0, ride.speed) * 3.6;
+      integrateSpeed(state, input, dt, {
+        accelScale: RIDE.engine, shoulderLoss: rig.touchingRails.size ? 11 : 0,
+        gradeAccel: -(RIDE.gravity * Math.sin(angle) + RIDE.brake * clamp(brake, 0, 1)) * 3.6,
+      });
+      ride.speed = state.speed / 3.6;
+      if (angle < Math.PI && ride.speed < Math.max(1, holdSpeed(loop, angle))) {
+        ride.back = state.rollingBack = true;
+        ride.speed = -0.01;
+        events.push({ type: 'rolled-back', message: 'FALTOU VELOCIDADE', value: loopKmh(loop) });
+      } else if (along >= loop.end - loop.start - ride.speed * dt) {
+        leaveLoop(rig, state);
+        events.push({ type: 'looped' });
+      }
+    } else if (rollBack(ride, along, dt)) {
+      // Back on the run-up: the booster in the road lights up and the car goes again.
+      leaveLoop(rig, state);
+      rig.boost = loop;
+      ride.speed = 0;
+    }
+    if (ride.back) {
+      state.speed = Math.abs(ride.speed) * 3.6;
+      state.gear = 1;
+      state.rpm = getRpm(state);
+    }
+    const heading = track.heading(state.distance), rotation = body.rotation(), yaw = 2 * Math.atan2(rotation.y, rotation.w);
+    const across = state.steering * RIDE.across * Math.min(1, Math.abs(ride.speed) / 22);
+    ride.across += (across - ride.across) * (1 - Math.exp(-RIDE.acrossRate * dt));
+    const x = Math.sin(heading), z = Math.cos(heading);
+    rig.before = { x: x * ride.speed - z * ride.across, z: z * ride.speed + x * ride.across };
+    rig.sideVelocity = rig.spinApplied = 0;
+    rig.heldSteer = state.steering;
+    body.setLinvel({ x: rig.before.x, y: 0, z: rig.before.z }, true);
+    body.setAngvel({ x: 0, y: wrap(heading - 0.09 * state.steering - yaw) * RIDE.align, z: 0 }, true);
+  }
+
+  /** The booster on the run-up of a loop the car has just failed (m/s²), with the gear that goes with the speed. */
+  function boostOf(rig: CarRig, state: GameState, input: GameInput): number {
+    const loop = rig.boost;
+    if (!loop || input.throttle < 0.3) return 0;
+    const near = loopNear(track, state.distance, RIDE.backOff + 30);
+    if (near?.loop !== loop || state.speed >= loopKmh(loop) * RIDE.boostTo) { if (near?.loop !== loop) rig.boost = null; return 0; }
+    while (state.gear < state.car.gears && state.speed >= state.car.shiftSpeeds[state.gear - 1]) state.gear++;
+    state.shiftCut = 0;
+    return RIDE.boost;
+  }
+
+  /** R428: a car in the gap goes back on the road where it starts again. */
+  function climbOut(rig: CarRig, state: GameState, traffic: TrafficState, events: GameEvent[], others: GameState[], recovery?: RivalRecovery): void {
+    const hole = gapNear(track, state.distance, 4)?.gap;
+    const lap = track.lapLength ?? track.raceLap;
+    if (hole) state.distance = (lap ? Math.floor(state.distance / lap) * lap : 0) + hole.end + FALL.beyond;
+    state.speed = FALL.kmh;
+    respawn(rig, state, traffic, events, others, recovery);
+  }
+
   /** Before the solver: rules, steering, engine, slipstream and the director's commands as velocities. */
   function preStep(rig: CarRig, state: GameState, rawInput: GameInput, dt: number, traffic: TrafficState, wakes: WakeSource[]): boolean {
     rig.trafficHit = null;
     rig.carHit = null;
     rig.obstacleHit = null;
-    const start = beginStep(state, rawInput, dt);
+    const near = rig.ride ? null : loopNear(track, state.distance), entering = !!near;
+    if (entering) enterLoop(rig, state, near.loop);
+    // On a road that stands up the brake only brakes: no pedal and no gear throws the car sideways.
+    if (rig.ride) state.driftEntryWindow = state.flickEntryWindow = 0;
+    const start = beginStep(state, rig.ride ? { ...rawInput, brake: 0, handbrake: false } : rawInput, dt);
     rig.start = start;
     if (!start) return false;
+    if (entering) start.events.push({ type: 'loop' });
+    if (rig.ride) { rideLoop(rig, rig.ride, state, start, rawInput.brake); return true; }
     const { input, events } = start;
     const body = rig.body!;
     smoothSteering(state, input, start.dt, COMMON.steerRateGrip, COMMON.steerRateDrift);
@@ -732,9 +837,11 @@ function createCarWorld(R: Rapier, track: Track) {
     // R418: past the lip of a jump the car leaves the ground: less grip and hardly any brake until it lands. R421: and it
     // rolls on its own, unless a wall is in the way.
     const flight = stepAir(state.air, start.dt, state.speed / 3.6 * Math.cos(rig.lastCourseOffset), state.distance, {
-      grade: track.grade, level: rig.touchingRails.size > 0, steer: Math.abs(state.steering) > 0.12 ? state.steering : 0,
-      held: widthScale(state.twoWheel) < 1 || !state.drifting && Math.abs(track.curvature(state.distance)) * (state.speed / 3.6) ** 2 > JUMP.leaning,
+      grade: track.grade, gap: track.gaps?.length ? distance => gapNear(track, distance) !== null : undefined, level: rig.touchingRails.size > 0, steer: Math.abs(state.steering) > 0.12 ? state.steering : 0,
+      held: loopNear(track, state.distance, 70) !== null || widthScale(state.twoWheel) < 1 || !state.drifting && Math.abs(track.curvature(state.distance)) * (state.speed / 3.6) ** 2 > JUMP.leaning,
     });
+    if (state.air.falling && !rig.falling) events.push({ type: 'gap-fall', message: 'FALTOU VELOCIDADE' });
+    rig.falling = state.air.falling;
     if (flight) events.push({ type: flight, severity: flight === 'land' ? state.air.impact : undefined, value: flight === 'land' ? state.air.flips : undefined });
     // A low flight is lifted a little while the car lies on its side, so the body never cuts into the road.
     state.airHeight = state.air.roll ? Math.max(state.air.height, -rollClearance(state.air.roll)) : state.air.height;
@@ -748,8 +855,13 @@ function createCarWorld(R: Rapier, track: Track) {
       driftEngineScale: COMMON.driftEngineScale,
       driftLoss: COMMON.driftDrag + (rig.director.phase !== 'entry' ? 0 : state.driftEntryKind === 'brake' || state.driftEntryKind === 'button' ? COMMON.driftBite : COMMON.flickBite)
         + COMMON.driftWall * smoothstep(COMMON.driftWallFrom, COMMON.driftWallFull, state.speed / Math.max(1, topSpeed(state))),
-      gradeAccel: GRADE_SHARE ? -9.81 * 3.6 * GRADE_SHARE * track.grade(state.distance) : 0,
+      gradeAccel: (GRADE_SHARE ? -9.81 * 3.6 * GRADE_SHARE * track.grade(state.distance) : 0) + boostOf(rig, state, input) * 3.6,
     });
+    // R428: a car that fell short meets the broken edge of the far deck, and goes no farther.
+    if (state.air.falling && gapNear(track, state.distance + rig.halfLength + 0.4) === null) {
+      if (state.speed > 20) events.push(...collide(state, 'wall', 1));
+      state.speed = 0;
+    }
     const speed = state.speed / 3.6;
 
     // Body and travel direction.
@@ -1006,6 +1118,13 @@ function createCarWorld(R: Rapier, track: Track) {
 
     const ceiling = Math.max(topSpeed(state) + 5, Math.hypot(before.x, before.z) * 3.6);
     const distanceStep = readTelemetry(rig, state, ceiling);
+    if (rig.ride) {
+      // Rolling back is a speed of its own, not a car turned round.
+      const { x, z } = body.linvel();
+      rig.ride.speed = x * Math.sin(flat.heading) + z * Math.cos(flat.heading);
+      state.speed = Math.abs(rig.ride.speed) * 3.6;
+      state.slip = rig.lastBeta = rig.lastCourseOffset = 0;
+    }
     const railLimit = RAIL_FACE + (track.roadWiden?.(state.distance) ?? 0);
     const railSide = Math.sign(state.lateral);
     const hasRail = track.railEnabled?.(state.distance, railSide);
@@ -1034,10 +1153,11 @@ function createCarWorld(R: Rapier, track: Track) {
       rig.ghost = Math.max(0, rig.ghost - start.dt);
       if (rig.ghost === 0) rig.collider!.setCollisionGroups(carGroups(rig));
     }
-    rig.stuckTime = input.throttle > 0.5 && state.speed < 11 ? rig.stuckTime + start.dt : 0;
+    if (rig.ride || rig.boost || state.air.falling) rig.stuckTime = rig.stalledTime = rig.reversedTime = 0;
+    rig.stuckTime = !rig.ride && !rig.boost && input.throttle > 0.5 && state.speed < 11 ? rig.stuckTime + start.dt : 0;
     // Oscillating in place can give the body speed and even make it advance on individual ticks.
     // Count the time since it last made a few metres of net progress along the road.
-    const watchStall = input.recoverIfStalled && rig.ghost <= 0 && (recovery !== undefined || state.speed < 9);
+    const watchStall = !rig.ride && !rig.boost && !state.air.falling && input.recoverIfStalled && rig.ghost <= 0 && (recovery !== undefined || state.speed < 9);
     const requiredProgress = recovery ? 3 : 3.5;
     if (!watchStall || rig.stalledTime === 0 || state.distance - rig.stallDistance >= requiredProgress) {
       rig.stallDistance = state.distance;
@@ -1047,8 +1167,9 @@ function createCarWorld(R: Rapier, track: Track) {
     const stallLimit = recovery ? 1.4 : state.scraping ? 3.2 : 5;
     rig.recoveryRetry = Math.max(0, rig.recoveryRetry - start.dt);
     rig.reversedTime = Math.abs(rig.lastCourseOffset) > 110 * Math.PI / 180 && state.speed > 5 || !state.backSpin && Math.abs(state.yawOffset) > 110 * Math.PI / 180 ? rig.reversedTime + start.dt : 0;
-    const trapped = rig.stuckTime > 2 || rig.stalledTime > stallLimit || rig.reversedTime > 1.2 || (hasRail !== false && Math.abs(state.lateral) > railLimit + 1.5);
-    if (trapped && rig.recoveryRetry === 0) respawn(rig, state, traffic, events, others, recovery);
+    const trapped = !rig.ride && !state.air.falling && (rig.stuckTime > 2 || rig.stalledTime > stallLimit || rig.reversedTime > 1.2 || (hasRail !== false && Math.abs(state.lateral) > railLimit + 1.5));
+    if (state.air.falling && (state.air.height < -FALL.depth || state.air.time > FALL.longest)) climbOut(rig, state, traffic, events, others, recovery);
+    else if (trapped && rig.recoveryRetry === 0) respawn(rig, state, traffic, events, others, recovery);
 
     return endStep(state, input, start.dt, distanceStep, events);
   }
@@ -1112,7 +1233,7 @@ function createCarWorld(R: Rapier, track: Track) {
       if (retired.has(i)) continue;
       if (track.multilevel) {
         const body = rigs[i].body!, p = body.translation();
-        const y = BODY_Y + track.elevation(states[i].distance);
+        const y = BODY_Y + level(states[i].distance);
         if (Math.abs(p.y - y) > 0.025) body.setTranslation({ x: p.x, y, z: p.z }, true);
       }
       rigs[i].wasTouching = rigs[i].touchingRails.size > 0 || states[i].railContact;

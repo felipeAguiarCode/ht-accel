@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { getRoadSample, ROAD_HALF_WIDTH, roadPoint } from '../../track';
+import { getRoadSample, ROAD_HALF_WIDTH, ROSSO_TRACK, roadPoint } from '../../track';
+import { hasDeck } from '../../stunts';
 import { addInstances, getRoadClearance, hash, UP, type Chunk, type Materials } from '../../world/common';
 
 const BEAM = new THREE.BoxGeometry(1, 1, 1);
@@ -26,7 +27,7 @@ export function addOrangeSupports(chunk: Chunk, materials: Materials): void {
   const initial = Math.floor((chunk.start - 24) / pitch);
   for (let i = initial; i * pitch + 24 < chunk.end; i++) {
     const distance = i * pitch + 24;
-    if (distance < chunk.start) continue;
+    if (distance < chunk.start || !hasDeck(ROSSO_TRACK, distance, 9)) continue;
     const sample = getRoadSample(distance);
     const cap = Math.min(roadPoint(sample, -6.6).y, roadPoint(sample, 6.6).y) - 2.1;
     const center = sample.position;

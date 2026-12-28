@@ -1,11 +1,12 @@
 import type { CircuitConfig } from '../circuits';
 import { createTrack } from '../track';
-import { DEG, pieceHeading, piecesLength, stagesOf, withJumps, type Jump, type Piece } from '../trackPieces';
+import { DEG, pieceHeading, piecesLength, withJumps, type Jump, type Piece } from '../trackPieces';
+import { stuntCourse } from './pieceCourse';
 
 /** The jumps of the course (R418), on its straights and clear of the gates and of the decks above. */
 const JUMPS: readonly Jump[] = [
   { at: 2165, kind: 'relief' }, { at: 4395, kind: 'relief' }, { at: 5475, kind: 'relief' }, { at: 7875, kind: 'relief' },
-  { at: 9200, kind: 'relief' }, { at: 9715, kind: 'bridge' },
+  { at: 9200, kind: 'relief' }, { at: 9715, kind: 'broken' },
 ];
 
 export function volcanoLayout(seed = 19287) {
@@ -43,20 +44,22 @@ export function volcanoLayout(seed = 19287) {
   return { track: createTrack({ start, end, heading, elevation, bank, step: 2 }), length, joints };
 }
 
-const { track, length } = volcanoLayout();
+const RAIL = 8.85;
+const layout = volcanoLayout();
+const { track, length, jumps, quarters } = stuntCourse(layout.track, layout.length, { jumps: JUMPS, railOffset: RAIL });
 
 export const REINO_VULCAO: CircuitConfig = {
   id: 'reino-vulcao', name: 'REINO DO VULCÃO', jp: '火山の王国',
   tag: 'DESCIDA DE MONTANHA', place: 'CORDILHEIRA DE BASALTO', accent: '#ff692e',
   text: 'Da cratera à garganta de lava, curvas fechadas e fortes rampas descem entre paredões de basalto e brasas.',
-  stages: stagesOf(length / 4, [
+  stages: quarters([
     ['crater', 'Borda da Cratera', '火口縁'],
     ['ash', 'Serra de Cinzas', '灰の山脈'],
     ['basalt', 'Escarpas de Basalto', '玄武岩の崖'],
     ['lava', 'Garganta de Lava', '溶岩の峡谷'],
   ]),
-  profile: { length, roadHalfWidth: 7.4, shoulderHalfWidth: 8.45, edgeLineOffset: 7.18, railOffset: 8.85, gradeShare: .83 },
-  track: () => track, jumps: JUMPS, lanes: [-4.4, 0, 4.4], trafficScale: 0,
+  profile: { length, roadHalfWidth: 7.4, shoulderHalfWidth: 8.45, edgeLineOffset: 7.18, railOffset: RAIL, gradeShare: .83 },
+  track: () => track, jumps, lanes: [-4.4, 0, 4.4], trafficScale: 0,
   timeScale: { start: 1, bonus: 1 },
   courses: { free: { time: { start: 114, bonus: 95 } } },
   startBanner: ['REINO DO VULCÃO', 'BORDA DA CRATERA'],

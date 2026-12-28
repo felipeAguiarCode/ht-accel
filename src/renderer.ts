@@ -15,7 +15,9 @@ import { createSceneryLighting } from './render/sceneryLights';
 import { createWorld, type RaceWorld } from './world';
 import { auditRoad } from './world/trackAudit';
 import { CIRCUIT, TUNNEL_RUSH, tunnelAt, tunnelRushAt } from './circuits';
-import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, createFlatSample, getRoadSample, roadPoint, type RoadSample } from './track';
+import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, createFlatSample, getRoadSample, overRoad, roadPoint, type RoadSample } from './track';
+import { gapNear, loopNear } from './stunts';
+import { axleLift, carAxes, createLoopView } from './render/loopView';
 import { brakeEmission, getGlowTexture, headlightLevel, headTint, isRearLens, lightRear, rearSurface, styleLenses } from './render/vehicleOptics';
 import { CAR_SIRENS, flameHsl, hasCoolHeadlamps, headLamp, rearLayout, rearLensLayout } from './carLights';
 import { createExhaustFlames } from './render/exhaustFlames';
@@ -1202,6 +1204,13 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     target.shoulderHalfWidth = SHOULDER_HALF_WIDTH;
     return target;
   };
+  /** R427: the pool of light on the road is laid on a road that goes on ahead: none near a loop or a broken lip. */
+  const beamRoom = (distance: number): number => {
+    const track = ROSSO_TRACK;
+    if (!track.loops?.length && !track.gaps?.length) return 1;
+    const loop = loopNear(track, distance, 90), gap = gapNear(track, distance, 90);
+    return Math.min(loop ? smoothstepRange(45, 90, -loop.along) : 1, gap ? smoothstepRange(35, 80, -gap.along) : 1);
+  };
   // Traffic lamps: one point per lamp, sized in world units. Tail lights (red) on cars going the player's
   // way, headlights (warm white) on oncoming cars.
   const trafficLightPositions = new Float32Array(TRAFFIC_INSTANCES * 2 * 3);
@@ -1344,6 +1353,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       });
     }
     for (const wheel of list) (wheel.hub ?? wheel.node).getWorldPosition(points[wheel.contactIndex]);
+    if (road.up) {
+      for (const point of points) point.addScaledVector(road.up, 0.05 - rollShift.copy(point).sub(road.position).dot(road.up));
+      return;
+    }
     const grade = road.forward.y / Math.max(0.25, road.forward.x ** 2 + road.forward.z ** 2);
     const bank = Math.tan(road.bank ?? 0);
     for (const point of points) {
@@ -1565,8 +1578,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const rivalExhaust = createExhaustFlames(rivalTilt);
 
   function positionRival(group: THREE.Group, state: GameState, road: RoadSample): void {
-    roadPoint(road, state.lateral, group.position);
-    group.position.y += .045;
+    overRoad(road, roadPoint(road, state.lateral, group.position), .045 + (road.up ? axleLift(ROSSO_TRACK, state.distance) : 0));
     alignToRoad(group, road, road.heading - state.yawOffset);
   }
 
@@ -1579,8 +1591,9 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const rollShift = new THREE.Vector3();
   function poseFlight(node: THREE.Object3D, state: GameState, live: boolean, attitude: number, dt: number): void {
     const height = live ? state.airHeight ?? 0 : 0, air = state.air;
-    const goal = height > 0 ? clamp(-Math.atan(air.velocity * 3.6 / Math.max(60, state.speed)), -0.16, 0.14) * smoothstepRange(0.05, 0.4, air.flight - air.time) : 0;
-    const pitch = THREE.MathUtils.lerp(flightPitch.get(node) ?? 0, goal, 1 - Math.exp(-(height > 0 ? 9 : 14) * dt));
+    // R428: into a gap nose first.
+    const goal = height < 0 ? clamp(-Math.atan(air.velocity * 3.6 / Math.max(60, state.speed)), 0, 0.75) : height > 0 ? clamp(-Math.atan(air.velocity * 3.6 / Math.max(60, state.speed)), -0.16, 0.14) * smoothstepRange(0.05, 0.4, air.flight - air.time) : 0;
+    const pitch = THREE.MathUtils.lerp(flightPitch.get(node) ?? 0, goal, 1 - Math.exp(-(height > 0 ? 9 : height < 0 ? 4 : 14) * dt));
     flightPitch.set(node, pitch);
     node.position.y += height;
     node.position.x = 0;
@@ -1604,8 +1617,20 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   }
 
   const roadBasis = new THREE.Matrix4();
+  const LYING = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
   const roadUp = new THREE.Vector3(), roadLeft = new THREE.Vector3(), bodyForward = new THREE.Vector3();
+  /** A soft shadow lies flat on the road, whichever way the road faces (R427). */
+  function layShadow(node: THREE.Object3D, road: RoadSample, yaw: number, group: THREE.Object3D): void {
+    if (road.up) node.quaternion.copy(group.quaternion).multiply(LYING);
+    else node.rotation.set(-Math.PI / 2, 0, yaw);
+  }
   function alignToRoad(group: THREE.Group, road: RoadSample, yaw: number) {
+    if (road.up) {
+      bodyForward.copy(road.forward).applyAxisAngle(road.up, yaw - road.heading);
+      roadLeft.crossVectors(road.up, bodyForward).normalize();
+      group.quaternion.setFromRotationMatrix(roadBasis.makeBasis(roadLeft, road.up, bodyForward));
+      return;
+    }
     if (!road.bank) {
       group.rotation.set(-Math.atan2(road.forward.y, Math.hypot(road.forward.x, road.forward.z)), yaw, 0, 'YXZ');
       return;
@@ -1638,7 +1663,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     }
     rivalPrevSpeed = s.speed;
     if (live && mode !== 'paused') {
-      rivalSuspension?.update(dt, s, sample.heading, sample.forward.y, rivalAccel, surfaceHeight);
+      rivalSuspension?.update(dt, s, sample.heading, sample.up ? 0 : sample.forward.y, rivalAccel, surfaceHeight);
       rivalJolt.update(dt);
     }
     else if (!live && mode !== 'result') rivalSuspension?.reset();
@@ -1666,14 +1691,13 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const leanSide = tw && (isLeaning(tw) || tw.phase === 'exiting') ? tw.side : 0;
     const lean = tw && leanSide ? leanAmount(tw) : 0;
     roadPoint(sample, s.lateral + leanSide * 0.3 * lean, rivalShadow.position);
-    rivalShadow.position.y += 0.025;
-    rivalShadow.rotation.z = yaw;
+    overRoad(sample, rivalShadow.position, 0.025);
+    layShadow(rivalShadow, sample, yaw, rivalGroup);
     rivalShadow.scale.x = 1 - 0.24 * lean;
-    rivalShadow.visible = true;
+    rivalShadow.visible = !gapNear(ROSSO_TRACK, s.distance);
     rivalSource()?.stabilizeWheels();
     rivalWheelAngle = spinWheels(rivalWheels, rivalWheelAngle, live ? s.speed : 0, shownSteering(s.steering, s.slip, s.drifting), s.drifting, dt);
-    rivalForward.set(Math.sin(yaw), 0, Math.cos(yaw));
-    rivalRight.set(-Math.cos(yaw), 0, Math.sin(yaw));
+    carAxes(sample, yaw, rivalForward, rivalRight);
     wheelContacts(rivalWheelPoints, rivalWheels, rivalGroup.position, rivalForward, rivalRight, s.car.length, sample);
     if (dt > 0 && live) {
       if (hasRivalPosition && rivalPrevPosition.distanceToSquared(rivalGroup.position) < 400) {
@@ -1688,7 +1712,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const touching = s.scraping || !!s.carScrape;
     if (touching) placeScrape(rivalScrapePoint, s, rivalGroup.position, rivalRight, rivalForward, scrapeSide);
     const effectsFrame: EffectsFrame = {
-      active: racing && !(s.airHeight > 0), wheels: rivalWheelPoints, forward: rivalForward, right: rivalRight, velocity: rivalVelocity,
+      active: racing && s.airHeight === 0, wheels: rivalWheelPoints, forward: rivalForward, right: rivalRight, velocity: rivalVelocity,
       speedKmh: s.speed, slip: s.slip, drifting: s.drifting, multiplier: s.multiplier, styleRank: -1, throttle: frame.throttle,
       braking: racing && frame.brake > 0.6 && s.speed > 80 && !s.drifting, offRoad: s.offRoad, scraping: s.scraping,
       scrapeSide, scrapePoint: touching ? rivalScrapePoint : undefined, heat: racing, smokeColor, camera,
@@ -1715,10 +1739,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     rivalEffects.update(mode === 'paused' ? 0 : dt, effectsFrame);
     // Tyre marks, as the player's (rear bands in a drift or a lock-up, fainter fronts at big angles).
     const slide = Math.abs(s.slip);
-    const laying = racing && !(s.airHeight > 0) && s.speed > 45 && (s.drifting || (frame.brake > 0.6 && s.speed > 80) || slide > 0.18);
+    const laying = racing && !sample.up && s.airHeight === 0 && s.speed > 45 && (s.drifting || (frame.brake > 0.6 && s.speed > 80) || slide > 0.18);
     const markTarget = !laying ? 0 : s.drifting ? 0.62 + 0.38 * rivalEffects.levels().build : 0.45;
     rivalMarkLevel += (markTarget - rivalMarkLevel) * (1 - Math.exp(-5 * dt));
-    if (s.airHeight > 0) for (let track = 0; track < 4; track++) rivalMarks.end(track);
+    if (s.airHeight !== 0) for (let track = 0; track < 4; track++) rivalMarks.end(track);
     else if (rivalMarkLevel > 0.03 && dt > 0) {
       const front = s.drifting && slide > 0.5 ? smoothstepRange(0.5, 0.8, slide) * 0.55 : 0;
       for (let track = 0; track < 4; track++) {
@@ -1759,7 +1783,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     }
     rivalHeadlight.position.copy(rivalGroup.position).addScaledVector(rivalForward, s.car.length / 2 + 0.2);
     rivalHeadlight.position.y += rivalLampHeight;
-    rivalHeadBeams.update(Math.max(beams, flash) * (1 - smoothstepRange(0.2, 1.6, live ? s.airHeight : 0)), camera, poseBeams(rivalBeamPose, rivalGroup, s.distance, s.lateral, sample.heading));
+    rivalHeadBeams.update(Math.max(beams, flash) * (1 - smoothstepRange(0.2, 1.6, live ? Math.abs(s.airHeight) : 0)) * beamRoom(s.distance), camera, poseBeams(rivalBeamPose, rivalGroup, s.distance, s.lateral, sample.heading));
     rivalSirens.update(now, lamps, true);
     rivalWake.update(mode === 'paused' ? 0 : dt, racing ? s.draft ?? 0 : 0, s.speed, camera);
     rivalHeadlight.target.position.copy(rivalGroup.position).addScaledVector(rivalForward, s.car.length / 2 + 26);
@@ -2789,6 +2813,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       level: flying ? smoothstepRange(0.12, 0.4, state.air.time) * (1 - 0.62 * Math.min(1, atmosphereNow.lamps)) : 0 });
   }
 
+  const loopView = createLoopView(), unrolledCar = new THREE.Vector3();
   const effectForward = new THREE.Vector3();
   const effectRight = new THREE.Vector3();
   const effectBackward = new THREE.Vector3();
@@ -2798,10 +2823,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     // Emission follows the drive (race, or the title battle); bursts, lamps and exhaust only in a race.
     const active = drive.active;
     const racing = mode === 'race';
-    const flying = racing && state.airHeight > 0;
-    const yaw = carGroup.rotation.y;
-    effectForward.set(Math.sin(yaw), 0, Math.cos(yaw));
-    effectRight.set(-Math.cos(yaw), 0, Math.sin(yaw));
+    const flying = racing && state.airHeight !== 0;
+    carAxes(pose, pose.up ? pose.heading - state.yawOffset : carGroup.rotation.y, effectForward, effectRight);
     effectBackward.copy(effectForward).negate();
     const car = CARS.find(candidate => candidate.id === currentCarId) ?? CARS[0];
     wheelContacts(wheelPoints, wheels, carGroup.position, effectForward, effectRight, car.length, pose);
@@ -2880,7 +2903,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const loaded = racing && !drive.drifting ? smoothstepRange(1.05, 1.4, Math.abs(playerSuspension?.cornering ?? 0)) : 0;
     const markTarget = laying ? (drive.drifting ? 1 : 0.45) : 0.34 * loaded;
     markLevel += (markTarget - markLevel) * (1 - Math.exp(-(markTarget > markLevel && drive.drifting ? 14 : 5) * dt));
-    if (flying) for (let track = 0; track < 4; track++) skidMarks.end(track);
+    if (flying || pose.up) for (let track = 0; track < 4; track++) skidMarks.end(track);
     else if (markLevel > 0.03 && dt > 0) {
       markUp.copy(pose.right).setY(Math.tan(pose.bank ?? 0)).cross(pose.forward).normalize();
       const front = drive.drifting && slideAngle > 0.5 ? smoothstepRange(0.5, 0.8, slideAngle) * 0.55 : 0;
@@ -2936,7 +2959,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     // Beam haze and the light on the road: on the road only (not in the menus' showroom and title shots).
     const onRoad = mode !== 'garage';
     // In the air the lamps light nothing on the road (R418).
-    headBeams.update(onRoad ? beams * (1 - smoothstepRange(0.2, 1.6, racing ? state.airHeight : 0)) : 0, camera, onRoad ? poseBeams(playerBeamPose, carGroup, state.distance, state.lateral, pose.heading) : null);
+    headBeams.update(onRoad ? beams * (1 - smoothstepRange(0.2, 1.6, racing ? Math.abs(state.airHeight) : 0)) * (racing ? beamRoom(state.distance) : 1) : 0, camera, onRoad ? poseBeams(playerBeamPose, carGroup, state.distance, state.lateral, pose.heading) : null);
     sirens.update(performance.now() / 1000, lamps, true);
     wake.update(mode === 'paused' ? 0 : dt, racing ? state.draft ?? 0 : 0, state.speed, camera);
   }
@@ -3590,8 +3613,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       // run and the title battle drive along the road.
       const versus = mode === 'versus';
       const lateral = menu ? menu.lateral : mode === 'garage' ? -0.5 : state.lateral;
-      roadPoint(pose, lateral, carGroup.position);
-      carGroup.position.y += 0.045;
+      overRoad(pose, roadPoint(pose, lateral, carGroup.position), 0.045 + (pose.up ? axleLift(ROSSO_TRACK, distance) : 0));
       // Right-positive slip turns the nose right, which is a negative rotation about +Y.
       // Body yaw relative to the road (equals the slip in the legacy model, measured on the Rapier body otherwise).
       const yaw = pose.heading + (menu ? -menu.slip : mode === 'garage' ? Math.PI + 0.15 : -state.yawOffset);
@@ -3631,7 +3653,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         smoothedAccel += (clamp(accel, -120, 120) - smoothedAccel) * (1 - Math.exp(-6 * dt));
       }
       previousSpeed = state.speed;
-      if (racing || mode === 'arrival') playerSuspension?.update(dt, state, pose.heading, pose.forward.y, smoothedAccel, surfaceHeight);
+      if (racing || mode === 'arrival') playerSuspension?.update(dt, state, pose.heading, pose.up ? 0 : pose.forward.y, smoothedAccel, surfaceHeight);
       else if (mode !== 'paused' && mode !== 'result') playerSuspension?.reset();
       // Revving at the start lights (R181): the body squats on its rear and rocks a little against the engine's
       // torque, with a fine tremble that grows with the revs; it all settles when the pedal comes off.
@@ -3655,8 +3677,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       // On two wheels the shadow narrows and slides toward the tyres still on the road.
       const leanShare = twoWheelShown.lean;
       roadPoint(pose, lateral + twoWheelShown.side * 0.3 * leanShare, shadow.position);
-      shadow.position.y += 0.025;
-      shadow.rotation.z = yaw;
+      overRoad(pose, shadow.position, 0.025);
+      layShadow(shadow, pose, yaw, carGroup);
       shadow.scale.x = 1 - 0.24 * leanShare;
       const preset = CAMERA_PRESETS[cameraMode % CAMERA_PRESETS.length];
       const perCarCamera = authoredCameras ? content.cameras[preset.id + '/' + state.car.id] : undefined;
@@ -3692,6 +3714,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }
       const empty = mode === 'garage' && (garageView.shot === 'scenery' || garageView.shot === 'rival' || (turntable && (garageView.hideCar || hiResWait !== null)));
       chassis.visible = shadow.visible = !empty;
+      if (racing && gapNear(ROSSO_TRACK, distance)) shadow.visible = false;
       if (empty) {
         headlight.intensity = 0;
         headBeams.update(0, camera, null);
@@ -3733,7 +3756,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         const night = Math.max(atmosphereNow.lamps, tunnelAt(s.distance));
         const source = sourceCarOf(visual.model);
         const step = mode === 'paused' || mode === 'result' ? 0 : dt;
-        visual.suspension?.update(step, s, sample.heading, sample.forward.y, step > 0 ? (s.speed - (visual.speed ?? s.speed)) / step : 0, surfaceHeight);
+        visual.suspension?.update(step, s, sample.heading, sample.up ? 0 : sample.forward.y, step > 0 ? (s.speed - (visual.speed ?? s.speed)) / step : 0, surfaceHeight);
         if (visual.flying && !(s.airHeight > 0)) visual.suspension?.land(s.air.impact);
         visual.flying = s.airHeight > 0;
         visual.group.position.y += s.airHeight;
@@ -3752,7 +3775,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         const frontDot = lampPoint.copy(camera.position).sub(visual.group.position).setY(0).normalize().dot(sample.forward);
         lightRear(visual.tails, night, braking, frontDot);
         for (const lamp of visual.heads) lamp.material.opacity = light * THREE.MathUtils.smoothstep(frontDot, .15, .6) * .85;
-        visual.beams.update(visual.group.visible ? light * (1 - smoothstepRange(0.2, 1.6, s.airHeight)) : 0, camera, poseBeams(rivalBeamPose, visual.group, s.distance, s.lateral, sample.heading));
+        visual.beams.update(visual.group.visible ? light * (1 - smoothstepRange(0.2, 1.6, Math.abs(s.airHeight))) * beamRoom(s.distance) : 0, camera, poseBeams(rivalBeamPose, visual.group, s.distance, s.lateral, sample.heading));
         if (step > 0) visual.flames.update(step, s.speed > 50 ? s.shiftCut : 0, frame.throttle, s.rpm / s.car.redline);
       }
       versusClock = mode === 'versus' && lastMode === 'versus' ? versusClock + dt : 0;
@@ -3771,31 +3794,37 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
           rig.setPreset(cameraMode);
           previousCarPosition = null;
         }
+        // R427: on a course with loops the rig works on the unrolled road, and the lens is bent onto the real one after.
+        const unrolled = racing || mode === 'paused' ? ROSSO_TRACK.flat : undefined;
+        const lane = unrolled ? getRoadSample(distance, unrolled) : pose;
+        const carPoint = unrolled ? overRoad(lane, roadPoint(lane, lateral, unrolledCar), 0.045) : carGroup.position;
         // Direction of travel from the interpolated motion (falls back to the road heading at rest).
         if (previousCarPosition && dt > 0) {
-          const dx = carGroup.position.x - previousCarPosition.x;
-          const dz = carGroup.position.z - previousCarPosition.z;
+          const dx = carPoint.x - previousCarPosition.x;
+          const dz = carPoint.z - previousCarPosition.z;
           if (dx * dx + dz * dz > 1e-6) {
-            const measured = Math.atan2(dx, dz);
+            // Rolling back out of a loop is not a car turned round.
+            const measured = state.rollingBack ? pose.heading : Math.atan2(dx, dz);
             travelYaw += Math.atan2(Math.sin(measured - travelYaw), Math.cos(measured - travelYaw)) * (1 - Math.exp(-12 * dt));
           }
         } else travelYaw = pose.heading;
-        previousCarPosition = (previousCarPosition ?? new THREE.Vector3()).copy(carGroup.position);
+        previousCarPosition = (previousCarPosition ?? new THREE.Vector3()).copy(carPoint);
         camera.clearViewOffset();
         if (mode !== 'paused' || wasLookingBack) {
           rig.update(camera, {
-            position: carGroup.position, bodyYaw: yaw, travelYaw, roadYaw: pose.heading, grade: pose.forward.y, bank: pose.bank,
+            position: carPoint, bodyYaw: yaw, travelYaw, roadYaw: pose.heading, grade: lane.forward.y, bank: lane.bank,
             lateral: state.lateral, edge: racing ? RAIL_OFFSET - 0.7 : undefined,
             roadAheadYaw: preset.preview && racing ? ROSSO_TRACK.sampleInto(distance + 12 + state.speed * 0.085, cameraRoad).heading : undefined,
             speedKmh: state.speed, bodyLength: state.car.length, bodyBuffet: playerSuspension?.buffet,
             accel: smoothedAccel / 3.6, slip: state.slip, steering: state.steering, drifting: state.drifting, driftTime: state.driftTime,
             curvature: mode === 'race' ? pose.curvature : 0,
-            roadHeave: playerSuspension?.shell.position.y, airHeight: state.airHeight, airVelocity: state.airHeight > 0 ? state.air.velocity : 0,
+            roadHeave: playerSuspension?.shell.position.y, airHeight: state.airHeight, airVelocity: state.airHeight !== 0 ? state.air.velocity : 0,
             slideSide: state.drifting ? state.driftDirection : 0,
             twoWheel: twoWheelShown.side * twoWheelShown.lean, twoWheelUnstable: twoWheelShown.unsettled,
             launchRev, draft: mode === 'race' ? state.draft ?? 0 : 0,
             scrape: state.scraping && racing ? (state.scrapeSide ?? Math.sign(state.lateral)) * smoothstepRange(12, 135, state.speed) : 0,
           }, dt, state.car.id);
+          if (unrolled) loopView.place(camera, ROSSO_TRACK, distance, carPoint, carGroup.position);
         }
         cameraInitialized = true;
       }
@@ -3810,11 +3839,9 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         extras?.directCamera?.(camera, carGroup.position, yaw);
       }
       if (lookingBack) {
-        camera.position.copy(carGroup.position).addScaledVector(pose.forward, 5.6);
-        camera.position.y += 2.45;
-        debugLook.copy(carGroup.position).addScaledVector(pose.forward, -18);
-        debugLook.y += 1.1;
-        camera.up.set(0, 1, 0);
+        overRoad(pose, camera.position.copy(carGroup.position).addScaledVector(pose.forward, 5.6), 2.45);
+        overRoad(pose, debugLook.copy(carGroup.position).addScaledVector(pose.forward, pose.up ? -9 : -18), 1.1);
+        camera.up.copy(pose.up ?? UP);
         camera.lookAt(debugLook);
       }
       wasLookingBack = lookingBack === true;

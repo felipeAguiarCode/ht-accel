@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { RAIL_OFFSET, getRoadSample, roadPoint } from '../../track';
+import { RAIL_OFFSET, ROSSO_TRACK, getRoadSample, roadPoint } from '../../track';
+import { hasDeck } from '../../stunts';
 import { addInstances, getRoadClearance, hash, UP, type Chunk, type Materials } from '../../world/common';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -28,7 +29,7 @@ export function addMasts(chunk: Chunk, materials: Materials, ground: (x: number,
   const clearance = getRoadClearance();
   for (let index = Math.ceil((chunk.start - pitch * .4) / pitch); index * pitch + pitch * .4 < chunk.end; index++) {
     const s = index * pitch + pitch * .4;
-    if (s < chunk.start) continue;
+    if (s < chunk.start || !hasDeck(ROSSO_TRACK, s, 7)) continue;
     const sample = getRoadSample(s);
     for (const side of index % 3 === 0 ? [-1, 1] : [index % 2 ? 1 : -1]) {
       const at = roadPoint(sample, side * (RAIL_OFFSET + 2.5)), foot = ground(at.x, at.z);

@@ -3,6 +3,8 @@ import { ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, createFlatSample, getRo
 import { clamp, ease } from '../world/common';
 
 export const CELL = 20;
+/** Depth of the ground under a broken bridge (m, R428). */
+export const CHASM = 34;
 /** Slope of the mountain falling away from the road (m per m). */
 const MOUNTAIN_SLOPE = 0.62;
 
@@ -80,6 +82,16 @@ export function buildMassif(options: { floor?: number; ridges?: number; carveRoa
           height[vertex] = Math.min(height[vertex], ceiling);
         }
       }
+    }
+  }
+  // R428: a chasm under every broken bridge.
+  for (const gap of ROSSO_TRACK.gaps ?? []) for (let s = gap.start + 27; s <= gap.end - 27; s += 5) {
+    const sample = getRoadSample(s);
+    for (let lateral = -58; lateral <= 58; lateral += 8) {
+      const x = sample.position.x + sample.right.x * lateral, z = sample.position.z + sample.right.z * lateral;
+      const k = Math.floor((z - minZ) / CELL) * nx + Math.floor((x - minX) / CELL);
+      const ceiling = sample.position.y - (options.roadDepth ?? .45) - CHASM * (1 - ease(26, 60, Math.abs(lateral)));
+      for (const vertex of [k, k + 1, k + nx, k + nx + 1]) height[vertex] = Math.min(height[vertex], ceiling);
     }
   }
   return { minX, minZ, nx, nz, height, distance, along };

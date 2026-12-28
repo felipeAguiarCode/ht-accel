@@ -104,8 +104,11 @@ export function heightProfile(knots: readonly (readonly [distance: number, heigh
   };
 }
 
-/** A jump (R418): where its lip is (m) and what it is, a swell of the road or a bridge the road climbs onto. */
-export interface Jump { at: number; kind: 'relief' | 'bridge' }
+/**
+ * A jump (R418): where its lip is (m) and what it is, a swell of the road, a bridge the road climbs onto, or a bridge
+ * that is broken (R428): its deck curls up to a lip, a stretch of it is missing, and it starts again farther on.
+ */
+export interface Jump { at: number; kind: 'relief' | 'bridge' | 'broken' }
 
 /**
  * How high the lip stands and how long the road takes to climb to it and to fall away behind it (m). The climb steepens
@@ -114,7 +117,13 @@ export interface Jump { at: number; kind: 'relief' | 'bridge' }
 export const JUMP_SHAPES: Readonly<Record<Jump['kind'], { height: number; up: number; down: number }>> = {
   relief: { height: 2.3, up: 50, down: 66 },
   bridge: { height: 6, up: 88, down: 118 },
+  broken: { height: 7.6, up: 112, down: 232 },
 };
+/** R428: the missing road of a broken bridge (m), and how much lower its far deck is. */
+/** What the signs before a broken bridge say (km/h): it lands with room to spare. */
+export const BROKEN_KMH = 200;
+export const BROKEN = { gap: 86, drop: 2.6 } as const;
+export const jumpGap = (kind: Jump['kind']): number => kind === 'broken' ? BROKEN.gap : 0;
 /** Half the length of road that rounds off the lip and both feet (m). */
 const JUMP_EASE = 6;
 
@@ -122,6 +131,12 @@ const JUMP_EASE = 6;
 export function jumpHeight(kind: Jump['kind'], along: number): number {
   const { height, up, down } = JUMP_SHAPES[kind];
   if (along <= -up - JUMP_EASE || along >= down + JUMP_EASE) return 0;
+  if (kind === 'broken') {
+    // The climb closes up toward the lip like a wave. Over the gap this is only the line from one deck to the other.
+    if (along <= 0) return height * Math.max(0, 1 + along / up) ** 3;
+    const far = height - BROKEN.drop;
+    return along < BROKEN.gap ? height - BROKEN.drop * along / BROKEN.gap : far * (1 - smoothstep(BROKEN.gap, down, along));
+  }
   const raw = (x: number) => x <= 0 ? height * Math.max(0, 1 + x / up) ** 2 : height * (1 - smoothstep(0, down, x));
   let sum = 0;
   for (let i = -6; i <= 6; i++) sum += raw(along + i * JUMP_EASE / 6) * (Math.abs(i) === 6 ? .5 : 1);

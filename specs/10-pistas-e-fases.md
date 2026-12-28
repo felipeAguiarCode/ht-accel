@@ -640,25 +640,43 @@ Varredura de superfície e espaço livre dos oito circuitos: 68.273 sondagens, 0
 
 Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.
 
-## R427 · 2026-12-28 16:53 · ⏳ Pendente
+## R427 · 2026-12-28 16:53 · ✅ Feito
 
 > É que você reveja todas as pistas, e em algumas delas, inclua loopings, que é muito comum em pistas de Hot Wheels, ter aqueles loopings, e o grid do carro tem que ficar certinho, ele tem que ficar grudado ali, mas ele tem que estar em alta velocidade, porque senão ele volta. Igual tem nos desenhos de Hot Wheels, pistas comuns de Hot Wheels.
 
 **Critérios de aceite:**
-- [ ] As oito pistas foram revistas e há uma lista do que cada uma recebeu e por quê.
-- [ ] Em algumas pistas há loopings que se percorrem de verdade: a pista sobe, fica de cabeça para baixo e volta, com entrada e saída lado a lado.
-- [ ] O carro fica colado na superfície o looping inteiro: as quatro rodas na pista, sem vão nem atravessar, medido ao longo da volta e visto em fotos.
-- [ ] Só completa quem entra rápido: abaixo da velocidade mínima o carro perde força, para e volta de ré pela entrada; medido nas duas situações.
-- [ ] Rivais, câmera, minimapa, relógio, checkpoints e pontuação funcionam no looping; o jogador é avisado da velocidade necessária antes da entrada.
-- [ ] tsc, npm test N/N, varredura das pistas (rosso-validate-track), headless com 0 erros e FPS igual ao de antes, site publicado atualizado.
+- [x] As oito pistas foram revistas e há uma lista do que cada uma recebeu e por quê.
+- [x] Em algumas pistas há loopings que se percorrem de verdade: a pista sobe, fica de cabeça para baixo e volta, com entrada e saída lado a lado.
+- [x] O carro fica colado na superfície o looping inteiro: as quatro rodas na pista, sem vão nem atravessar, medido ao longo da volta e visto em fotos.
+- [x] Só completa quem entra rápido: abaixo da velocidade mínima o carro perde força, para e volta de ré pela entrada; medido nas duas situações.
+- [x] Rivais, câmera, minimapa, relógio, checkpoints e pontuação funcionam no looping; o jogador é avisado da velocidade necessária antes da entrada.
+- [x] tsc, npm test N/N, varredura das pistas (rosso-validate-track), headless com 0 erros e FPS igual ao de antes, site publicado atualizado.
 
-## R428 · 2026-12-28 16:53 · ⏳ Pendente
+**Como ficou:** As oito pistas foram revistas e quatro ganharam loopings que se percorrem (cinco ao todo): Forja Solar aos 7.330 m, Reino da Selva aos 11.900 m, Reino das Nuvens aos 3.860 e 11.503 m, e Volta da Caldera aos 800 m de cada volta. O motivo de cada escolha está na tabela do README e em docs/verification.md.
+
+- O carro fica colado: as quatro rodas a menos de 3 cm da superfície em três faixas, a volta inteira, com 42 m de altura.
+- Os doze carros completam a 300 km/h (topo a cerca de 237, saída a cerca de 310). A 90, 140 e 170 km/h perdem força, voltam de ré pela entrada e completam na segunda tentativa.
+- Aviso LOOP 210+ no HUD e num pórtico, verde ou vermelho conforme a velocidade.
+- Rivais: nenhum voltou de ré, bateu ou precisou ser recolocado, com quatro por pista da largada ao fim.
+- Arquivos: src/stunts.ts, src/physics/loop.ts, src/render/loopView.ts, src/procedural/orangeTrack/loops.ts. Nota técnica: .docs/technical/unrolled-loops.md. Testes: tests/r427-loops.test.ts.
+- `tsc` sem erros, `npm test` 607/607 e build. Varredura das oito pistas com 70.498 sondas e nenhum achado, cada looping sondado por inteiro. Headless com 0 erros no console em fotos, filmes, pausa no meio do looping, câmera de trás, câmera afastada e capô. FPS igual ao da versão publicada: 57,3 contra 57,0 na Forja Solar e 57,2 nas duas no Reino das Nuvens; 57,3 a 57,5 dentro do looping e sobre os vãos.
+
+## R428 · 2026-12-28 16:53 · ✅ Feito
 
 > Outra coisa também é que eu quero que em algumas pistas tenham áreas quebradas. Aquelas pontes lá que ele vai correr, e aí ele vai dar um grande salto dali, né? Aquelas partes quebradas, curvadas para frente, feitas justamente para impulsionar o carro e ele voar por um leve trecho, igual um corrida de Need for speed underground.
 
 **Critérios de aceite:**
-- [ ] Em algumas pistas há pontes quebradas: a pista termina numa ponta curvada para cima e para a frente, há um vão sem pista e ela recomeça do outro lado, com as bordas partidas à vista.
-- [ ] A ponta lança o carro num salto grande, maior que os dos relevos de hoje; altura, distância e tempo no ar medidos.
-- [ ] Em velocidade de corrida o carro atravessa o vão e pousa na pista; devagar demais há uma saída definida (sem travar nem ficar preso).
-- [ ] Rivais saltam o vão também; câmera e efeitos de salto acompanham.
-- [ ] Fotos do salto em cada pista que recebeu ponte quebrada; tsc, npm test N/N, varredura das pistas, headless com 0 erros e site publicado atualizado.
+- [x] Em algumas pistas há pontes quebradas: a pista termina numa ponta curvada para cima e para a frente, há um vão sem pista e ela recomeça do outro lado, com as bordas partidas à vista.
+- [x] A ponta lança o carro num salto grande, maior que os dos relevos de hoje; altura, distância e tempo no ar medidos.
+- [x] Em velocidade de corrida o carro atravessa o vão e pousa na pista; devagar demais há uma saída definida (sem travar nem ficar preso).
+- [x] Rivais saltam o vão também; câmera e efeitos de salto acompanham.
+- [x] Fotos do salto em cada pista que recebeu ponte quebrada; tsc, npm test N/N, varredura das pistas, headless com 0 erros e site publicado atualizado.
+
+**Como ficou:** Seis pistas ganharam sete pontes quebradas: Forja Solar (2.100 e 11.713 m), Reino do Vulcão (9.715 m, sobre um abismo de lava), Reino da Selva (9.650 m), Reino das Nuvens (7.013 m), Reino do Gelo (3.100 m) e Pico Cobalto (1.190 m, sobre o mar).
+
+- A ponta é curvada para cima, faltam 86 m de pista e as duas bordas estão partidas, com vergalhões e cabos soltos.
+- A 290 km/h o salto passa de 30% mais alto e 15% mais longo que o da ponte inteira. No jogo, de 10,9 a 14,3 m de altura.
+- Devagar demais o carro cai no vão e volta do outro lado a 95 km/h em cerca de 3,5 s. Aviso JUMP 200+.
+- Os rivais saltam todas sem cair nem bater ao pousar.
+- Arquivos: src/trackPieces.ts, src/physics/air.ts, src/procedural/orangeTrack/brokenBridge.ts, src/procedural/massif.ts, src/world/reinoVulcao.ts. Testes: tests/r427-loops.test.ts.
+- `tsc` sem erros, `npm test` 607/607 e build. Varredura das oito pistas com 70.498 sondas e nenhum achado, cada looping sondado por inteiro. Headless com 0 erros no console em fotos, filmes, pausa no meio do looping, câmera de trás, câmera afastada e capô. FPS igual ao da versão publicada: 57,3 contra 57,0 na Forja Solar e 57,2 nas duas no Reino das Nuvens; 57,3 a 57,5 dentro do looping e sobre os vãos.

@@ -14,7 +14,7 @@ export const JUMP = {
   pop: 0.9,
   /** Flights shorter than this stay on the road (s), and the longest one looked for. */
   shortest: 0.3,
-  longest: 3.2,
+  longest: 4,
   /** Cornering harder than this on grip (m/s²) keeps the car loaded on its outside wheels: no jump mid-bend. */
   leaning: 26,
   /** Half the length of road the crest is measured over (m). */
@@ -39,6 +39,8 @@ export const FLIP = {
 
 export interface AirState {
   airborne: boolean;
+  /** R428: under the deck, in the gap of a broken bridge: it falls until the physics puts it back. */
+  falling: boolean;
   /** Metres over the road. */
   height: number;
   /** Speed along the vertical (m/s, up): the road's own while the wheels are on it. */
@@ -60,7 +62,7 @@ export interface AirState {
   jumps: number;
 }
 
-export const createAir = (): AirState => ({ airborne: false, height: 0, climb: 0, velocity: 0, time: 9, flight: 0, flips: 0, flipSide: 1, roll: 0, impact: 0, landedAt: -1e9, jumps: 0 });
+export const createAir = (): AirState => ({ airborne: false, falling: false, height: 0, climb: 0, velocity: 0, time: 9, flight: 0, flips: 0, flipSide: 1, roll: 0, impact: 0, landedAt: -1e9, jumps: 0 });
 export function resetAir(air: AirState): void { Object.assign(air, createAir()); }
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
@@ -103,6 +105,8 @@ export interface AirRoad {
   grade(distance: number): number;
   /** Something keeps the car down: two wheels, or a hard bend on grip. */
   held?: boolean;
+  /** The road is missing here (R428). */
+  gap?(distance: number): boolean;
   /** No roll on this one: a car against the wall. */
   level?: boolean;
   /** Side the wheel is turned to: the roll goes that way (right-positive). */
@@ -117,6 +121,11 @@ export function stepAir(air: AirState, dt: number, speed: number, distance: numb
     air.climb -= JUMP.gravity * dt;
     air.velocity = air.climb - slope * speed;
     air.height += air.velocity * dt;
+    if (air.height <= 0 && (air.falling || road.gap?.(distance))) {
+      air.falling = true;
+      air.roll = 0;
+      return null;
+    }
     if (air.height > 0) {
       air.roll = air.flipSide * rollAt(air.time, air.flight, air.flips);
       return null;
@@ -128,16 +137,20 @@ export function stepAir(air: AirState, dt: number, speed: number, distance: numb
     air.landedAt = distance;
     return 'land';
   }
+  const open = road.gap?.(distance) ?? false, before = air.climb;
   air.climb = slope * speed;
   const crest = (road.grade(distance + JUMP.reach) - road.grade(distance - JUMP.reach)) / (2 * JUMP.reach);
-  if (road.held || speed * 3.6 < JUMP.minKmh || -crest * speed * speed < JUMP.gravity) return null;
-  const climb = air.climb + JUMP.pop, flight = flightTime(road.grade, distance, speed, climb);
-  if (flight < JUMP.shortest) return null;
+  const fast = speed * 3.6 >= JUMP.minKmh;
+  if (!open && (road.held || !fast || -crest * speed * speed < JUMP.gravity)) return null;
+  // Off a broken lip every car goes, fast or slow, with the climb it had on the last of the deck.
+  const climb = (open ? before : air.climb) + (fast ? JUMP.pop : 0), flight = flightTime(road.grade, distance, speed, climb);
+  if (!open && flight < JUMP.shortest) return null;
   air.airborne = true;
   air.climb = climb;
   air.height = air.time = air.roll = 0;
   air.flight = flight;
-  air.flips = road.level ? 0 : flipsIn(flight);
+  // No roll for a car that will not make it across.
+  air.flips = road.level || road.gap?.(distance + speed * flight) ? 0 : flipsIn(flight);
   air.flipSide = Math.sign(road.steer ?? 0) || (air.jumps % 2 ? -1 : 1);
   air.jumps += 1;
   return 'jump';

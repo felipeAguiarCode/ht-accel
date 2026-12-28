@@ -94,6 +94,7 @@ const MARKUP = `
     <svg viewBox="0 0 56 56" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
       <path data-k="cornerPath"/>
     </svg>
+    <b data-k="cornerSpeed"></b>
   </div>
   <div class="rh-check" data-k="check" aria-live="polite"><span>CHECKPOINT</span><strong data-k="checkBonus"></strong><small data-k="checkStage"></small></div>
   <div class="rh-time" data-k="timePanel"><small>TIME</small><div><span data-k="time">85</span><em data-k="timeDec">.00</em></div></div>
@@ -293,7 +294,7 @@ export function createHud(root: HTMLElement): RaceHud {
       el.np.classList.remove('on');
       nowPlayingUntil = 0;
       checkUntil = 0;
-      updateWarnings(null);
+      updateWarnings(null, 0);
       // A one-shot animation still on its element would play again whenever the panel is shown.
       for (const [node, name] of [[el.challenge, 'flash'], [el.check, 'pop'], [el.corner, 'pop'], [el.chainPoints, 'punch'], [el.chainMult, 'bump']] as const) node.classList.remove(name);
       // The circuit may have changed since the last race: stage count and checkpoint ticks.
@@ -340,7 +341,7 @@ export function createHud(root: HTMLElement): RaceHud {
       challengeSegments.forEach((segment, index) => segment.classList.toggle('lit', index < lit));
       el.challenge.classList.toggle('complete', challenge.complete);
       // Corner sign.
-      updateWarnings(warning ?? null);
+      updateWarnings(warning ?? null, state.speed);
       gauges.update(state, step, warning ?? null);
 
       // Skill chain.
@@ -421,10 +422,11 @@ export function createHud(root: HTMLElement): RaceHud {
     el.banked.classList.remove('show', 'lost');
   }
 
-  function updateWarnings(warning: CurveWarning | null): void {
+  function updateWarnings(warning: CurveWarning | null, speedKmh: number): void {
     const now = performance.now();
     if (nowPlayingUntil && now > nowPlayingUntil) { nowPlayingUntil = 0; el.np.classList.remove('on'); }
     el.check.classList.toggle('on', now < checkUntil);
+    if (warning?.kmh) el.corner.classList.toggle('slow', speedKmh < warning.kmh);
     if (warning === shownWarning) return;
     shownWarning = warning;
     el.corner.classList.toggle('hidden', !warning);
@@ -434,8 +436,11 @@ export function createHud(root: HTMLElement): RaceHud {
     el.corner.dataset.tone = warning.tone;
     el.corner.dataset.shape = warning.shape;
     el.corner.classList.toggle('left', warning.left === true);
+    // R427, R428: a loop and a broken bridge say how fast: green when the car is, red when it is not.
+    el.corner.classList.toggle('stunt', warning.kmh !== undefined);
+    el.cornerSpeed.textContent = warning.kmh === undefined ? '' : `${warning.shape === 'loop' ? 'LOOP' : 'JUMP'} ${warning.kmh}+`;
     const direction = warning.left === undefined ? '' : warning.left ? ' à esquerda' : ' à direita';
-    el.corner.setAttribute('aria-label', label + direction);
+    el.corner.setAttribute('aria-label', label + direction + (warning.kmh ? `, ${warning.kmh} km/h ou mais` : ''));
     restart(el.corner, 'pop');
   }
 }
@@ -448,5 +453,7 @@ const WARNING_ICONS: Record<WarningShape, { path: string; label: string }> = {
   chicane: { path: 'M13 45l16-10q6-4 2-10l-9-9 8-9M19 8l11-1 1 11', label: 'Chicane, primeira curva' },
   fork: { path: 'M28 46V33L12 15m0 11V15h11m5 18 16-18m-11 0h11v11', label: 'Bifurcação à frente' },
   hazard: { path: 'M28 12v20m0 11h.1', label: 'Obstáculo à frente' },
+  loop: { path: 'M6 45h20q17-3 17-19a14 14 0 0 0-28 0q0 16 17 19h18m-7-6 7 6-7 6', label: 'Looping à frente' },
+  gap: { path: 'M5 41q12 0 17-9m29 9H38M22 24q9-15 21 2m0-9v9h-9', label: 'Ponte quebrada à frente' },
   divider: { path: 'M17 44V17m-6 7 6-7 6 7m16 20V17m-6 7 6-7 6 7M28 44V28', label: 'Divisória à frente' },
 };

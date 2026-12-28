@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { RAIL_OFFSET, getRoadSample } from '../../track';
+import { RAIL_OFFSET, ROSSO_TRACK, getRoadSample } from '../../track';
+import { courseDistance } from '../../stunts';
 import { type Chunk, type Materials } from '../../world/common';
 
 const halo = new THREE.TorusGeometry(12, 0.51, 8, 44);
@@ -7,7 +8,7 @@ const trim = new THREE.TorusGeometry(12, .14, 6, 44, Math.PI * .65);
 const shoe = new THREE.BoxGeometry(1.8, 5, 3.2);
 
 export function addOrangeGates(chunk: Chunk, materials: Materials, length: number): void {
-  for (const distance of [440, 2840, 7060, 10350, length - 430]) {
+  for (const distance of [...[440, 2840, 7060, 10350].map(at => courseDistance(ROSSO_TRACK, at)), length - 430]) {
     if (distance < chunk.start || distance >= chunk.end) continue;
     const pose = getRoadSample(distance);
     const gate = new THREE.Group();

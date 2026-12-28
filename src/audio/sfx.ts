@@ -531,6 +531,18 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
             || playNoise(kit, out, now + 0.02, 0.12, 0.05 * strength, 2100, 'bandpass', 800);
           break;
         }
+        // R427, R428: the rush of air as the road stands up; the push running out; and the drop into the gap.
+        case 'loop':
+          playNoise(kit, out, now, 1.5, 0.11, 620, 'bandpass', 2300, 0.7);
+          break;
+        case 'rolled-back':
+          playTone(kit, out, 210, now, 0.7, 0.13, 'sine', 62);
+          playNoise(kit, out, now + 0.05, 0.6, 0.06, 1300, 'bandpass', 380);
+          break;
+        case 'gap-fall':
+          playTone(kit, out, 330, now, 0.85, 0.12, 'sine', 70);
+          playNoise(kit, out, now, 0.8, 0.09, 1900, 'bandpass', 420);
+          break;
         case 'two-wheel-fail':
           playSample('sfx-crash-2', { volume: 0.22, rate: 1.2 }) || playNoise(kit, out, now, 0.2, 0.14, 500, 'lowpass');
           playTone(kit, out, 58, now, 0.26, 0.26, 'sine', 30);

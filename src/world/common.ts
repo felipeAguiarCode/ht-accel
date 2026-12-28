@@ -4,7 +4,7 @@
  * after `selectCircuit`.
  */
 import * as THREE from 'three';
-import { RAIL_OFFSET, getRoadSample, sceneryPoint } from '../track';
+import { RAIL_OFFSET, getRoadSample, overRoad, sceneryPoint } from '../track';
 import type { Atmosphere } from '../render/atmosphere';
 import type { RoadClearance } from './clearance';
 import type { RaceGate } from './raceGates';
@@ -175,11 +175,11 @@ export function getRibbon(start: number, end: number, left: RibbonEdge, right: R
 
 /** A continuous shoulder with a sloped lip and a short outside face behind the posts.
  * All six columns follow exactly the same chords as the asphalt, including fork aprons. */
-export function getRoadbed(start: number, end: number, shoulder: number, rail: number, widen: (s: number) => number, segment: number) {
+export function getRoadbed(start: number, end: number, shoulder: number, rail: number, widen: (s: number) => number, segment: number, drop = 0) {
   const outer = Math.max(shoulder + 0.55, rail + 0.55);
   const profile = [[-outer - 0.32, -1.05], [-outer, -0.19], [-shoulder, -0.035],
     [shoulder, -0.035], [outer, -0.19], [outer + 0.32, -1.05]];
-  return roadSection(start, end, profile.map(([x, y]) => [s => x + Math.sign(x) * widen(s), y]), segment);
+  return roadSection(start, end, profile.map(([x, y]) => [s => x + Math.sign(x) * widen(s), y - drop]), segment);
 }
 
 export function roadSection(start: number, end: number, section: readonly (readonly [RibbonEdge, number])[], segment: number): THREE.BufferGeometry {
@@ -192,8 +192,8 @@ export function roadSection(start: number, end: number, section: readonly (reado
     const sample = getRoadSample(s);
     for (const [edge, height] of section) {
       const offset = typeof edge === 'number' ? edge : edge(s);
-      const p = sceneryPoint(sample, offset);
-      positions.push(p.x, p.y + height, p.z);
+      const p = overRoad(sample, sceneryPoint(sample, offset), height);
+      positions.push(p.x, p.y, p.z);
       uvs.push(offset / 7, s / 7);
     }
     if (i < steps) {
@@ -304,9 +304,10 @@ export function keepClear<T>(build: () => T): T {
 /** Transform at a course distance and scenery lateral, `height` above the road, yawed with the road. */
 export function getMatrix(distance: number, lateral: number, height: number, scale: THREE.Vector3, rotation = 0, track?: import('../track').Track): THREE.Matrix4 {
   const sample = getRoadSample(distance, track);
-  const position = sceneryPoint(sample, lateral);
-  position.y += height;
-  const quaternion = new THREE.Quaternion().setFromAxisAngle(UP, sample.heading + rotation);
+  const position = overRoad(sample, sceneryPoint(sample, lateral), height);
+  const quaternion = new THREE.Quaternion().setFromAxisAngle(UP, sample.up ? rotation : sample.heading + rotation);
+  // R427: inside a loop a part stands on the road the way the road faces.
+  if (sample.up) quaternion.premultiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(sample.right.clone().negate(), sample.up, sample.forward)));
   return new THREE.Matrix4().compose(position, quaternion, clearing && isCleared(distance, lateral, height) ? NO_SCALE : scale);
 }
 

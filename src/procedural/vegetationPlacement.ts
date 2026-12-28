@@ -78,7 +78,7 @@ export function placeVegetation(circuit: CircuitConfig, themeId: string, chunks:
       delete chunk.placements[model];
       for (const guide of guides) {
         if (isCleared(guide.distance, guide.lateral, guide.height)) continue;
-        const road = getRoadSample(guide.distance, track);
+        const road = getRoadSample(guide.distance, track.ground ?? track);
         const p = sceneryPoint(road, guide.lateral);
         const seed = plantSeed(p.x, p.z, salt);
         const habitat = Math.floor((guide.distance + Math.sin(guide.lateral * .08) * 13) / 80);

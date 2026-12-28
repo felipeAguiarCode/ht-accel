@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { addAirLight } from '../render/airLights';
-import { buildMassif, massifHeight } from '../procedural/massif';
+import { CHASM, buildMassif, massifHeight } from '../procedural/massif';
 import { createOrangeTrack } from '../procedural/orangeTrack/track';
 import { createTrackGates } from '../procedural/orangeTrack/trackGates';
 import { stonework } from '../procedural/kingdoms/rock';
@@ -149,11 +149,18 @@ export function volcanoTheme(closed = false): WorldTheme {
   const wave = (s: number, frequency: number) => lapLength
     ? s * Math.round(frequency * lapLength / (2 * Math.PI)) * 2 * Math.PI / lapLength
     : s * frequency;
+  /** 0 on solid ground, 1 over the chasm of a broken bridge. */
+  const chasm = (s: number) => {
+    let open = 0;
+    for (const gap of ROSSO_TRACK.gaps ?? []) open = Math.max(open, ease(gap.start + 1, gap.start + 11, s) * (1 - ease(gap.end - 11, gap.end - 1, s)));
+    return open;
+  };
   const ground = (s: number, lateral: number) => {
     const edge = Math.abs(lateral) - RAIL_OFFSET;
     sceneryPoint(getRoadSample(s), lateral, point);
     const rubble = (Math.sin(wave(s, .11) + lateral * .37) + Math.sin(wave(s, .043) - lateral * .81) * .6) * ease(0, 9, edge);
-    const roadside = point.y - .65 - edge * .32 + rubble;
+    // R428: the ground is gone with the bridge.
+    const roadside = point.y - .65 - Math.max(0, edge) * .32 + rubble - CHASM * chasm(s);
     return THREE.MathUtils.lerp(roadside, massifHeight(massif, point.x, point.z), ease(8, vergeWidth, edge));
   };
   return {
@@ -251,6 +258,28 @@ export function volcanoTheme(closed = false): WorldTheme {
           rotation.setFromAxisAngle(up, hash(seed + 9) * Math.PI * 2);
           transforms.push(matrix.compose(point, rotation, size).clone());
         }
+      }
+      for (const gap of ROSSO_TRACK.gaps ?? []) {
+        // Two cliffs and the floor between them, with lava at the bottom.
+        const from = Math.max(chunk.start, gap.start - 3), to = Math.min(chunk.end, gap.end + 3);
+        if (from >= to) continue;
+        const half = RAIL_OFFSET + .4, cliff = new THREE.Mesh(getTerrainStrip(from, to, [-1, -.5, 0, .5, 1].map(share => share * half), (s, lateral) => ({
+          y: ground(s, lateral) - 1.6, color: color.copy(basalt).lerp(scoria, .2 + hash(s * .31 + lateral) * .5),
+        }), 2.5), materials.terrain);
+        cliff.name = 'Broken bridge chasm';
+        cliff.receiveShadow = true;
+        const a = Math.max(from, gap.start + 7), b = Math.min(to, gap.end - 7);
+        chunk.group.add(cliff);
+        if (a >= b) continue;
+        const pool = getTerrainStrip(a, b, [-30, -10, 10, 30], (_s, _lateral, _index, roadY) => ({ y: roadY - CHASM + 2.6, color }), 6);
+        const place = pool.getAttribute('position'), uv = new Float32Array(place.count * 2);
+        for (let i = 0; i < place.count; i++) uv.set([(i % 4) * 1.3, (a + (b - a) * Math.floor(i / 4) / (place.count / 4 - 1)) / 17], i * 2);
+        pool.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        const lake = new THREE.Mesh(pool, materials.volcanoLava);
+        lake.name = 'Lava in the chasm';
+        chunk.group.add(lake);
+        const middle = getRoadSample((gap.start + gap.end) / 2).position;
+        if ((gap.start + gap.end) / 2 >= chunk.start && (gap.start + gap.end) / 2 < chunk.end) addAirLight(chunk.group, { x: middle.x, y: middle.y - CHASM + 8, z: middle.z, color: '#ff4408', power: 1.6, radius: 58, carry: 420 });
       }
       addInstances(chunk.detail, rocks, materials.volcanoBlocks, transforms);
       addEmbers(chunk, materials.volcanoEmbers);

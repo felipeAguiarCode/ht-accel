@@ -11,6 +11,7 @@ description: Criar ou remodelar um circuito/pista do Rosso Coast — traçado ba
 - **Trechos longos:** pistas novas têm trechos de cerca de **3 km ou mais**, com espaço para encadear drifts (R276).
 - **Nomes originais:** trechos, túneis, placas e faixas de largada/chegada. Nada de pista, equipe ou personagem de outro jogo.
 - **O ar da pista (R426):** toda pista tem partículas próprias em `AIRS` (`src/render/airParticles.ts`): neve, brasas, folhas, confete. Uma pista nova ganha a sua entrada, com pelo menos dois tipos que combinem com o lugar.
+- **Loopings e pontes quebradas (R427, R428):** o circuito declara `loops: [{ at, side }]` e saltos `kind: 'broken'` sobre o traçado base; `stuntCourse` (`src/tracks/pieceCourse.ts`) acrescenta os metros do looping e move saltos e trechos junto. Um looping pede reta quase plana, com 90 m livres antes da entrada e 240 m depois da saída, e nenhuma outra pista por perto. Depois de uma curva fechada os rivais chegam lentos e voltam de ré: confira com `clock.ts --pack`. Quem desenha o cenário lê a vista `ground`, e quem precisa do piso usa `roadParts` e `hasDeck` (`src/stunts.ts`).
 - **Descida de serra sem trânsito:** a descida é drift puro, com `trafficScale: 0`. Os níveis só mudam o relógio (R244).
 - **Céu próprio:** cada circuito, e cada trecho, tem o seu céu noturno (R283, skill `rosso-sky-lighting`).
 

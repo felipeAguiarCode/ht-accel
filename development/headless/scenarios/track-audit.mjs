@@ -1,6 +1,6 @@
 // Rendered road and vehicle-clearance audit. Example: track-audit --circuit=kurotake --step=16 --at=6595,6960
 // --circuits=coast,kurotake runs a batch. --at=features refines seams, portals and tight apexes. --viewAt=preview uses the circuit preview point.
-// --at=jumps goes finely over every ramp of the course and photographs each kind from the road, from its side and from below (R418).
+// --at=jumps goes finely over every ramp of the course and photographs each kind from the road, from its side and from below (R418); the loops too (R427).
 // Race: --race=true audits the lap circuit in an active duel.
 // --gameType=grid|race|race4 checks rival races. --viewAt=<metres> photographs both road and verge while driving.
 import assert from 'node:assert/strict';
@@ -62,7 +62,9 @@ export default async function trackAudit(game, { circuit, circuits, step = '16',
   const byStage = stages.map(stage => details.find(site => site.stage === stage && structure.has(site.kind)) ?? details.find(site => site.stage === stage));
   const examples = [...new Set([...byStage, ...kinds.map(kind => details.find(site => site.kind === kind))])];
   const extra = automatic ? [...new Set([...info.stageStarts, ...info.portals, ...info.dividers, ...apexes, ...examples.map(site => site.distance)])].filter(point => point >= 0 && point <= info.total)
-    : at === 'jumps' ? info.jumps.flatMap(jump => jump.kind === 'bridge' ? [jump.at - 60, jump.at, jump.at + 60] : [jump.at - 24, jump.at + 24]).filter(point => point >= 0 && point <= info.total)
+    : at === 'jumps' ? [...info.jumps.flatMap(jump => jump.kind === 'broken' ? [jump.at - 60, jump.at, jump.at + 60, jump.at + 120, jump.at + 180] : jump.kind === 'bridge' ? [jump.at - 60, jump.at, jump.at + 60] : [jump.at - 24, jump.at + 24]),
+      // R427: the whole of every loop, its run-up and its way back to the line of the course.
+      ...info.loops.flatMap(({ start, end }) => Array.from({ length: Math.ceil((end - start + 120) / 60) }, (_, i) => start - 60 + i * 60))].filter(point => point >= 0 && point <= info.total)
     : String(at).split(',').filter(Boolean).map(Number);
   for (const point of extra) {
     assert.ok(Number.isFinite(point) && point >= 0 && point <= info.total, `Invalid inspection point ${point}`);

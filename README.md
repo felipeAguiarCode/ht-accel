@@ -2,7 +2,7 @@
 
 **Jogue no navegador:** https://felipeaguiarcode.github.io/ht-accel/ (computador, com WebGL2 e aceleração gráfica).
 
-Jogo de corrida arcade em TypeScript, Three.js e Rapier. A **Forja Solar** tem 14,44 km de curvas peraltadas sobre a baía. O **Reino do Vulcão** tem 10,32 km de descida, com 1.412 m de desnível entre paredões de basalto, lava e brasas geradas proceduralmente. O **Reino da Selva**, o **Reino das Nuvens** e o **Reino do Gelo** completam os reinos (R403).
+Jogo de corrida arcade em TypeScript, Three.js e Rapier. A **Forja Solar** tem 14,55 km de curvas peraltadas sobre a baía. O **Reino do Vulcão** tem 10,32 km de descida, com 1.412 m de desnível entre paredões de basalto, lava e brasas geradas proceduralmente. O **Reino da Selva**, o **Reino das Nuvens** e o **Reino do Gelo** completam os reinos (R403).
 
 A garagem reúne doze carros Hot Wheels: **Anthracite, Bassline, Bone Shaker, Celero GT, Chicane, Deora II, Hollowback, Porsche 917-RS AI, Power Rage, RD-02, Rivited e Twin Mill**. Escolha um modelo e configure suas variantes, skins e pintura. Bone Shaker e Twin Mill têm versões Normal, Teku e Metal Maniacs, com rodas, kits e som próprios.
 
@@ -21,13 +21,13 @@ Três circuitos ponto a ponto, cada um com traçado, cenário, céu e hora próp
 
 | Circuito | Extensão | Relevo | Cenário |
 | --- | --- | --- | --- |
-| **REINO DA SELVA** · 密林の谷 | 12,48 km, 4 trechos | De 27 a 139 m de altura, com uma espiral em volta da torre das cataratas | Mata densa, paredões de basalto com musgo, cachoeiras e uma lagoa. Dia claro que termina em luz dourada |
-| **REINO DAS NUVENS** · クラウドキングダム | 11,92 km, 4 trechos | Pista suspensa entre 96 e 214 m, com subida em espiral e um oito em dois níveis | Mar de nuvens, arcos brancos com holofotes, treliças, torre, esferas rosa e brancas, loopings e um pico nevado. Dia que termina em luz de fim de tarde |
+| **REINO DA SELVA** · 密林の谷 | 12,59 km, 4 trechos | De 27 a 139 m de altura, com uma espiral em volta da torre das cataratas | Mata densa, paredões de basalto com musgo, cachoeiras e uma lagoa. Dia claro que termina em luz dourada |
+| **REINO DAS NUVENS** · クラウドキングダム | 12,15 km, 4 trechos | Pista suspensa entre 96 e 214 m, com subida em espiral e um oito em dois níveis | Mar de nuvens, arcos brancos com holofotes, treliças, torre, esferas rosa e brancas, loopings e um pico nevado. Dia que termina em luz de fim de tarde |
 | **REINO DO GELO** · 雪と火の谷 | 10,56 km, 4 trechos | Descida de 1.146 m, com rampas de até 28% | Cânion à noite, com cascatas congeladas, pontes de gelo e um rio de lava no fundo. A pista alterna dois tons |
 
 - **Trechos:** Copa da Floresta, Garganta das Samambaias, Espiral das Cataratas e Lagoa Esmeralda; Portal Branco, Espiral do Zênite, Arena das Nuvens e Passarela do Sol; Coroa Glacial, Ponte de Gelo, Garganta de Brasa e Fenda Rubra.
 - **Na selva e nas nuvens a pista passa sobre ela mesma.** O nível de cima fica a pelo menos 16 m do de baixo.
-- **As pistas em fita e os loopings em volta são cenário.** Os carros não andam neles.
+- **As pistas em fita e os anéis ao longe são cenário.** Os loopings da própria pista se percorrem de verdade: veja [Loopings e pontes quebradas](#loopings-e-pontes-quebradas-r427-r428).
 - **Código:** traçados em `src/tracks/reino*.ts`, temas em `src/world/reino*.ts` e peças em `src/procedural/kingdoms/` (terreno, rocha, cachoeiras, mar de nuvens, gelo, lava, treliças e fitas de pista).
 
 ## Céu, luz e cor (R404 a R408, R416)
@@ -68,6 +68,36 @@ Os oito circuitos usam a mesma pista de brinquedo, gerada por código em `src/pr
 - **Guard-rails:** a parede nasce do próprio chão, sobe em curva e termina num lábio arredondado a 1,18 m. Traços de luz marcam a altura do meio, e as curvas mais fechadas ganham faixa amarela e preta. A linha em que o carro encosta é a mesma de antes.
 - **Placas de curva:** setas verdes sobre a parede de fora, que acendem e apagam juntas a cada 0,6 s.
 - **Checkpoints:** uma torre treliçada de um lado só segura a placa sobre metade da pista. A largada e a chegada são pórticos de lado a lado, com chamas nas pontas e quadriculado no chão.
+
+## Loopings e pontes quebradas (R427, R428)
+
+As oito pistas foram revistas. Cada uma recebeu o que cabe no traçado dela:
+
+| Pista | Looping | Ponte quebrada | Por quê |
+| --- | --- | --- | --- |
+| Forja Solar | 1, aos 7.330 m | 2, aos 2.100 e 11.713 m | A mais longa e a de retas mais rápidas |
+| Reino do Vulcão | — | 1, aos 9.715 m, sobre um abismo de lava | Descida em cânion: as retas compridas caem 14%, e o looping precisa de piso plano |
+| Reino da Selva | 1, aos 11.900 m | 1, aos 9.650 m | O looping fica sobre a lagoa; a ponte, entre as árvores |
+| Reino das Nuvens | 2, aos 3.860 e 11.503 m | 1, aos 7.013 m | Pista suspensa, com céu livre em volta |
+| Reino do Gelo | — | 1, aos 3.100 m | Mesma razão: retas em descida de 9 a 16%, dentro do cânion |
+| Anel do Âmbar | — | — | 69% da volta é curva e a maior reta tem 112 m: não há onde embalar nem pousar |
+| Pico Cobalto | — | 1, aos 1.190 m, sobre o mar | Uma só reta longa, de 408 m: cabe um dos dois, e o vão sobre o mar aproveita melhor o lugar |
+| Volta da Caldera | 1 por volta, aos 800 m | — | Um looping a cada volta, na reta diante do vulcão |
+
+**Loopings.** A pista sobe 42 m, vira de cabeça para baixo e desce ao lado da própria entrada.
+
+- **O carro fica colado** na superfície, com as quatro rodas no chão, e você ainda escolhe a faixa com o volante.
+- **É preciso velocidade.** O aviso `LOOP 210+` aparece antes da entrada, no HUD e num pórtico: verde se você já tem os 210 km/h, vermelho se falta. Quem entra a 300 km/h passa pelo topo a cerca de 240 e sai acima de 300.
+- **Sem velocidade o carro volta.** Ele perde força na subida, para e desce de ré pela entrada. Um impulso leva o carro de volta ao looping, e a segunda tentativa completa a volta.
+- Soltar o acelerador ou frear na subida também derruba a tentativa.
+
+**Pontes quebradas.** A pista termina numa ponta curvada para cima, some por 86 m e recomeça do outro lado, com lajes partidas, vergalhões tortos e cabos soltos.
+
+- **O salto é o maior do jogo:** em velocidade de corrida o carro voa cerca de 3 s, de 11 a 14 m acima da pista, e pousa de 190 a 270 m depois da ponta, com dois ou três giros.
+- **O aviso `JUMP 200+`** mostra a velocidade que garante a travessia. A faixa listrada do outro lado marca onde pousar.
+- **Devagar demais o carro cai no vão** e volta à pista do outro lado, a 95 km/h, em cerca de 3 s.
+
+Os rivais fazem os loopings e saltam as pontes. [Nota técnica](.docs/technical/unrolled-loops.md)
 
 ## Jogar localmente
 
@@ -717,7 +747,7 @@ Como no OutRun 2: sem freio de mão, o drift sai da técnica. Entre na curva aci
 - **Abaixo de 140 km/h** não acontece: o freio é só freio. O toque de freio que inicia o drift também continua igual.
 - Os rivais não fazem essa manobra.
 
-**Saltos e giros (R418, R421):** as oito pistas têm relevos, e sete delas têm também pontes em rampa. São 58 saltos ao todo. Acima de 110 km/h o carro voa de 0,7 a 2,5 s, até 10 m acima da pista, e **gira sozinho em torno do próprio comprimento**: uma volta nos relevos, duas ou três nas pontes. Ele nivela antes de tocar e sempre pousa sobre as quatro rodas. Rivais fazem o mesmo.
+**Saltos e giros (R418, R421):** as oito pistas têm relevos, quatro têm também pontes em rampa e seis têm [pontes quebradas](#loopings-e-pontes-quebradas-r427-r428). São 54 saltos ao todo. Acima de 110 km/h o carro voa de 0,7 a 2,5 s, até 10 m acima da pista, e **gira sozinho em torno do próprio comprimento**: uma volta nos relevos, duas ou três nas pontes. Ele nivela antes de tocar e sempre pousa sobre as quatro rodas. Rivais fazem o mesmo.
 
 - **No ar** o volante responde com menos força e escolhe o lado do giro. Rastros claros saem do carro, e a câmera olha para cima na subida e para baixo na queda.
 - **No pouso** a suspensão comprime, saem poeira, faíscas e um clarão, e o controle vibra.

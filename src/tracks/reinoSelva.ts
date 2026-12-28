@@ -1,6 +1,7 @@
 import type { CircuitConfig } from '../circuits';
+import type { LoopPlan } from '../stunts';
 import type { Jump, Piece } from '../trackPieces';
-import { pieceCourse, quarters } from './pieceCourse';
+import { pieceCourse } from './pieceCourse';
 
 /** Sweepers over a river valley; the third stage climbs a full turn over itself, around the great falls (R403). */
 const PIECES: readonly Piece[] = [
@@ -22,23 +23,26 @@ const LEVELS = [
 const JUMPS: readonly Jump[] = [
   { at: 330, kind: 'bridge' }, { at: 1480, kind: 'relief' }, { at: 2660, kind: 'relief' }, { at: 3250, kind: 'bridge' },
   { at: 4530, kind: 'relief' }, { at: 6500, kind: 'relief' }, { at: 7750, kind: 'bridge' }, { at: 8345, kind: 'relief' },
-  { at: 9650, kind: 'bridge' }, { at: 10920, kind: 'relief' }, { at: 12000, kind: 'bridge' },
+  { at: 9650, kind: 'broken' }, { at: 10920, kind: 'relief' },
 ];
+/** R427: the loop of the last straight, in front of the falls. */
+const LOOPS: readonly LoopPlan[] = [{ at: 11900, side: 1 }];
 
-const { track, length } = pieceCourse({ pieces: PIECES, levels: LEVELS, bank: [25, 235], multilevel: true, jumps: JUMPS });
+const RAIL = 8.85;
+const { track, length, jumps, quarters } = pieceCourse({ pieces: PIECES, levels: LEVELS, bank: [25, 235], multilevel: true, jumps: JUMPS, loops: LOOPS, railOffset: RAIL });
 
 export const REINO_SELVA: CircuitConfig = {
   id: 'reino-selva', name: 'REINO DA SELVA', jp: '密林の谷',
   tag: 'SELVA DAS CATARATAS', place: 'VALE DAS CATARATAS', accent: '#43c06b',
   text: 'A pista corre entre as copas da floresta, passa rente aos paredões de cachoeira e dá uma volta inteira sobre si mesma.',
-  stages: quarters(length, [
+  stages: quarters([
     ['canopy', 'Copa da Floresta', '森の道'],
     ['ferns', 'Garganta das Samambaias', 'シダの谷'],
     ['spiral', 'Espiral das Cataratas', '水の輪'],
     ['lagoon', 'Lagoa Esmeralda', 'エメラルドの湖'],
   ]),
-  profile: { length, roadHalfWidth: 7.6, shoulderHalfWidth: 8.4, edgeLineOffset: 7.3, railOffset: 8.85, gradeShare: .7 },
-  track: () => track, jumps: JUMPS, lanes: [-4.4, 0, 4.4], trafficScale: 0,
+  profile: { length, roadHalfWidth: 7.6, shoulderHalfWidth: 8.4, edgeLineOffset: 7.3, railOffset: RAIL, gradeShare: .7 },
+  track: () => track, jumps, lanes: [-4.4, 0, 4.4], trafficScale: 0,
   seaLevel: 0, timeScale: { start: 1, bonus: 1 },
   courses: { free: { time: { start: 125, bonus: 111 } } },
   startBanner: ['REINO DA SELVA', 'COPA DA FLORESTA'], finishBanner: ['GOAL', 'LAGOA ESMERALDA'],

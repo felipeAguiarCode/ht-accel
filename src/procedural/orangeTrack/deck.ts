@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../../track';
+import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, TOTAL_LENGTH, getRoadSample, onTrack, overRoad, sceneryPoint } from '../../track';
+import { gapNear, hasDeck, roadParts } from '../../stunts';
 import { addInstances, getMatrix, roadSection, type Chunk, type Materials } from '../../world/common';
 import { trackLivery } from './livery';
 import { mouldGrain, mouldedMaterial, mouldedUniforms, UNDERSIDE, type MouldedUniforms } from './surface';
@@ -40,8 +41,8 @@ function mould(start: number, end: number, profile: readonly (readonly [number, 
     const sample = getRoadSample(s);
     profile.forEach(([offset, height, across], column) => {
       const at = i * columns + column;
-      sceneryPoint(sample, offset, point);
-      positions.set([point.x, point.y + height, point.z], at * 3);
+      overRoad(sample, sceneryPoint(sample, offset, point), height);
+      positions.set([point.x, point.y, point.z], at * 3);
       uvs.set([across / 7, s / 7], at * 2);
       if (i < steps && column < columns - 1) indices.push(at, at + columns, at + 1, at + 1, at + columns, at + columns + 1);
     });
@@ -92,9 +93,20 @@ export function orangeDeckMaterials(circuit: string): { materials: Materials; un
   };
 }
 
+/** Pieces of road in a loop (m): short enough for a round one (R427). */
+export const LOOP_STEP = 1.4;
+
+/** The theme lays its ground under the course; the deck is laid on the course itself. */
 export function addOrangeDeck(chunk: Chunk, materials: Materials, piece: number, step = 3): void {
+  onTrack(ROSSO_TRACK.driven, () => layDeck(chunk, materials, piece, step));
+}
+
+function layDeck(chunk: Chunk, materials: Materials, piece: number, step: number): void {
   const { start, end, group } = chunk;
-  const walls = new THREE.Mesh(trackWalls(start, end, step), materials.trackWall);
+  const stretches = roadParts(ROSSO_TRACK, start, end).map(part => trackWalls(part.start, part.end, part.loop ? LOOP_STEP : step));
+  if (!stretches.length) return;
+  const walls = new THREE.Mesh(stretches.length > 1 ? mergeGeometries(stretches) : stretches[0], materials.trackWall);
+  if (stretches.length > 1) stretches.forEach(part => part.dispose());
   walls.name = 'moulded track walls';
   walls.receiveShadow = true;
   group.add(walls);
@@ -106,10 +118,10 @@ export function addOrangeDeck(chunk: Chunk, materials: Materials, piece: number,
   for (let index = Math.floor((start - PLATE.half) / piece); index * piece < end + PLATE.half; index++) {
     const joint = index * piece;
     const from = Math.max(start, joint - PLATE.half), to = Math.min(end, joint + PLATE.half);
-    if (from < to) plates.push(roadSection(from, to, [[-reach - .2, PLATE.top], [-reach, PLATE.bottom], [reach, PLATE.bottom], [reach + .2, PLATE.top]], 2.3));
+    if (from < to && hasDeck(ROSSO_TRACK, joint, PLATE.half)) plates.push(roadSection(from, to, [[-reach - .2, PLATE.top], [-reach, PLATE.bottom], [reach, PLATE.bottom], [reach + .2, PLATE.top]], 2.3));
     for (let part = 0; part < 4; part++) {
       const at = joint + (part + .5) * piece / 4;
-      if (at < start || at >= end) continue;
+      if (at < start || at >= end || gapNear(ROSSO_TRACK, at)) continue;
       for (const side of [-1, 1]) {
         clips.push(getMatrix(at, side * (RAIL_OFFSET + .60), .74, new THREE.Vector3(.13, .52, .62)),
           getMatrix(at, side * (RAIL_OFFSET + .71), .92, new THREE.Vector3(.2, .17, .3)));

@@ -103,7 +103,9 @@ export interface GameEvent {
      */
     | 'wreck-land' | 'wreck-rail' | 'wreck-scrape' | 'wreck-hit'
     /** R410: the car leaves the ground over a crest, and comes back down (`severity` 0..1). */
-    | 'jump' | 'land' | 'back-spin' | 'back-spin-out';
+    | 'jump' | 'land' | 'back-spin' | 'back-spin-out'
+    /** R427: into a loop, out of it, and rolling back for want of speed (`value` km/h it asks for). R428: into the gap. */
+    | 'loop' | 'looped' | 'rolled-back' | 'gap-fall';
   message?: string;
   value?: number;
   /** Collisions: what was hit and how hard (0..1.6), for sound and effects. `car`: the other duel car (OUTRUN). */
@@ -244,6 +246,8 @@ export interface GameState {
   airHeight: number;
   /** R421: how far the car has rolled about its own length in the air (rad, right-positive; 0 on the road). */
   airRoll: number;
+  /** R427: rolling backwards out of a loop it had no speed for. */
+  rollingBack: boolean;
   /** R419: the car is going round to slide backwards, with the throttle down; seconds the driver still holds it there. */
   backSpin: boolean;
   backSpinHeld: number;
@@ -438,7 +442,7 @@ export function createGame(carId: string, transmission: Transmission, seed = Dat
     driftDirection: 0, driftEntryKind: '', yawOffset: 0, driftPhase: 'grip', offRoad: false, scraping: false, railContact: false,
     driftsBanked: 0, driftPoints: 0, driftTransfers: 0, carsPassed: 0, perfectShifts: 0, lastCollisionDistance: -1,
     courseStart: 0, checkpointBonus: time.bonus,
-    twoWheel: createTwoWheel(), air: createAir(), airHeight: 0, airRoll: 0,
+    twoWheel: createTwoWheel(), air: createAir(), airHeight: 0, airRoll: 0, rollingBack: false,
     backSpin: false, backSpinHeld: 0, backTapWindow: 0, backTapDown: 0, backSpinTime: 0,
     rules: run.rules ?? 'challenge', perf: { top: 1, accel: 1, grip: 1 }, draft: 0,
   };
@@ -611,7 +615,7 @@ function clearDrift(state: GameState): void {
   state.driftEntryKind = '';
 }
 
-function bankDrift(state: GameState): GameEvent | null {
+export function bankDrift(state: GameState): GameEvent | null {
   const points = Math.round(state.comboScore);
   state.bestDrift = Math.max(state.bestDrift, points);
   state.bestDriftTime = Math.max(state.bestDriftTime, state.driftTime);

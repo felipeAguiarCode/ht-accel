@@ -17,6 +17,7 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | --- | --- | --- |
 | [Pool de corpos e bolha do trânsito](traffic-pool-bubble.md) | R295 | Corpos físicos criados no carregamento e presos só aos carros perto de quem pilota; o passo de física fica 35% a 60% mais barato |
 | [Saltos e giros no referencial da pista](track-frame-jumps.md) | R410, R418, R421 | O carro voa sobre relevos e pontes numa conta de uma dimensão, com o mundo físico ainda plano; o número de giros sai do tempo de voo calculado na saída |
+| [Loopings na pista desenrolada](unrolled-loops.md) | R427, R428 | A pista de verdade vira de cabeça para baixo; a física anda na mesma pista esticada em linha reta, e a pose do carro e da câmera é levada de uma para a outra |
 
 ## CPU e GPU do quadro
 

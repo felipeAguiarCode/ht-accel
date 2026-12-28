@@ -100,7 +100,8 @@ test('R418: every circuit has its jumps, on straight road, out of the tunnels, c
     selectCircuit(circuit.id);
     const jumps = circuit.jumps ?? [], length = circuit.lapLength ?? TOTAL_LENGTH;
     assert.ok(jumps.length >= 2, `${circuit.id}: ${jumps.length} jumps`);
-    if (circuit.id !== 'anel-ambar') assert.ok(jumps.some(jump => jump.kind === 'bridge'), `${circuit.id} has a bridge`);
+    // R427, R428: some of the bridges are broken now, and the crater has a loop in place of its own.
+    if (!['anel-ambar', 'volta-da-caldera'].includes(circuit.id)) assert.ok(jumps.some(jump => jump.kind !== 'relief'), `${circuit.id} has a bridge`);
     assert.ok(jumps.some(jump => jump.kind === 'relief'), `${circuit.id} has a relief`);
     const sorted = [...jumps].sort((a, b) => a.at - b.at);
     sorted.forEach(({ at, kind }, i) => {

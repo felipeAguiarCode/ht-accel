@@ -1,13 +1,17 @@
 import type { RoadObstacle } from './obstacles';
 import type { Track } from './track';
+import { loopKmh } from './physics/loop';
+import { BROKEN_KMH } from './trackPieces';
 
 export type WarningTone = 'blue' | 'yellow' | 'red' | 'route' | 'hazard';
-export type WarningShape = 'gentle' | 'bend' | 'sharp' | 'hairpin' | 'chicane' | 'fork' | 'hazard' | 'divider';
+export type WarningShape = 'gentle' | 'bend' | 'sharp' | 'hairpin' | 'chicane' | 'fork' | 'hazard' | 'divider' | 'loop' | 'gap';
 export interface CurveWarning {
   at: number;
   tone: WarningTone;
   shape: WarningShape;
   left?: boolean;
+  /** R427, R428: the speed a loop or a broken bridge asks for. */
+  kmh?: number;
 }
 
 const WINDOW: Record<WarningTone, { seconds: number; minimum: number }> = {
@@ -22,6 +26,9 @@ export function warningDistance(tone: WarningTone, speedKmh: number): number {
   const { seconds, minimum } = WINDOW[tone];
   return Math.max(minimum, Math.min(430, speedKmh / 3.6 * seconds));
 }
+
+/** Notice of a loop or a broken bridge (m): time enough to get up to speed. */
+const STUNT_NOTICE = (speedKmh: number) => Math.max(240, speedKmh / 3.6 * 4.5);
 
 interface Bend { start: number; end: number; angle: number; peak: number }
 
@@ -111,6 +118,7 @@ export function createCurveWarnings(onWarning: (tone: WarningTone) => void) {
   let revision: number | undefined;
   let bends: CurveWarning[] = [];
   let hazards: CurveWarning[] = [];
+  let stunts: CurveWarning[] = [];
   let previousDistance = 0;
   let active: CurveWarning | null = null;
   const heard = new Set<string>();
@@ -127,6 +135,10 @@ export function createCurveWarnings(onWarning: (tone: WarningTone) => void) {
         revision = track.revision;
         bends = measureCurveWarnings(track, frame.length, frame.roadHalfWidth);
         hazards = [];
+        stunts = [
+          ...(track.loops ?? []).map(loop => ({ at: loop.start, shape: 'loop' as const, tone: 'route' as const, kmh: loopKmh(loop) })),
+          ...(track.gaps ?? []).map(gap => ({ at: gap.start, shape: 'gap' as const, tone: 'route' as const, kmh: BROKEN_KMH })),
+        ].sort((a, b) => a.at - b.at);
         let lastEnd = -Infinity;
         for (const obstacle of frame.obstacles ?? []) {
           if (obstacle.start > lastEnd + 45) hazards.push({
@@ -145,6 +157,15 @@ export function createCurveWarnings(onWarning: (tone: WarningTone) => void) {
       const curve = bend ? { ...bend, at: bend.at + offset }
         : lap && bends.length ? { ...bends[0], at: offset + lap + bends[0].at } : undefined;
       const hazard = nextAfter(hazards, distance);
+      const next = stunts.find(sign => sign.at > distance - offset) ?? (lap && stunts.length ? { ...stunts[0], at: stunts[0].at + lap } : undefined);
+      // A loop or a jump to come is what the driver has to know, whatever bend is in between.
+      if (next && next.at + offset < finish && next.at + offset - distance <= STUNT_NOTICE(speed)) {
+        const at = next.at + offset;
+        if (active?.at !== at || active.shape !== next.shape) active = { ...next, at };
+        const id = `${next.shape}:${at}`;
+        if (!heard.has(id)) { heard.add(id); onWarning(speed < next.kmh! ? 'hazard' : 'route'); }
+        return active;
+      }
       const route: CurveWarning | undefined = forkAt === undefined ? undefined : { at: forkAt, tone: 'route', shape: 'fork' };
       for (const sign of [hazard, route, curve]) {
         if (!sign || sign.at <= distance || sign.at >= finish || sign.at - distance > warningDistance(sign.tone, speed)) continue;

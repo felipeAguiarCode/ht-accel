@@ -3819,3 +3819,47 @@ Antes eram também 26 sons de terceiros e um arquivo de música a cada 12 s.
 - **Arquivos:** `src/render/airParticles.ts`, `src/renderer.ts`. **Testes:** `tests/r426-air-particles.test.ts`. **Fotos:** cenário `air-particles`. **Nota técnica:** `.docs/technical/gpu-particles.md`.
 
 **Checagens:** `tsc` sem erros, `npm test` 596/596, build, oito pistas no headless com 0 erros no console.
+
+## R427 · Loopings que se percorrem (2026-12-28)
+
+**O que mudou:** as oito pistas foram revistas, e quatro ganharam loopings de verdade. A pista sobe 42 m, vira de cabeça para baixo e desce ao lado da própria entrada.
+
+| Pista | Looping | Ponte quebrada | Por quê |
+| --- | --- | --- | --- |
+| Forja Solar | 1 (7.330 m) | 2 (2.100 e 11.713 m) | Retas longas e quase planas |
+| Reino do Vulcão | — | 1 (9.715 m) | As retas compridas caem 14% |
+| Reino da Selva | 1 (11.900 m) | 1 (9.650 m) | Lagoa aberta no fim |
+| Reino das Nuvens | 2 (3.860 e 11.503 m) | 1 (7.013 m) | Pista suspensa, céu livre |
+| Reino do Gelo | — | 1 (3.100 m) | Retas em descida de 9 a 16%, dentro do cânion |
+| Anel do Âmbar | — | — | 69% da volta é curva; a maior reta tem 112 m |
+| Pico Cobalto | — | 1 (1.190 m) | Uma só reta longa, de 408 m |
+| Volta da Caldera | 1 por volta (800 m) | — | Reta de 504 m quase plana |
+
+- **Carro colado:** as quatro rodas ficam a menos de 3 cm da superfície, em três faixas, a volta inteira.
+- **Rápido completa:** a 300 km/h, os doze carros passam pelo topo a cerca de 237 km/h e saem a cerca de 310.
+- **Devagar volta:** a 90, 140 e 170 km/h o carro perde força na subida, para, desce de ré pela entrada e completa na segunda tentativa. No navegador, a 120 km/h, foram de 12,3 a 15,2 s até sair do outro lado.
+- **Aviso:** `LOOP 210+` no HUD e num pórtico antes da entrada; verde com velocidade, vermelho sem.
+- **Rivais:** quatro por pista, da largada ao fim: nenhum voltou de ré, bateu ou precisou ser recolocado.
+- **Defeitos achados e corrigidos na vistoria:** escoras que atravessavam a pista de saída e um degrau de 25 cm na borda, na boca do looping da Volta da Caldera.
+- **Arquivos:** `src/stunts.ts`, `src/physics/loop.ts`, `src/render/loopView.ts`, `src/procedural/orangeTrack/loops.ts`. **Nota técnica:** `.docs/technical/unrolled-loops.md`.
+
+## R428 · Pontes quebradas (2026-12-28)
+
+**O que mudou:** seis pistas ganharam sete pontes quebradas. A pista termina numa ponta curvada para cima, some por 86 m e recomeça do outro lado, com lajes partidas, vergalhões tortos e cabos soltos.
+
+| Pista, chegando a 290 km/h e acelerando | Altura | Da ponta ao pouso |
+| --- | ---: | ---: |
+| Forja Solar | 12,8 e 13,7 m | 241 e 252 m |
+| Reino do Vulcão | 14,3 m | 272 m |
+| Reino da Selva | 13,9 m | 247 m |
+| Reino das Nuvens | 13,7 m | 253 m |
+| Reino do Gelo | 14,0 m | 242 m |
+| Pico Cobalto | 10,9 m | 188 m |
+
+- **Maior que os saltos de antes:** a 290 km/h, mais de 30% mais alto e 15% mais longo que a ponte inteira na mesma reta.
+- **Devagar demais:** o carro cai cerca de 16 m no vão e volta à pista do outro lado, a 95 km/h, em cerca de 3,5 s. Nunca fica preso.
+- **Aviso:** `JUMP 200+` no HUD e num pórtico; a faixa listrada do outro lado marca o pouso.
+- **Reino do Vulcão:** o terreno se abre num abismo com lava no fundo.
+- **Arquivos:** `src/trackPieces.ts`, `src/physics/air.ts`, `src/procedural/orangeTrack/brokenBridge.ts`, `src/procedural/massif.ts`, `src/world/reinoVulcao.ts`.
+
+**Checagens (R427 e R428):** `tsc` sem erros, `npm test` 607/607 e build. Varredura das oito pistas com 70.498 sondas e nenhum achado, cada looping sondado por inteiro. Headless com 0 erros no console em fotos, filmes, pausa no meio do looping, câmera de trás, câmera afastada e capô. FPS igual ao da versão publicada: 57,3 contra 57,0 na Forja Solar e 57,2 nas duas no Reino das Nuvens; 57,3 a 57,5 dentro do looping e sobre os vãos.

@@ -37,7 +37,7 @@ function racePack(id: string): void {
   const traffic = createTraffic(5, { ...COURSES[0].traffic, count: 0 });
   const model = createDuelModel(R, T.ROSSO_TRACK);
   model.reset(cars, traffic);
-  const end = T.TOTAL_LENGTH - 40, tally = cars.map(() => ({ walls: 0, bumps: 0, jumps: 0, flips: 0, air: 0, longest: 0, landing: 0, respawns: 0, slide: 0, time: 0 }));
+  const end = T.TOTAL_LENGTH - 40, tally = cars.map(() => ({ walls: 0, bumps: 0, jumps: 0, flips: 0, air: 0, longest: 0, landing: 0, respawns: 0, loops: 0, backs: 0, falls: 0, slide: 0, time: 0 }));
   const rough: string[] = [];
   for (let t = 0; t < 420 && tally.some(car => !car.time); t += STEP) {
     const inputs = cars.map((self, i) => ({
@@ -56,6 +56,9 @@ function racePack(id: string): void {
       for (const event of events[i]) {
         if (event.type === 'jump') { own.jumps++; own.flips += car.air.flips; }
         else if (event.type === 'respawn') own.respawns++;
+        else if (event.type === 'looped') own.loops++;
+        else if (event.type === 'rolled-back') own.backs++;
+        else if (event.type === 'gap-fall') own.falls++;
         else if (event.type === 'collision') {
           if (event.kind === 'wall') own.walls++; else own.bumps++;
           if (event.kind === 'wall' && (car.air.airborne || car.air.time < 1.5)) { own.landing++; rough.push(`${Math.round(car.distance % (C.CIRCUIT.lapLength ?? 1e9))} m`); }
@@ -64,7 +67,7 @@ function racePack(id: string): void {
     });
   }
   model.dispose();
-  console.log(`${id} pack: ${tally.map((car, i) => `${profiles[i].id} ${car.time ? car.time.toFixed(1) + ' s' : 'NOT FINISHED at ' + Math.round(cars[i].distance) + ' m'}, sideways ${car.slide.toFixed(0)} s, jumps ${car.jumps} (${car.flips} flips, ${(car.air / Math.max(1, car.jumps)).toFixed(2)} s each, longest ${car.longest.toFixed(2)} s), bumps ${car.bumps}, walls ${car.walls} (${car.landing} in the air or just after), respawns ${car.respawns}`).join(' | ')}${rough.length ? `\n  rail while landing at ${rough.join(', ')}` : ''}`);
+  console.log(`${id} pack: ${tally.map((car, i) => `${profiles[i].id} ${car.time ? car.time.toFixed(1) + ' s' : 'NOT FINISHED at ' + Math.round(cars[i].distance) + ' m'}, sideways ${car.slide.toFixed(0)} s, jumps ${car.jumps} (${car.flips} flips, ${(car.air / Math.max(1, car.jumps)).toFixed(2)} s each, longest ${car.longest.toFixed(2)} s), bumps ${car.bumps}, walls ${car.walls} (${car.landing} in the air or just after), respawns ${car.respawns}, loops ${car.loops} (${car.backs} rolled back), falls ${car.falls}`).join(' | ')}${rough.length ? `\n  rail while landing at ${rough.join(', ')}` : ''}`);
 }
 const withTraffic = process.argv.includes('--traffic');
 for (const id of process.argv.slice(2).filter(a => !a.startsWith('--'))) {

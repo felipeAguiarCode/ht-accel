@@ -4,13 +4,18 @@
  * and the props. Built in 300 m chunks that are shown around the car.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addMaterial, collectResources, disposeResources } from './render/dispose';
 import { directionSign } from './procedural/roadSigns';
 import { createVegetation, vegetationSpecies } from './procedural/vegetation';
 import { createMountainDepth, registerMountainTerrain, type MountainDepth } from './procedural/mountainDepth';
 import { createProceduralScenery, usesProceduralScenery } from './procedural/proceduralScenery';
 import { placeVegetation } from './procedural/vegetationPlacement';
-import { EDGE_LINE_OFFSET, RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint, type RoadSample } from './track';
+import { EDGE_LINE_OFFSET, RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, onTrack, sceneryPoint, type RoadSample } from './track';
+import { roadParts } from './stunts';
+import { LOOP_STEP } from './procedural/orangeTrack/deck';
+import { createLoopScenery } from './procedural/orangeTrack/loops';
+import { createBrokenBridges } from './procedural/orangeTrack/brokenBridge';
 import { indexSceneryLights, type FixtureIndex } from './render/sceneryLights';
 import type { Atmosphere } from './render/atmosphere';
 import { STAGES } from './stages';
@@ -323,7 +328,7 @@ async function loadScenery(circuit: CircuitConfig, clearance: RoadClearance | nu
       if (!clearance || !blocksTraffic) return true;
       const scale = placement.scale / height;
       const matrix = getMatrix(placement.distance, placement.lateral, placement.height,
-        new THREE.Vector3(scale, scale, scale), placement.angle, circuit.track());
+        new THREE.Vector3(scale, scale, scale), placement.angle, circuit.track().ground ?? circuit.track());
       return !blocksTraffic(matrix, scale, clearance, circuit.profile.roadHalfWidth + 0.15);
     }));
     sourceScene.traverse((object) => {
@@ -355,7 +360,7 @@ async function loadScenery(circuit: CircuitConfig, clearance: RoadClearance | nu
           const variant = litVersions && glow ? glowVariant(glow, placement.distance, placement.lateral) : -1;
           if (!groups.has(variant)) { groups.set(variant, []); sources.set(variant, []); }
           if (inspect && placement.id) sources.get(variant)!.push(placement);
-          groups.get(variant)!.push(getMatrix(placement.distance, placement.lateral, placement.height, new THREE.Vector3(scale, scale, scale), placement.angle, circuit.track()));
+          groups.get(variant)!.push(getMatrix(placement.distance, placement.lateral, placement.height, new THREE.Vector3(scale, scale, scale), placement.angle, circuit.track().ground ?? circuit.track()));
         }
         for (const [variant, transforms] of groups) {
           // Each chunk's mesh with a view of the shared geometry: a VAO of its own (R293).
@@ -446,7 +451,9 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   const multilevel = circuit.track().multilevel;
   const clearance = createRoadClearance(SHOULDER_HALF_WIDTH, circuit.track(), ringLength ? 0 : -320, ringLength ?? TOTAL_LENGTH + 720);
   setRoadClearance(clearance);
-  const background: BackgroundHooks = theme.background(root, materials);
+  // R427: what stands on the ground follows the ground under a loop, not the loop.
+  const { ground } = ROSSO_TRACK;
+  const background: BackgroundHooks = onTrack(ground, () => theme.background(root, materials));
   const timingGates: Pick<RaceGate, 'distance' | 'kind' | 'title' | 'subtitle' | 'lineDistance'>[] = [
     // Leave the starting gantry ahead of the grid camera, with the illuminated stripe at the grid itself.
     {
@@ -462,6 +469,8 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   const addTimingGate = theme.raceGates?.(materials, circuit.accent) ?? createRaceGates(materials, circuit.accent, theme.roadPaint !== false);
   const turnBoards = theme.toyTrack ? createTurnBoards() : null;
   const drawJumps = theme.toyTrack && circuit.jumps?.length ? createJumpScenery(circuit.jumps) : null;
+  const drawLoops = ROSSO_TRACK.loops?.length ? createLoopScenery(ROSSO_TRACK.loops, circuit.accent) : null;
+  const drawBroken = ROSSO_TRACK.gaps?.length ? createBrokenBridges(ROSSO_TRACK.gaps, circuit.accent) : null;
   const chunks: Chunk[] = [];
   const roads: Chunk[] = [];
   const checkpoints: THREE.Object3D[] = [];
@@ -490,21 +499,29 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   const roadbedStep = themeId === 'nurburgring-gp' ? 2 : surfaceStep;
   function drawRoad(chunk: Chunk): void {
     const { start, end, group } = chunk;
-    const shoulder = new THREE.Mesh(getRoadbed(start, end, SHOULDER_HALF_WIDTH, theme.toyTrack ? RAIL_OFFSET - .45 : RAIL_OFFSET,
-      () => 0, roadbedStep), materials[theme.shoulderMaterial ?? 'shoulder']);
+    const parts = roadParts(ROSSO_TRACK, start, end);
+    if (!parts.length) return;
+    const whole = (build: (from: number, to: number, step: number) => THREE.BufferGeometry, step: number) => {
+      const pieces = parts.map(part => build(part.start, part.end, part.loop ? LOOP_STEP : step));
+      if (pieces.length === 1) return pieces[0];
+      const merged = mergeGeometries(pieces);
+      pieces.forEach(piece => piece.dispose());
+      return merged;
+    };
     // Clear of the deck where the bank changes quickly: the two are split into triangles differently.
-    if (theme.toyTrack) shoulder.geometry.translate(0, -.16, 0);
+    const shoulder = new THREE.Mesh(whole((from, to, step) => getRoadbed(from, to, SHOULDER_HALF_WIDTH, theme.toyTrack ? RAIL_OFFSET - .45 : RAIL_OFFSET,
+      () => 0, step, theme.toyTrack ? .16 : 0), roadbedStep), materials[theme.shoulderMaterial ?? 'shoulder']);
     shoulder.name = ROADBED_SURFACE;
     shoulder.receiveShadow = true;
     group.add(shoulder);
-    const deck = bankedCircuit ? roadSection(start, end, deckSections, surfaceStep)
-      : getRibbon(start, end, -ROAD_HALF_WIDTH, ROAD_HALF_WIDTH, 0, surfaceStep);
+    const deck = whole((from, to, step) => bankedCircuit ? roadSection(from, to, deckSections, step)
+      : getRibbon(from, to, -ROAD_HALF_WIDTH, ROAD_HALF_WIDTH, 0, step), surfaceStep);
     const road = new THREE.Mesh(deck, materials.road);
     road.name = ROAD_SURFACE;
     road.receiveShadow = true;
     group.add(road);
     for (const side of theme.roadPaint === false ? [] : [-1, 1] as const) {
-      group.add(new THREE.Mesh(getRibbon(start, end, side * EDGE_LINE_OFFSET - 0.065, side * EDGE_LINE_OFFSET + 0.065, 0.022, surfaceStep), materials.edgePaint));
+      group.add(new THREE.Mesh(whole((from, to, step) => getRibbon(from, to, side * EDGE_LINE_OFFSET - 0.065, side * EDGE_LINE_OFFSET + 0.065, 0.022, step), surfaceStep), materials.edgePaint));
     }
     addRoadFurniture(chunk, theme, materials, circuit, clearance, galvanized?.geometry, turnBoards);
     roads.push(chunk);
@@ -518,10 +535,13 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     if (ringLength || multilevel) group.userData.trackCentre = getRoadSample((start + end) / 2).position;
     const chunk: Chunk = { group, detail, start, end, placements: Object.fromEntries(theme.models.map(name => [name, []])) };
     drawRoad(chunk);
-    keepClear(() => theme.chunk(chunk, materials));
+    keepClear(() => onTrack(ground, () => theme.chunk(chunk, materials)));
     (theme.tunnels ?? addTunnels)(chunk, circuit, materials);
     drawGates(chunk);
-    drawJumps?.(chunk, (x, z, radius, minY, maxY) => !clearance.blocksAtHeight(x, z, radius, minY, maxY, ROAD_HALF_WIDTH));
+    const clear = (x: number, z: number, radius: number, minY: number, maxY: number) => !clearance.blocksAtHeight(x, z, radius, minY, maxY, ROAD_HALF_WIDTH);
+    drawJumps?.(chunk, clear);
+    drawLoops?.(chunk, clear);
+    drawBroken?.(chunk);
     group.visible = start < 1500 && end > -150;
     root.add(group);
     chunks.push(chunk);

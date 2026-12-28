@@ -8,7 +8,7 @@ import { iceBridge, iceFall, iceMaterials } from '../src/procedural/kingdoms/ice
 import { rockWall, towerPoints } from '../src/procedural/kingdoms/rock';
 import { loopFrames, pathFrames } from '../src/procedural/kingdoms/showTracks';
 import { buildTerrain } from '../src/procedural/kingdoms/terrain';
-import { RAIL_OFFSET, TOTAL_LENGTH, getRoadSample, roadPoint } from '../src/track';
+import { RAIL_OFFSET, ROSSO_TRACK, TOTAL_LENGTH, getRoadSample, onTrack, roadPoint } from '../src/track';
 
 const KINGDOMS = ['reino-selva', 'reino-nuvens', 'reino-gelo'] as const;
 const circuitOf = (id: string) => CIRCUITS.find(circuit => circuit.id === id)!;
@@ -59,12 +59,14 @@ test('R403: the levels of a course that crosses itself leave room for the cars o
 test('R403: the scenery is built around the track: ground, walls and show tracks keep off every level', () => {
   for (const id of KINGDOMS) {
     selectCircuit(id);
-    const field = createTrackField(), root = new THREE.Group();
+    // R427: the land follows the ground under a loop, as in the world it is built for.
+    const field = onTrack(ROSSO_TRACK.ground, () => createTrackField()), root = new THREE.Group();
     // A land that wants to be higher than the road everywhere: the field is what holds it down.
     const terrain = buildTerrain(root, new THREE.MeshBasicMaterial(), field, { name: 'Test land', shape: (_x, _z, road) => road.y + 60, paint: (_x, _y, _z, _slope, _road, out) => { out.set('#888888'); } });
     const at = new THREE.Vector3();
     for (let s = 30; s < TOTAL_LENGTH - 30; s += 41) {
       const sample = getRoadSample(s);
+      if (sample.up) continue;
       for (const lateral of [-RAIL_OFFSET, -5, 0, 5, RAIL_OFFSET]) {
         roadPoint(sample, lateral, at);
         const ground = terrain.height(at.x, at.z);
@@ -73,7 +75,8 @@ test('R403: the scenery is built around the track: ground, walls and show tracks
       assert.equal(field.clearAt(sample.position.x, sample.position.y + 8, sample.position.z, 11), false, 'nothing may pass low over the road');
       assert.ok(field.headroom(sample.position.x, sample.position.z, 2) < sample.position.y - 4);
       const near = field.near(sample.position.x, sample.position.z);
-      assert.ok(near.distance < 7);
+      // The search goes by steps of 32 m first: at a crossing it may answer with the other deck.
+      assert.ok(near.distance < 12);
     }
     // A wall drawn across the road is cut under it.
     const middle = getRoadSample(TOTAL_LENGTH * .4), wall = Array.from({ length: 21 }, (_, i) => {

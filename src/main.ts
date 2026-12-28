@@ -8,6 +8,7 @@ import { FACTORY_SETUP, selectedVehicleSkin, vehicleEditions, vehicleOptions, ve
 import { loadVehicleControls, saveVehicleControls } from './vehicleControls';
 import { createRaceRenderer, type Rehearsal, type RivalView, type ViewMode } from './renderer';
 import { ROSSO_TRACK, getRoadSample } from './track';
+import { BROKEN_KMH } from './trackPieces';
 import { CIRCUIT, CIRCUITS, circuitCourse, circuitTime, selectCircuit, tunnelRushAt } from './circuits';
 import { LANES, createTraffic, resetTraffic } from './traffic';
 import { createLegacySimulation, createSimulation, requestedModel, type Simulation } from './simulation';
@@ -1346,6 +1347,14 @@ function processEvents(events: GameEvent[]): void {
       rumble.pulse('landing', 0.5 + 0.5 * (event.severity ?? 0.6));
     } else if (event.type === 'two-wheel-fail') {
       rumble.pulse('two-wheel-fail');
+    } else if (event.type === 'looped') {
+      hud.maneuver('LOOP');
+      speedLines.pulse(0.3);
+    } else if (event.type === 'rolled-back') {
+      hud.note(`TOO SLOW · LOOP ${event.value} KM/H`, 'bad');
+      rumble.pulse('two-wheel-fail');
+    } else if (event.type === 'gap-fall') {
+      hud.note(`TOO SLOW · JUMP ${BROKEN_KMH} KM/H`, 'bad');
     } else if (event.type === 'respawn') {
       hud.note('BACK ON THE ROAD');
     } else if (event.type === 'finish' || event.type === 'timeout') {
@@ -2664,6 +2673,8 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   circuit() { return { id: CIRCUIT.id, total: TOTAL_DISTANCE, lapLength: CIRCUIT.lapLength, previewShare: [...CIRCUIT.previewShare],
     // R418: the lips of the jumps, on every lap.
     jumps: Array.from({ length: Math.round(TOTAL_DISTANCE / (CIRCUIT.lapLength ?? TOTAL_DISTANCE)) }, (_, lap) => (CIRCUIT.jumps ?? []).map(({ at, kind }) => ({ at: at + lap * (CIRCUIT.lapLength ?? 0), kind }))).flat(),
+    // R427, R428: the loops and the missing pieces of the broken bridges, of the first lap.
+    loops: (ROSSO_TRACK.loops ?? []).map(({ start, end, side, height, radius }) => ({ start, end, side, height, radius })), gaps: [...ROSSO_TRACK.gaps ?? []],
     stageStarts: CIRCUIT.stages.map(stage => stage.start), portals: CIRCUIT.tunnels.flatMap(tunnel => [tunnel.start, tunnel.end]),
     dividers: ROAD_OBSTACLES.filter(obstacle => obstacle.kind === 'divider').flatMap(obstacle => [obstacle.start, obstacle.end]) }; },
   curveApexes() {

@@ -24,6 +24,7 @@ import { ROAD_HALF_WIDTH, type Track } from '../track';
 import { LANES, type TrafficCar } from '../traffic';
 import { trafficHalfWidth, trafficLateralVelocity, trafficVelocity } from '../wreck';
 import { ROAD_OBSTACLES } from '../obstacles';
+import { gapNear, loopNear } from '../stunts';
 import type { RivalLevel, RivalProfile } from '../battle/rivals';
 import { cornerSpeed, planSpeed, racingLine, meanCurvature } from './line';
 import { candidates, chooseLane, overlap, pathLimit, reachTime, slideHalf, CAR_HALF, LEAN_HALF, type LaneChoice, type Obstacle, type PlanInput } from './planner';
@@ -206,6 +207,12 @@ export function resetDriver(driver: AiDriver, lateral: number): void {
 export function forceMistake(driver: AiDriver, kind: Mistake['kind']): void {
   driver.mistake = { kind, time: MISTAKE_TIME[kind] };
   driver.stats.mistakes += 1;
+}
+
+/** R427, R428: the last of the run-up to a loop or a broken lip, and the loop itself: flat out and straight. */
+export function onRunUp(track: Track, distance: number, v: number): boolean {
+  const reach = clamp(v * 2.1, 90, 170);
+  return !!loopNear(track, distance, reach) || !!gapNear(track, distance, reach);
 }
 
 /** The next bend over `threshold` between `from` and `to` metres ahead: where it starts and ends, its side, peak. */
@@ -524,6 +531,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
     driver.hardBrake = escape.ttc < (rearThreat ? .43 : .83);
   }
   driver.hazard = hazard;
+  const runUp = onRunUp(ctx.track, state.distance, v);
   const drift = driver.drift;
   const lean = driver.leanState;
 
@@ -533,7 +541,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   const room = (kind: keyof typeof SHOW.room) => hasRoom(obstacles, state.distance, state.lateral, v, SHOW.room[kind]);
   const wantShow = showOffWanted(show, driver.showLead, {
     gap: lead, remain: ctx.remain ?? Infinity, kmh,
-    ok: duel && !ctx.finalAttack && !hazard && !driver.mistake && state.collisionCooldown <= 0,
+    ok: duel && !runUp && !ctx.finalAttack && !hazard && !driver.mistake && state.collisionCooldown <= 0,
   });
   if (wantShow && !show.on) driver.stats.shows += 1;
   if (!wantShow && show.on) {
@@ -550,7 +558,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   show.on = wantShow;
   if (show.on) show.time += dt;
   show.rest = Math.max(0, show.rest - dt);
-  const straight = show.on && straightAhead(ctx.track, state.distance, v);
+  const straight = show.on && !runUp && straightAhead(ctx.track, state.distance, v);
   if (show.on && show.act === 'none' && show.rest <= 0 && straight && drift.phase === 'none' && !drifting && !leaning) {
     const act = nextAct(driver.showAct, show.acts);
     if (act === 'snake' && kmh > DRIFT_BEND.minKmh && room('snake')) {
@@ -654,7 +662,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   if (drift.phase === 'none' && drifting) { drift.phase = 'exit'; drift.timer = 0; drift.countered = drift.brakeOut = drift.weaving = false; }
   if (state.collisionCooldown > 0 && drift.phase !== 'none') drift.phase = 'none';
   const weaveOffset = aim - state.lateral;
-  if (drift.phase === 'none' && duel && driver.profile.drift >= .48 && kmh > 115 && kmh < 247 &&
+  if (drift.phase === 'none' && !runUp && duel && driver.profile.drift >= .48 && kmh > 115 && kmh < 247 &&
       !drifting && !leaning && !driver.lean && !hazard && !fixedHazard && !driver.braking && show.act !== 'snake' &&
       state.collisionCooldown <= 0 && state.distance > drift.weaveUntil &&
       Math.abs(weaveOffset) >= 1.65 && Math.abs(weaveOffset) <= 4.4 && Math.abs(ctx.track.curvature(state.distance + .7 * v)) < .004) {
@@ -672,7 +680,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
       driver.stats.drifts += 1;
     }
   }
-  if (drift.phase === 'none' && duel && recovery < 0.65 && kmh > DRIFT_BEND.minKmh && !leaning && !hazard && state.collisionCooldown <= 0) {
+  if (drift.phase === 'none' && !runUp && duel && recovery < 0.65 && kmh > DRIFT_BEND.minKmh && !leaning && !hazard && state.collisionCooldown <= 0) {
     const bend = findBend(ctx.track, state.distance, 0, v * 1.2 + 30);
     if (bend && bend.end - bend.start >= DRIFT_BEND.length && bend.end !== drift.decided && state.distance >= bend.start - v * 0.45 && state.distance <= bend.start + 25) {
       drift.decided = bend.end;
@@ -840,6 +848,13 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
     }
   }
   if (kmh < DRIFT_MIN_SPEED && drift.phase !== 'none') drift.phase = 'none';
+  if (runUp && !drifting && !(driver.hardBrake && kmh > 235)) {
+    // It takes speed to get round, or across: nothing but the throttle, and the wheel for its own line.
+    throttle = 1;
+    brake = 0;
+    driver.braking = false;
+    if (loopNear(ctx.track, state.distance)) steer = clamp((aim - state.lateral) * .3, -.7, .7);
+  }
 
   driver.lastBrake = brake;
   const input: GameInput = { throttle, brake, steer, handbrake: false };

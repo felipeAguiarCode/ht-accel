@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import { getCircuit } from '../src/circuits';
 import { orangeTrackLayout } from '../src/procedural/orangeTrack/layout';
 import { createFlatSample, getRoadSample, roadPoint } from '../src/track';
+import { courseDistance } from '../src/stunts';
 import { FORJA_SOLAR } from '../src/tracks/forjaSolar';
 
 test('Forja Solar generates a continuous, repeatable alignment with banked curves and a layered crossing', () => {
   const first = orangeTrackLayout(), again = orangeTrackLayout(), alternate = orangeTrackLayout(59);
   assert.deepEqual(first.joints, again.joints);
   assert.notDeepEqual(first.joints, alternate.joints);
-  assert.equal(first.length, FORJA_SOLAR.profile.length);
+  // R427: the course is the layout and its loops.
+  assert.equal(courseDistance(FORJA_SOLAR.track(), first.length), FORJA_SOLAR.profile.length);
   assert.ok(first.length > 10000);
   const track = first.track;
   const a = track.sampleInto(2115, createFlatSample());
@@ -30,7 +32,8 @@ test('Forja Solar generates a continuous, repeatable alignment with banked curve
     peakGrade = Math.max(peakGrade, Math.abs(track.grade(distance)));
   }
   assert.ok(peakBank > .39 && peakBank < .51);
-  assert.ok(peakGrade > .13 && peakGrade < .16);
+  // R428: the lips of the broken bridges climb more than any ramp of the road.
+  assert.ok(peakGrade > .13 && peakGrade < .2);
   assert.equal(getCircuit('forja-solar').id, 'forja-solar');
   assert.equal(getCircuit('monaco').id, 'forja-solar');
 });
