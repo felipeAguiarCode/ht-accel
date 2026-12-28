@@ -20,6 +20,8 @@ O Evo VI do Haruna é a referência. Em `C:/apps/coast/Haruna/src/evo.js`, confi
 - Cadastre edições, opcionais e skins em `src/content/vehicleSetup.ts`. As skins entram como pacotes originais, com rodas e grafismos da fonte. A cor fica livre quando o pacote autoral admite repintura. Conecte peças e luzes ao menu **Controles → Ações do carro** e os movimentos de condução à telemetria. L3 é o modificador padrão do joystick. Tanto o modificador quanto o botão de cada ação são configuráveis.
 - Meça lentes, lanternas e saídas de escape no espaço autoral e registre em `src/content/proceduralOptics.ts`. Nos escamoteáveis, marque o pivô e a posição local da lente. Confira os fachos, os freios e a chama nas posições reais durante a corrida.
 
+- As peças opacas são desenhadas em lotes (`src/render/carBatch.ts`, R422) e a pintura ganha verniz (`src/render/clearCoat.ts`, R420), os dois sem cadastro. Mova, esconda e recolora as peças no modelo, como sempre: o lote acompanha em `updateMatrixWorld`. Vidro e peças com `onBeforeRender` ou `customDepthMaterial` próprios ficam fora dele. Uma pintura precisa de `clearcoat` de 0,3 ou mais para receber o verniz; abaixo disso, conta como chapa acetinada.
+
 ## Validação
 
 1. Rode `npm run build`, `node scripts/car-palettes.mjs`, `npm run typecheck` e `npm test`. Calibre a reta e a curva padronizadas, em câmbio manual e automático. Compare o tempo até 200 km/h, velocidade final e estabilidade com os carros da garagem.

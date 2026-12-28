@@ -10,7 +10,11 @@ export interface Terrain {
   height(x: number, z: number): number;
 }
 
-const TILE = 14;
+/**
+ * Cells on a side of a piece of the land, near and far. A cell is only two triangles: small pieces spared a few thousand
+ * of them behind the camera and cost a draw call each, 199 in one view of the ice (R422).
+ */
+const TILES = [42, 28] as const;
 
 /**
  * The land around the course (R403): a grid near the road and a coarse one to the horizon, both cut under every level
@@ -44,12 +48,12 @@ export function buildTerrain(root: THREE.Group, material: THREE.Material, field:
   });
   const color = new THREE.Color();
   for (const [level, grid] of grids.entries()) {
-    const { cell, x0, z0, nx, nz, heights, roads } = grid;
+    const { cell, x0, z0, nx, nz, heights, roads } = grid, tile = TILES[level];
     const height = (i: number, j: number, fallback: number) => {
       const y = i < 0 || j < 0 || i >= nx || j >= nz ? NaN : heights[j * nx + i];
       return Number.isNaN(y) ? fallback : y;
     };
-    for (let tz = 0; tz < nz - 1; tz += TILE) for (let tx = 0; tx < nx - 1; tx += TILE) {
+    for (let tz = 0; tz < nz - 1; tz += tile) for (let tx = 0; tx < nx - 1; tx += tile) {
       const index = new Map<number, number>();
       const positions: number[] = [], normals: number[] = [], colors: number[] = [], heats: number[] = [], indices: number[] = [];
       const vertex = (i: number, j: number) => {
@@ -65,7 +69,7 @@ export function buildTerrain(root: THREE.Group, material: THREE.Material, field:
         index.set(at, next);
         return next;
       };
-      for (let j = tz; j < Math.min(nz - 1, tz + TILE); j++) for (let i = tx; i < Math.min(nx - 1, tx + TILE); i++) {
+      for (let j = tz; j < Math.min(nz - 1, tz + tile); j++) for (let i = tx; i < Math.min(nx - 1, tx + tile); i++) {
         const corners = [j * nx + i, j * nx + i + 1, (j + 1) * nx + i, (j + 1) * nx + i + 1];
         if (corners.some(at => Number.isNaN(heights[at]))) continue;
         // The far grid leaves out what the near one covers.

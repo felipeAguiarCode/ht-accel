@@ -16,6 +16,8 @@ Comece quando a pista estiver jogável e todo o cenário estiver carregado. Use 
    ```
 
    Passe em `--at` as distâncias das emendas, dos portais, dos ápices mais fechados e dos objetos suspeitos, separadas por vírgulas. A opção refaz uma sondagem mais fina ao redor desses pontos. Leia `track-audit.json` e as imagens dos primeiros achados. O teste compara a superfície visível à altura da pista usada pela física e sonda o espaço de circulação pelas faixas, no centro e junto às bordas.
+   Numa pista com saltos, use `--at=jumps` (R418): sonda cada relevo e ponte e fotografa a aproximação, o lado e a parte de baixo. Confira os saltos dos rivais com `node --import tsx development/tracks/clock.ts <id> --pack`: ninguém pode voltar para a pista nem bater ao pousar.
+
 3. Use `tour` e a câmera deslocada para inspecionar também fora do asfalto. Confira o apoio de árvores, postes, cercas e construções no terreno, a altura das copas, a junção dos portais com o terreno e as extremidades de pontes, taludes e barreiras. Revise a aproximação e a saída de cada ponto. Faça trechos pilotados ou uma volta da IA para confirmar colisões, passagem por portões e comportamento nas mudanças de greide.
 4. Investigue cada achado pelo circuito, metragem, faixa e objeto. Cruze a captura com `src/world/clearance.ts`, `src/world/sceneryClearance.ts`, o traçado e a configuração de colisão. Os vagões do Ghost Line com posição compatível com a colisão aparecem no relatório como `planned`. Verifique visualmente o espaço para contorná-los. Corrija a fonte da colocação ou da malha, repita as sondagens afetadas e registre a cobertura e qualquer ressalva antes de concluir.
 

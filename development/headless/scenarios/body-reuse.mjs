@@ -18,12 +18,25 @@ export default async function bodyReuse(game, { cars = '' } = {}) {
     await game.debug('menus', 'car');
     await game.sleep(600);
     const report = await game.evaluate(`(async () => {
-      const id = ${JSON.stringify(id)}, debug = window.__rossoDebug, skins = debug.carSkins(id), out = { skins: skins.length, borrowed: 0, redrawn: 0, wrong: [] };
+      const id = ${JSON.stringify(id)}, debug = window.__rossoDebug, skins = debug.carSkins(id), out = { skins: skins.length, borrowed: 0, redrawn: 0, rows: 0, wrong: [] };
       const round = value => typeof value === 'number' ? Math.round(value * 1e5) / 1e5 + 0 : value;
       const list = array => Array.from(array, round).join(',');
       const materials = part => [part.material].flat().filter(Boolean).map(m => [m.type, m.name, m.color?.getHexString(), m.emissive?.getHexString(), round(m.emissiveIntensity), round(m.metalness), round(m.roughness), round(m.opacity), m.visible, m.transparent, round(m.clearcoat), round(m.iridescence), round(m.envMapIntensity),
         ...['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'bumpMap'].map(k => m[k] ? k + m[k].source.uuid.length + list(m[k].offset.toArray()) + list(m[k].repeat.toArray()) : '')].join('|')).join(' + ');
-      const describe = model => { const rows = []; model.updateMatrixWorld(true); model.traverse(part => rows.push([part.type, part.name, part.visible, list(part.position.toArray()), list(part.quaternion.toArray()), list(part.scale.toArray()), list(part.matrixWorld.elements), part.castShadow, materials(part), part.geometry ? part.geometry.getAttribute('position')?.count + '/' + part.geometry.index?.count + '/' + Object.keys(part.geometry.attributes).sort() : ''])); return rows; };
+      // R422: a batch's material keeps the name and colours of the livery it was made for, and its buffers may hold parts
+      // that are hidden now. Neither is drawn: every part's colours come from the batch's table (compared in drawn).
+      const pictures = part => part.material.type + ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'bumpMap'].map(k => part.material[k] ? k + list(part.material[k].offset.toArray()) + list(part.material[k].repeat.toArray()) : '').join('|') + part.material.side + part.material.alphaTest;
+      // What the table says of the parts in sight: colour, metalness, glow, roughness and varnish. Sorted, hidden rows left out.
+      const drawn = model => {
+        const tables = new Set(), rows = [];
+        model.traverse(part => { if (part.userData.carBatch) tables.add(part.material.partTable); });
+        for (const { image: { data, width, height } } of tables) for (let r = 0; r < height; r++) {
+          const row = data.subarray(r * width * 4, (r + 1) * width * 4);
+          if (row.subarray(0, 12).some(Boolean)) rows.push(Array.from(row.subarray(12), value => value.toFixed(3)).join(','));
+        }
+        return rows.sort();
+      };
+      const describe = model => { const rows = []; model.updateMatrixWorld(true); model.traverse(part => rows.push([part.type, part.name, part.visible, list(part.position.toArray()), list(part.quaternion.toArray()), list(part.scale.toArray()), list(part.matrixWorld.elements), part.castShadow, part.userData.carBatch ? pictures(part) : materials(part), part.geometry ? (part.userData.carBatch ? '' : part.geometry.getAttribute('position')?.count + '/' + part.geometry.index?.count + '/') + Object.keys(part.geometry.attributes).sort() : ''])); return rows; };
       for (const [k, skin] of skins.entries()) {
         const other = skins[(k + 1) % skins.length];
         const used = debug.rivalBody(id, other);
@@ -44,7 +57,11 @@ export default async function bodyReuse(game, { cars = '' } = {}) {
         const moving = b.map((row, i) => row[4] !== still[i][4] || row[3] !== still[i][3] || row[6] !== still[i][6]);
         if (a.length !== b.length) out.wrong.push(skin + ': ' + a.length + ' parts, ' + b.length + ' when new');
         const fields = ['type', 'name', 'visible', 'position', 'turn', 'scale', 'world', 'shadow', 'material', 'vertices'];
-        for (let i = 0; i < Math.min(a.length, b.length); i++) a[i].forEach((value, f) => { if (value !== b[i][f] && !(moving[i] && [3, 4, 6].includes(f)) && out.wrong.length < 8) out.wrong.push(skin + ' ' + (b[i][1] || b[i][0]) + ' ' + fields[f] + ': ' + String(value).slice(0, 160) + ' / ' + String(b[i][f]).slice(0, 160)); });
+        for (let i = 0; i < Math.min(a.length, b.length); i++) a[i].forEach((value, f) => { if (value !== b[i][f] && !(moving[i] && [3, 4, 6].includes(f)) ) out.wrong.push(skin + ' ' + (b[i][1] || b[i][0]) + ' ' + fields[f] + ': ' + String(value).slice(0, 160) + ' / ' + String(b[i][f]).slice(0, 160)); });
+        const c = drawn(again.model), d = drawn(fresh.model);
+        out.rows += c.length;
+        if (c.length !== d.length) out.wrong.push(skin + ' table: ' + c.length + ' parts in sight, ' + d.length + ' when new');
+        else c.forEach((row, i) => { if (row !== d[i]) out.wrong.push(skin + ' table: ' + row + ' / ' + d[i]); });
         // The textures: the reused body's against the new one's, in the same order.
         const textures = model => { const set = new Set(); model.traverse(part => { for (const m of [part.material].flat().filter(Boolean)) for (const v of Object.values(m)) if (v?.isTexture && v.image instanceof HTMLCanvasElement) set.add(v); }); return [...set]; };
         const x = textures(again.model), y = textures(fresh.model);
@@ -68,8 +85,8 @@ export default async function bodyReuse(game, { cars = '' } = {}) {
     bodies += report.skins;
     redrawn += report.redrawn;
     if (report.borrowed !== report.skins * 2) report.wrong.push(`borrowed ${report.borrowed} of ${report.skins * 2}`);
-    console.log(id.padEnd(18), `${report.skins} skins, ${report.borrowed} borrowed, ${report.redrawn} textures`, report.wrong.length ? 'WRONG' : 'same');
-    for (const line of report.wrong) console.log('   ', line);
+    console.log(id.padEnd(18), `${report.skins} skins, ${report.borrowed} borrowed, ${report.redrawn} textures, ${report.rows} batched parts`, report.wrong.length ? 'WRONG' : 'same');
+    for (const line of report.wrong.slice(0, 12)) console.log('   ', line);
     wrong.push(...report.wrong.map(line => `${id} ${line}`));
   }
   const garage = await game.debug('garageCars');

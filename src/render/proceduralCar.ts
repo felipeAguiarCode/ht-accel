@@ -5,6 +5,9 @@ import { FACTORY_SETUP, hasSoftTop, selectedVehicleSkin, SPORT_SETUP, vehicleOpt
 import { collectResources, emptyResources } from './dispose';
 import { heritageSkins } from '../content/heritageSkins';
 import { vehicleLivery } from './vehicleLivery';
+import { applyClearCoat } from './clearCoat';
+import { batchCar } from './carBatch';
+import type { VehicleReflections } from './vehicleReflections';
 
 interface SourceRig {
   steer?: (direction: number) => void;
@@ -62,10 +65,10 @@ export async function loadSourceCar(car: CarConfig): Promise<SourceModule> {
 
 export function releaseSourceCar(id: string): void { loaded.get(id)?.release?.(); }
 
-export function createSourceCar(car: CarConfig): THREE.Group {
+export function createSourceCar(car: CarConfig, reflections?: VehicleReflections): THREE.Group {
   const source = loaded.get(car.id);
   if (!source) throw Error(`Source car ${car.id} was not loaded`);
-  const instance = mountSourceCar(car.id, source);
+  const instance = mountSourceCar(car.id, source, reflections);
   instances.set(instance.model, instance);
   return instance.model;
 }
@@ -75,7 +78,7 @@ export const sourceCarOf = (model: THREE.Object3D | undefined) => model && insta
 const smooth = (t: number) => t * t * (3 - 2 * t);
 interface PartState { part: Part; open: boolean; amount: number }
 
-function mountSourceCar(id: string, source: SourceModule) {
+function mountSourceCar(id: string, source: SourceModule, reflections?: VehicleReflections) {
   // Original presets communicate through buttons. Keep these controls off the page and the
   // standalone listener scope local so a player, a preview and a rival can coexist.
   const local = document.implementation.createHTMLDocument();
@@ -224,6 +227,9 @@ function mountSourceCar(id: string, source: SourceModule) {
   axis.position.y = 0;
   model.updateMatrixWorld(true);
 
+  // R422: from here on the opaque parts are drawn together.
+  const batch = batchCar(model, resources);
+
   function updateParts(dt: number, instant = false) {
     for (const state of parts.values()) {
       const { part, amount, open } = state;
@@ -306,7 +312,9 @@ function mountSourceCar(id: string, source: SourceModule) {
       if (built.setPaintColor) built.setPaintColor(color, setupPaint);
       else built.paint.color.set(color);
     }
+    applyClearCoat(built.car, built.paint, reflections);
     livery.set(heritage, filmLivery);
+    batch.stale();
   }
 
   function partFor(action: VehicleAction): string | undefined {
@@ -373,7 +381,7 @@ function mountSourceCar(id: string, source: SourceModule) {
   function reset(): void { lightOverride = null; automaticLights = undefined; stopDisplay(); built.resetAccessories?.(); }
 
   configure();
-  return { id, model, shell, axis, built, configure, supports, act, update, stabilizeWheels, resources, lampModes: built.lampModes,
+  return { id, model, shell, axis, built, batch, configure, supports, act, update, stabilizeWheels, resources, lampModes: built.lampModes,
     get edition() { return edition; }, get skin() { return activeSkin; }, lampsOn: () => lamps,
     reset,
     /** R413: as it left the workshop, after a race as somebody's car. The next `configure` sets everything again. */

@@ -103,7 +103,7 @@ export interface GameEvent {
      */
     | 'wreck-land' | 'wreck-rail' | 'wreck-scrape' | 'wreck-hit'
     /** R410: the car leaves the ground over a crest, and comes back down (`severity` 0..1). */
-    | 'jump' | 'land';
+    | 'jump' | 'land' | 'back-spin' | 'back-spin-out';
   message?: string;
   value?: number;
   /** Collisions: what was hit and how hard (0..1.6), for sound and effects. `car`: the other duel car (OUTRUN). */
@@ -242,6 +242,15 @@ export interface GameState {
   /** R410: the jump over a crest, and the car's height over the road (m, blended between steps for the picture). */
   air: AirState;
   airHeight: number;
+  /** R421: how far the car has rolled about its own length in the air (rad, right-positive; 0 on the road). */
+  airRoll: number;
+  /** R419: the car is going round to slide backwards, with the throttle down; seconds the driver still holds it there. */
+  backSpin: boolean;
+  backSpinHeld: number;
+  /** Seconds left to tap back again, how long the pedal has been down, and the seconds spent backwards. */
+  backTapWindow: number;
+  backTapDown: number;
+  backSpinTime: number;
   /**
    * Which rules run on this car: `challenge` (the clock, checkpoints, missions and finish),
    * `battle` (the player in a duel: drift scoring only, the duel session decides the end) or `ai` (the rival:
@@ -270,7 +279,7 @@ export function topSpeed(state: GameState): number {
   return state.car.maxSpeed * (state.perf?.top ?? 1) * (1 + DRAFT_GAIN.top * (state.draft ?? 0));
 }
 
-export type DriftPhase = 'grip' | 'entry' | 'drift' | 'recovery';
+export type DriftPhase = 'grip' | 'entry' | 'drift' | 'spin' | 'recovery';
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const finite = (value: number, fallback = 0) => Number.isFinite(value) ? value : fallback;
@@ -429,7 +438,8 @@ export function createGame(carId: string, transmission: Transmission, seed = Dat
     driftDirection: 0, driftEntryKind: '', yawOffset: 0, driftPhase: 'grip', offRoad: false, scraping: false, railContact: false,
     driftsBanked: 0, driftPoints: 0, driftTransfers: 0, carsPassed: 0, perfectShifts: 0, lastCollisionDistance: -1,
     courseStart: 0, checkpointBonus: time.bonus,
-    twoWheel: createTwoWheel(), air: createAir(), airHeight: 0,
+    twoWheel: createTwoWheel(), air: createAir(), airHeight: 0, airRoll: 0,
+    backSpin: false, backSpinHeld: 0, backTapWindow: 0, backTapDown: 0, backSpinTime: 0,
     rules: run.rules ?? 'challenge', perf: { top: 1, accel: 1, grip: 1 }, draft: 0,
   };
   const stage = Math.max(0, Math.min(STAGES.length - 1, Math.floor(startStage)));
@@ -529,7 +539,68 @@ export function shiftGear(state: GameState, direction: 1 | -1): GameEvent | null
   return { type: 'shift', message: state.shiftFeedback, value: state.gear };
 }
 
+/**
+ * The backwards slide (R419). In a drift, with the throttle down, tapping back again and again (or holding it) throws the
+ * tail right round: the car slides on backwards for as long as the taps go on and the speed carries it, then comes round
+ * to the front. The pedal turns the car there and does not brake it. Reference: 0.72 to 1.1 s a turn, gaining speed.
+ */
+export const BACK_SPIN = {
+  minSpeed: 140,
+  /** Two taps this close together start it, or the pedal held down this long (s). */
+  window: 0.75, hold: 0.32,
+  /** Seconds into the drift from which the pedal means this. */
+  after: 0.4,
+  /** Every tap keeps the car backwards this much longer (s). */
+  keep: 0.5,
+  /** Longest slide backwards at the lowest and at the full speed (s, km/h). */
+  longest: [0.35, 2.2], fullSpeed: 280,
+  /** Share of the brakes left while the pedal is asking for it. */
+  brake: 0.08,
+} as const;
+
+/** In a drift that is under way (the tap that threw the car into it still brakes), throttle down, fast enough. */
+const mayBackSpin = (state: GameState, input: GameInput): boolean => state.rules !== 'ai' && state.drifting
+  && state.driftTime > BACK_SPIN.after && input.throttle > 0.5 && state.speed >= BACK_SPIN.minSpeed;
+
+/** The pedal is a call for the backwards slide and not for the brakes. */
+export const backTapping = (state: GameState): boolean => state.backSpin || state.backTapDown > 0;
+
+export function clearBackSpin(state: GameState): void {
+  state.backSpin = false;
+  state.backSpinHeld = state.backTapWindow = state.backTapDown = state.backSpinTime = 0;
+}
+
+/** The car came all the way round. */
+export function endBackSpin(state: GameState, events: GameEvent[]): void {
+  clearBackSpin(state);
+  events.push({ type: 'back-spin-out' });
+}
+
+function updateBackSpin(state: GameState, input: GameInput, dt: number, events: GameEvent[]): void {
+  const down = input.brake > 0.1, tapped = down && !state.brakeWasDown;
+  state.backTapWindow = Math.max(0, state.backTapWindow - dt);
+  if (state.backSpin) {
+    state.backSpinTime += dt;
+    const { longest: [short, long], minSpeed, fullSpeed, keep } = BACK_SPIN;
+    const longest = short + (long - short) * clamp((state.speed - minSpeed) / (fullSpeed - minSpeed), 0, 1);
+    state.backSpinHeld = input.throttle < 0.2 || state.backSpinTime > longest + 0.45 ? 0 : tapped || down ? keep : Math.max(0, state.backSpinHeld - dt);
+    return;
+  }
+  // A wheel turned the other way asks for a change of sides, as before.
+  const asked = down && mayBackSpin(state, input) && input.steer * state.driftDirection > -0.2 && state.airHeight === 0;
+  state.backTapDown = asked && (tapped || state.backTapDown > 0) ? state.backTapDown + dt : 0;
+  if (!asked) return;
+  const again = tapped && state.backTapWindow > 0;
+  if (tapped) state.backTapWindow = BACK_SPIN.window;
+  if (!again && state.backTapDown < BACK_SPIN.hold) return;
+  clearBackSpin(state);
+  state.backSpin = true;
+  state.backSpinHeld = BACK_SPIN.keep;
+  events.push({ type: 'back-spin', message: 'REVERSE DRIFT' });
+}
+
 function clearDrift(state: GameState): void {
+  clearBackSpin(state);
   state.drifting = false;
   state.driftTime = 0;
   state.driftDistance = 0;
@@ -625,6 +696,7 @@ function updateDriftEntry(state: GameState, input: GameInput, dt: number, events
   const brakeDown = input.brake > 0.1;
   const throttleOn = input.throttle > 0.12;
   let trigger: DriftEntryKind | null = null;
+  updateBackSpin(state, input, dt, events);
   if (brakeDown && !state.brakeWasDown) {
     state.brakeHeldTime = 0;
     if (throttleOn) trigger = 'brake'; // OutRun 2: with the throttle pinned the tap itself throws the car
@@ -638,7 +710,7 @@ function updateDriftEntry(state: GameState, input: GameInput, dt: number, events
   if (state.flickEntryWindow > 0) trigger = 'flick';
   state.brakeWasDown = brakeDown;
   state.handbrakeWasDown = input.handbrake;
-  if (!trigger || state.speed <= DRIFT_MIN_SPEED || Math.abs(input.steer) <= 0.2 || state.collisionCooldown > 0) return;
+  if (state.backSpin || !trigger || state.speed <= DRIFT_MIN_SPEED || Math.abs(input.steer) <= 0.2 || state.collisionCooldown > 0) return;
   const side = Math.sign(input.steer);
   if (state.drifting) {
     if (side === state.driftDirection) {
@@ -843,8 +915,9 @@ function updateSteering(state: GameState, input: GameInput, road: RoadState, dt:
 
 function updateDriftScore(state: GameState, input: GameInput, dt: number, distanceStep: number, events: GameEvent[]): void {
   if (!state.drifting) return;
-  const angle = Math.abs(state.slip) * 180 / Math.PI;
-  const validDrift = state.speed >= 65 && angle >= 11 && input.brake < 0.75;
+  // Backwards, the angle counts as square to the road.
+  const angle = Math.min(90, Math.abs(state.slip) * 180 / Math.PI);
+  const validDrift = state.speed >= 65 && (state.backSpin || angle >= 11 && (input.brake < 0.75 || backTapping(state)));
   if (!validDrift) state.driftGrace -= dt;
   else state.driftGrace = 0.55;
   if (state.driftGrace <= 0 || state.speed < 45) {

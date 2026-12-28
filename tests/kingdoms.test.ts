@@ -31,7 +31,7 @@ test('R403: three courses of four long stretches, each with a relief of its own'
       lean = Math.max(lean, Math.abs(getRoadSample(s).bank ?? 0));
       steep = Math.max(steep, Math.abs(track.grade(s)));
     }
-    assert.ok(left > 150 && right > 150 && lean > .3 && steep < .32, `${id}: bends both ways, banked (${left}, ${right}, ${lean.toFixed(2)}, ${steep.toFixed(2)})`);
+    assert.ok(left > 150 && right > 150 && lean > .3 && steep < .38, `${id}: bends both ways, banked (${left}, ${right}, ${lean.toFixed(2)}, ${steep.toFixed(2)})`);
     relief[id] = [Math.min(...heights), Math.max(...heights), heights[0] - heights.at(-1)!];
   }
   assert.ok(relief['reino-gelo'][2] > 1000, 'the ice falls from the glacier to the lava');

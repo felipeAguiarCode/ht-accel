@@ -353,3 +353,34 @@ Corrigidos no caminho: o lado de fora da curva estava invertido na emissão; em 
 Custo do quadro no drift (Ultra, 1920 × 1080, alternado): mediana de 7,30 para 7,65 ms, dentro dos 16,7 ms de 60 FPS. Desenhos vivos: de 164 para 29.
 
 Arquivos: `src/effects.ts`, `src/procedural/smokeAtlas.ts`, `src/renderer.ts` (`wheelContacts`), `src/render/post.ts`; cenário `tyre-smoke`. Testes: `tests/drift-effects.test.ts`; `npm test` 525/525.
+
+## R417 · 2026-12-28 12:40 · ✅ Feito
+
+> Melhore os efeitos de Drift, câmera, [...] deixe o carro fazendo efeitos e tenha dirigibilidade ao estilo:
+>
+> https://vt.tiktok.com/ZSt29oa3v/
+>
+> https://vt.tiktok.com/ZSt2xjJSv/
+
+**Critérios de aceite:**
+- [x] Os dois vídeos de referência foram vistos, e o que cada um mostra (efeitos, câmera, jeito de dirigir) está descrito na nota
+- [x] Os efeitos do drift mudam de forma visível em capturas de antes e depois, no estilo dos vídeos
+- [x] A câmera no drift e no salto acompanha o carro no estilo dos vídeos, sem perder a pista de vista
+- [x] A dirigibilidade (entrada, ângulo, controle e saída do drift) segue o estilo dos vídeos, medida antes e depois
+- [x] 0 erros de console, FPS sem queda perceptível e nenhuma estreia na contagem da largada
+
+**Como ficou:** - **O que os vídeos mostram**, quadro a quadro: o nariz abre de 35° a 45°, o carro vai para o canto de fora em meio segundo, o horizonte fica quase reto, a câmera anda baixa e perto, a fumaça é fina e baixa e as marcas de pneu são contínuas.
+- **Câmera no drift:** desce, chega perto e põe o carro inteiro no canto de fora. Antes ela cortava a traseira, e a fumaça ficava fora do quadro. Ela não atravessa mais a mureta quando o carro sai raspando nela.
+- **Efeitos:** fumaça baixa nos dois pneus traseiros, rasgada para trás e para fora; marcas de pneu escuras desde o primeiro instante; faíscas e poeira no pouso; rastros claros no ar.
+- **Direção**, no mesmo trecho da Forja Solar a 260 km/h, antes → depois:
+
+| Medida | Antes | Depois |
+| --- | --- | --- |
+| Ângulo na entrada | 42° em 0,4 s, pico de 46° | 45° em 0,5 s, pico de 45° |
+| Ângulo segurado | 39° a 41° | 40° a 42° |
+| Menor velocidade e velocidade depois de 2,5 s | 239 → 261 km/h | 242 → 263 km/h |
+| Soltar o volante no meio da curva | o ângulo caía para 18° | mantém de 35° a 36° |
+
+- **Saída:** numa reta o carro endireita em cerca de 0,45 s, como antes. Na curva, sai quem vira para o lado contrário.
+
+Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.

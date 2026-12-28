@@ -609,3 +609,33 @@ Nota técnica: `.docs/technical/moulded-track-shader.md`. Testes: `tests/toy-tra
 **Como ficou:** Três circuitos ponto a ponto, todos por código: Reino da Selva (12.480 m), Reino das Nuvens (11.920 m) e Reino do Gelo (10.560 m), cada um com quatro trechos, cenário, céu, relógios, fotos de cartão e de carregamento. Peças novas em `src/procedural/kingdoms/`; nenhuma imagem de referência entrou no jogo. Os loopings são cenário: o modelo de pista não permite dirigir de cabeça para baixo.
 
 Varredura de superfície e espaço livre dos oito circuitos: 68.273 sondagens, 0 achados. Capturas de elevação e de posicionamento do cenário conferidas. Memória estável em três voltas por cinco circuitos. Testes: `tests/kingdoms.test.ts` (5). Detalhes em `docs/verification.md`, R403.
+
+## R418 · 2026-12-28 12:40 · ✅ Feito
+
+> [...] deixe relevos e pontes em todas as pistas que geram saltos
+
+**Critérios de aceite:**
+- [x] Os oito circuitos têm relevos e pontes que fazem o carro saltar, com a lista de saltos por pista
+- [x] O salto acontece em velocidade normal de corrida, com altura e tempo no ar medidos em cada pista
+- [x] O carro sempre volta à pista: pouso sem atravessar o chão, sem prender e sem sair da pista, também para os rivais
+- [x] Varredura de superfície e espaço livre da skill rosso-validate-track sem falhas, com capturas de elevação e do cenário
+
+**Como ficou:** - **Agora** são 58 saltos: 34 relevos e 24 pontes em rampa. As oito pistas têm relevos; sete têm pontes. O Anel do Âmbar só tem relevos, porque não há reta longa o bastante para uma ponte.
+- **Onde ficam** (metros a partir da largada; nos circuitos, de cada volta):
+
+| Circuito | Pontes | Relevos |
+| --- | --- | --- |
+| Forja Solar | 480, 2100, 4000, 6750, 9150, 11600, 13150 | 1250, 3200, 7750, 8450, 10030, 13980 |
+| Reino do Vulcão | 9715 | 2165, 4395, 5475, 7875, 9200 |
+| Reino da Selva | 330, 3250, 7750, 9650, 12000 | 1480, 2660, 4530, 6500, 8345, 10920 |
+| Reino das Nuvens | 320, 3920, 5550, 6900, 10770, 11480 | 1530, 2100, 4780, 8200, 9380, 9950 |
+| Reino do Gelo | 3100, 7620, 10130 | 330, 1980, 3560, 4810, 6330, 9070 |
+| Anel do Âmbar | nenhuma | 64, 940 |
+| Pico Cobalto | 1190 | 68 |
+| Volta da Caldera | 780 | 82, 1800 |
+
+- **Altura e tempo no ar** a 220 km/h: relevos de 1,5 a 2,4 m e 1,0 a 1,25 s; pontes de 3,5 a 4,8 m e 1,5 a 1,8 s. A 340 km/h as pontes chegam a 10,5 m e 2,5 s. A tabela completa e os saltos por corrida estão em `.docs/technical/track-frame-jumps.md`.
+- **Rivais:** 32 carros em oito corridas, todos fizeram os saltos. Nenhum precisou voltar para a pista; dois encostaram uma vez no guard-rail, nenhum ao pousar. Os tempos de prova mudaram até cerca de 3 s.
+- **Vistoria** (`track-audit --at=jumps`): 66.161 sondagens nas oito pistas, com passo fino em cada salto, e 0 achados de superfície ou de espaço livre, inclusive no caminho do voo. Fotos da aproximação, do lado e de baixo mostram torres, cabos, treliças e apoios no lugar.
+
+Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.

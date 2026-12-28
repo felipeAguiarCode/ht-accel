@@ -1,5 +1,5 @@
 import type { CircuitConfig } from '../circuits';
-import { orangeTrackLayout } from '../procedural/orangeTrack/layout';
+import { FORJA_SOLAR_JUMPS, orangeTrackLayout } from '../procedural/orangeTrack/layout';
 import { stagesOf } from '../trackPieces';
 
 const { length, track, joints } = orangeTrackLayout();
@@ -14,7 +14,7 @@ export const FORJA_SOLAR: CircuitConfig = {
     ['crossing', 'Ponte Dupla', '二層橋'], ['furnace', 'Descida da Fornalha', '炉の下り'],
   ]),
   profile: { length, roadHalfWidth: 7.35, shoulderHalfWidth: 8, edgeLineOffset: 7.06, railOffset: 8.45, gradeShare: .7 },
-  track: () => track, lanes: [-4.25, 0, 4.25], trafficScale: 0,
+  track: () => track, jumps: FORJA_SOLAR_JUMPS, lanes: [-4.25, 0, 4.25], trafficScale: 0,
   seaLevel: 0, timeScale: { start: 1, bonus: 1 },
   courses: {
     free: { time: { start: 125, bonus: 111 } }, easy: { time: { start: 108, bonus: 99 } },

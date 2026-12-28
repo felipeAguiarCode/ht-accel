@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import type { InspectablePlacement } from '../content/scene';
 import { SKY_SUN, type Atmosphere } from '../render/atmosphere';
+import { LEAF_LAYER, leafPicture } from '../render/volumetric';
 import { getRoadSample, sceneryPoint } from '../track';
 import { hash } from '../world/common';
 import { plantAtlas, type Species } from './vegetationAtlas';
 import { MOUNTAIN_BANKS, MOUNTAIN_SCENERY, type MountainDepth } from './mountainDepth';
 
-const TILE = 120;
+/** Side of a piece of forest (m), one draw call each: 57 of them with a dozen plants in one view at 120 m (R422). */
+const TILE = 240;
 /** What a leaf leaves of the light that crosses it. */
 const LEAF = new THREE.Color().setRGB(.86, 1, .22);
 type SpeciesStyle = { width: number; low?: boolean };
@@ -294,6 +296,8 @@ export function createVegetation(root: THREE.Group, low: boolean, inspect: boole
     geometry.boundingBox!.expandByScalar(margin);
     geometry.boundingSphere = geometry.boundingBox!.getBoundingSphere(new THREE.Sphere());
     const mesh = new THREE.Mesh(geometry, materials[group]!);
+    // Crowns cut the beams of the haze (R416).
+    if (!group && !inspect) { mesh.layers.enable(LEAF_LAYER); leafPicture.value = image.texture; }
     mesh.name = group ? 'Procedural undergrowth tile' : 'Procedural forest tile';
     mesh.userData.plants = entries.length;
     if (inspect && picks.some(Boolean)) Object.assign(mesh.userData, { mdkPlacements: picks, mdkPlantSpans: spans, mdkPlantFaces: faces });

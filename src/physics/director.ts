@@ -1,7 +1,7 @@
 /**
  * OutRun 2 style drift director (pure, no Rapier). Every fixed step it turns the driver's wheel/pedals and the
  * car's measured slip into two commands applied at velocity level: a yaw acceleration for the body and a turn
- * rate for the direction of travel. GRIP → ENTRY → DRIFT → RECOVERY.
+ * rate for the direction of travel. GRIP → ENTRY → DRIFT → RECOVERY, and DRIFT → SPIN → DRIFT for the backwards slide.
  *
  * Conventions: every angle and rate is right-positive (the driver's right). β = drift angle (nose right of the
  * velocity is positive), r = yaw rate, θc = direction of travel relative to the road heading, κ = road
@@ -33,6 +33,13 @@ export interface DirectorInput {
   entryKind: DriftEntryKind | '';
   /** Lateral grip share for the grip law (two-wheel driving leans on 85%); 1 when absent. Drift law untouched. */
   gripScale?: number;
+  /** R419: the rules want the car backwards, and the driver still holds it there. */
+  spin?: boolean;
+  spinHeld?: boolean;
+  /** The brake pedal is asking for that slide: it does not end the drift. */
+  backing?: boolean;
+  /** R417: a wheel let go in a bend that turns the slide's way keeps the slide; only the straight ends it. */
+  holdsBend?: boolean;
 }
 
 export interface DirectorOutput {
@@ -42,6 +49,8 @@ export interface DirectorOutput {
   yawImpulse: number;
   /** Tyre scrub (m/s²): a slide asked for more turn than its budget bleeds speed instead of the line. */
   scrub: number;
+  /** The car has come all the way round (this step). */
+  spun?: boolean;
 }
 
 export interface DirectorState {
@@ -58,10 +67,13 @@ export interface DirectorState {
   lastKind: DriftEntryKind | '';
   /** Last target angle, for the debug overlay. */
   targetBeta: number;
+  /** SPIN: how far the nose has turned from the way the car goes, toward the slide's side, without wrapping (rad). */
+  turned: number;
+  lastBeta: number;
 }
 
 export function createDirector(): DirectorState {
-  return { phase: 'grip', side: 0, lambda: 0, phaseTime: 0, neutralTime: 0, offThrottleTime: 0, brakeTime: 0, counter: false, wasDrifting: false, lastDirection: 0, lastKind: '', targetBeta: 0 };
+  return { phase: 'grip', side: 0, lambda: 0, phaseTime: 0, neutralTime: 0, offThrottleTime: 0, brakeTime: 0, counter: false, wasDrifting: false, lastDirection: 0, lastKind: '', targetBeta: 0, turned: 0, lastBeta: 0 };
 }
 
 export function resetDirector(director: DirectorState): void {
@@ -69,6 +81,7 @@ export function resetDirector(director: DirectorState): void {
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const smoothstep = (a: number, b: number, value: number) => {
   const t = clamp((value - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
@@ -126,15 +139,23 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
   director.lastDirection = input.driftDirection;
   director.lastKind = input.entryKind;
   if (!input.drifting && (director.phase === 'entry' || director.phase === 'drift')) setPhase(director, 'recovery');
+  // R419: round to the back and, when the driver lets go, on round to the front.
+  if (director.phase === 'spin') director.turned += director.side * wrap(beta - director.lastBeta);
+  else if (input.spin && (director.phase === 'entry' || director.phase === 'drift')) {
+    director.turned = director.side * beta;
+    setPhase(director, 'spin');
+  }
+  director.lastBeta = beta;
 
   const side = director.side || Math.sign(beta) || 1;
   const into = side * input.steering;
-  const angle = targetAngle(handling, into, side * input.curvatureAhead, speed);
+  const carried = input.holdsBend === true && side * input.curvatureAhead > COMMON.holdBend;
+  const angle = targetAngle(handling, carried && into > -COMMON.neutralBand ? Math.max(into, COMMON.holdSteer) : into, side * input.curvatureAhead, speed);
 
   // 2. Exit and recapture.
-  director.neutralTime = Math.abs(input.wheel ?? input.steering) < COMMON.neutralBand ? director.neutralTime + dt : 0;
+  director.neutralTime = Math.abs(input.wheel ?? input.steering) < COMMON.neutralBand && !carried ? director.neutralTime + dt : 0;
   director.offThrottleTime = input.throttle < 0.1 ? director.offThrottleTime + dt : 0;
-  director.brakeTime = input.brake > COMMON.brakeInSlide ? director.brakeTime + dt : 0;
+  director.brakeTime = input.brake > COMMON.brakeInSlide && !input.backing ? director.brakeTime + dt : 0;
   // Exits only once settled: right after an entry or transfer the smoothed wheel still points the old way.
   if (director.phase === 'entry' && absBeta >= COMMON.spinLimitAngle) setPhase(director, 'recovery');
   if (director.phase === 'drift') {
@@ -149,6 +170,15 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
   }
   if (director.phase === 'entry') {
     if (director.phaseTime >= COMMON.entryTime || absBeta >= angle * 0.95) setPhase(director, 'drift');
+  }
+
+  if (director.phase === 'spin' && !input.spinHeld) {
+    const front = 2 * Math.PI + (input.drifting && into > -COMMON.neutralBand ? 0.8 * angle : 0);
+    // A touch or a lost drift before the half turn swings back the short way.
+    if (!input.spin && director.turned < Math.PI / 2 || director.turned > front - 0.3) {
+      output.spun = director.turned > Math.PI;
+      setPhase(director, input.drifting ? 'drift' : 'recovery');
+    }
   }
 
   // 3. Drift law: PD on the drift angle plus the carve law for the direction of travel.
@@ -180,7 +210,14 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
   const caught = driftLimit * (1 + COMMON.edgeCatch * clamp(wide / COMMON.edgeCatchWidth, 0, 1));
   const carveDemand = share * speed * input.curvatureAhead + handling.carveGain * (courseGoal - input.courseOffset);
   const driftCourse = clamp(carveDemand, -caught, caught);
-  const driftYaw = kp * (targetBeta - beta) + kd * (driftCourse - yawRate);
+  let driftYaw = kp * (targetBeta - beta) + kd * (driftCourse - yawRate);
+  if (director.phase === 'spin') {
+    // Held, the car stays most of the way round, its tail leading into the bend; let go, it goes on round to the front.
+    const goal = input.spinHeld ? COMMON.spinBack : 2 * Math.PI + (into > -COMMON.neutralBand ? 0.8 * angle : 0);
+    const pace = COMMON.spinRate[0] + (COMMON.spinRate[1] - COMMON.spinRate[0]) * smoothstep(38, 80, speed);
+    driftYaw = COMMON.spinGain * (driftCourse + side * clamp(COMMON.spinEase * (goal - director.turned), -pace, pace) - yawRate);
+    director.targetBeta = side * goal;
+  }
 
   // 4. Grip law: yaw rate follows the wheel within the grip budget; the course aligns with the body.
   const gripAccel = gripAt(handling, speed) * (input.gripScale ?? 1);
@@ -201,7 +238,7 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
 
   // 5. Blend: λ rises on entry, follows the remaining angle in recovery.
   if (director.phase === 'entry') director.lambda = Math.min(1, director.lambda + COMMON.lambdaRise * dt);
-  else if (director.phase === 'drift') director.lambda = Math.min(1, director.lambda + COMMON.lambdaRise * dt);
+  else if (director.phase === 'drift' || director.phase === 'spin') director.lambda = Math.min(1, director.lambda + COMMON.lambdaRise * dt);
   else if (director.phase === 'recovery') {
     const swing = Math.hypot(beta, (yawRate - driftCourse) / gains.omega);
     director.lambda = Math.min(director.lambda, smoothstep(COMMON.recoveryLow, COMMON.recoveryHigh, swing));
@@ -209,7 +246,9 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
   } else director.lambda = Math.max(0, director.lambda - COMMON.lambdaRise * dt);
   const lambda = sliding ? director.lambda : 0;
 
-  const yawAccelLimit = COMMON.maxYawAccel + (1 - lambda) * (COMMON.gripMaxYawAccel - COMMON.maxYawAccel);
+  // Coming out of the spin the slide's own laws take the rest of the turn off.
+  const spinning = director.phase === 'spin' || Math.abs(yawRate) > COMMON.maxYawRate;
+  const yawAccelLimit = spinning ? COMMON.spinYawAccel : COMMON.maxYawAccel + (1 - lambda) * (COMMON.gripMaxYawAccel - COMMON.maxYawAccel);
   output.yawAccel = clamp(lambda * driftYaw + (1 - lambda) * gripYaw, -yawAccelLimit, yawAccelLimit);
   output.courseRate = lambda * driftCourse + (1 - lambda) * gripCourse;
   output.scrub = lambda * Math.min(COMMON.scrubMax, COMMON.scrubGain * Math.max(0, Math.abs(carveDemand) - driftLimit) * speed);

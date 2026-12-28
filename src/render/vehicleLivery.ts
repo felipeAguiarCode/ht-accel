@@ -212,7 +212,8 @@ export function vehicleLivery(id: string, car: THREE.Group, paint: THREE.MeshSta
       });
       panel.map = vinyl;
       if (heritage) panel.color.set(heritage.color);
-      panel.customProgramCacheKey = () => `garage-vinyl-${heritage ? 'heritage' : id}`;
+      const base = originalKey.call(panel);
+      panel.customProgramCacheKey = () => `${base}-garage-vinyl-${heritage ? 'heritage' : id}`;
       panel.onBeforeCompile = (shader, renderer) => {
         originalCompile.call(panel, shader, renderer);
         projectVinyl(shader, id, heritage ? bounds : undefined);

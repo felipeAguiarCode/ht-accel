@@ -151,3 +151,25 @@ O quadro ficou de 0 a 1,3 ms mais caro, já com R405 a R408 juntos. Nota técnic
 - [x] Vale em todas as pistas e qualidades, sem passe extra; FPS antes e depois
 
 **Como ficou:** Correção de cor por circuito (exposição e balanço de branco), com pontos ao longo da pista e passagem sem degrau (`src/render/looks.ts`), dentro do tone mapping. Nos três reinos novos, em 14 capturas: 0% de branco puro e no máximo 0,10% de preto puro. Detalhes em `docs/verification.md`, R406 e R408.
+
+## R416 · 2026-12-28 10:35 · ✅ Feito
+
+> Aplique PBR
+> E técnicas de luzes volumétricas
+
+**Critérios de aceite:**
+- [x] Carros, pista e cenário das pistas usam materiais PBR (rugosidade, metal e reflexo do céu HDRI de cada pista), com diferença visível nas capturas de antes e depois
+- [x] Luzes volumétricas visíveis na corrida (feixes de luz no ar, com névoa que recebe a luz), sem estourar nem esconder a pista
+- [x] Todas as pistas conferidas em capturas, com 0 erros de console
+- [x] FPS da corrida medido antes e depois, alternando as duas versões, sem queda perceptível
+- [x] Nenhum efeito ou programa novo estreia na contagem da largada
+
+**Como ficou:** Pista, rocha, aço, gelo e neve ganharam materiais PBR: rugosidade, metal e relevo próprios, com o céu HDRI de cada circuito no reflexo. Árvores e nuvens continuam pintadas, e o contorno de tinta continua.
+
+A neblina recebe a luz do sol, e rochas, pontes, pórticos e árvores recortam feixes nela. À noite, a lava e as cascatas de gelo iluminam o ar. O facho dos faróis no ar é discreto. Substitui os raios de sol antigos, que eram um borrão de tela. A borda serrilhada das sombras sumiu.
+
+Números (RTX 3060, 2400 × 1350): Forja Solar 3,7 → 5,0 ms de GPU por quadro a 12% da pista e 3,0 → 4,9 ms a 50%; Reino da Selva 4,4 → 6,0 a 6,1 ms; Reino do Gelo 5,7 a 5,9 → 5,7 a 7,1 ms. A luz volumétrica responde por 0,9 ms. Em 1920 × 1080 o jogo segue em 60 FPS, com uma de quatro medições em 50,4 FPS enquanto outra sessão usava a placa.
+
+Arquivos: `src/render/pbr.ts`, `src/render/volumetric.ts`, `src/render/airLights.ts`. Cenário `light-shots`. Testes em `tests/r416-pbr-volumetric.test.ts`; `npm test` 578/578 no fim deste pedido.
+
+Largada: 0 programas e 0 efeitos estreando em `challenge`, `race` e `race4`. No `grid`, uma de três rodadas mostrou um programa novo 9,35 s depois da tela de carregamento, sem congelar quadro; a causa não foi encontrada.

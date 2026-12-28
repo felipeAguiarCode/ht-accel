@@ -18,7 +18,7 @@
 ## Como está no jogo
 
 - **`trackLivery`** sorteia as peças com semente fixa: a mesma pintura em toda corrida. Nos circuitos de volta, a volta é dividida em peças inteiras, e a pintura fecha na linha de chegada.
-- **`mouldedMaterial`** registra os uniforms num `WeakMap`, e `applyMouldedTrack` junta o shader à versão toon do material (`src/render/toon.ts`).
+- **`mouldedMaterial`** registra os uniforms num `WeakMap`, e `applyMouldedTrack` junta o shader ao material PBR (`src/render/pbr.ts`).
 - **`addOrangeDeck`** cria três malhas por bloco: paredes e casco numa só, placas de encaixe e presilhas. As duas últimas ficam no detalhe do bloco e somem ao longe.
 - **`DECK_RUSH` (R409)** desenha a velocidade no próprio asfalto: riscos claros e escuros ao comprido, de 90 a 300 km/h. É um uniform só (`setDeckRush`), sem passe de tela nem geometria, e por isso o efeito nunca cobre o HUD nem os carros.
 - **`deckGlow`** acompanha o horário: os traços de luz ficam mais fortes com os faróis acesos.

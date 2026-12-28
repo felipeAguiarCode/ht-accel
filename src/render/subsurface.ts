@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /**
  * Light that goes into a translucent material and comes out somewhere else (R405): moulded plastic, ice, snow. On top
- * of the stepped toon light a surface gets the light that crosses it from behind, light carried past the terminator,
+ * of what it reflects a surface gets the light that crosses it from behind, light carried past the terminator,
  * and a warm rim where the shadow of the sun ends. All of it follows the lamps of the scene and their shadows.
  */
 export interface Subsurface {
@@ -34,11 +34,11 @@ export function translucent<T extends THREE.Material>(material: T, kind: keyof t
 const PARS = /* glsl */`
   uniform vec4 uInside;
   uniform vec3 uInsideEdge, uInsideTint;
-  void subsurfaceLight(IncidentLight light, vec3 position, vec3 n, vec3 view, vec3 coat, ToonMaterial surface, inout ReflectedLight result) {
+  void subsurfaceLight(IncidentLight light, vec3 position, vec3 n, vec3 view, vec3 coat, PhysicalMaterial surface, inout ReflectedLight result) {
     RE_Direct(light, position, n, view, coat, surface, result);
     // Light that travels through the material keeps its strongest channel: orange goes to a deep orange, blue to blue.
-    float peak = max(surface.diffuseColor.r, max(surface.diffuseColor.g, surface.diffuseColor.b));
-    vec3 inside = surface.diffuseColor * mix(vec3(1.), surface.diffuseColor / max(peak, .02), .45);
+    float peak = max(surface.diffuseContribution.r, max(surface.diffuseContribution.g, surface.diffuseContribution.b));
+    vec3 inside = surface.diffuseContribution * mix(vec3(1.), surface.diffuseContribution / max(peak, .02), .45);
     float facing = dot(n, light.direction);
     float wrapped = max(0., (facing + uInside.w) / (1. + uInside.w)) - max(0., facing);
     float behind = pow(saturate(dot(view, -normalize(light.direction + n * .28))), uInside.y) * (.35 + .65 * saturate(-facing + .35));
@@ -57,15 +57,15 @@ const PARS = /* glsl */`
   #define RE_Direct subsurfaceLight
   void main() {`;
 
-/** Adds the scattering to the toon version of a material marked by `translucent`. */
-export function applySubsurface(source: THREE.Material, toon: THREE.MeshToonMaterial): void {
+/** Adds the scattering to the material that draws one marked by `translucent`. */
+export function applySubsurface(source: THREE.Material, material: THREE.Material): void {
   const kind = source.userData.subsurface as keyof typeof SUBSURFACE | undefined;
   if (!kind) return;
   const { through, focus, wrap, reach, edge, bleed, tint } = SUBSURFACE[kind];
-  const compile = toon.onBeforeCompile.bind(toon);
-  const key = toon.customProgramCacheKey();
-  toon.customProgramCacheKey = () => key + '-subsurface';
-  toon.onBeforeCompile = (shader, renderer) => {
+  const compile = material.onBeforeCompile.bind(material);
+  const key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => key + '-subsurface';
+  material.onBeforeCompile = (shader, renderer) => {
     compile(shader, renderer);
     shader.uniforms.uInside = { value: new THREE.Vector4(through, focus, wrap, reach) };
     shader.uniforms.uInsideEdge = { value: new THREE.Vector3(edge, bleed, 0) };

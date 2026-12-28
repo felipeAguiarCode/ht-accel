@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 import type { CircuitConfig } from '../circuits';
 import type { Track } from '../track';
-import { withBrows } from '../trackPieces';
+import { withJumps, type Jump } from '../trackPieces';
 import { closedCircuit, RACE_LAPS } from './closedCircuit';
 
 const layouts = {
@@ -25,12 +25,16 @@ const layouts = {
   },
 } as const;
 
-/** The jump of every lap: on the main straight, once the cars are up to speed (R410). */
-const BROW_AT = 120;
-
 export type ArcadeCircuitId = keyof typeof layouts;
 
-function buildTrack(length: number, lift: number, anchors: readonly (readonly [number, number])[], flyover?: readonly [number, number, number, number, number]): Track {
+/** The jumps of every lap (R418). */
+const JUMPS: Readonly<Record<ArcadeCircuitId, readonly Jump[]>> = {
+  'anel-ambar': [{ at: 64, kind: 'relief' }, { at: 940, kind: 'relief' }],
+  'pico-cobalto': [{ at: 68, kind: 'relief' }, { at: 1190, kind: 'bridge' }],
+  'volta-da-caldera': [{ at: 82, kind: 'relief' }, { at: 780, kind: 'bridge' }, { at: 1800, kind: 'relief' }],
+};
+
+function buildTrack(jumps: readonly Jump[], length: number, lift: number, anchors: readonly (readonly [number, number])[], flyover?: readonly [number, number, number, number, number]): Track {
   const centre = new CatmullRomCurve3(anchors.map(([x, z]) => new Vector3(x, 0, z)), true, 'centripetal');
   centre.arcLengthDivisions = length * 2;
   const scale = length / centre.getLength();
@@ -39,11 +43,11 @@ function buildTrack(length: number, lift: number, anchors: readonly (readonly [n
     const t = Math.max(0, Math.min(1, (distance - start) / (end - start)));
     return t * t * (3 - 2 * t);
   };
-  const track = closedCircuit(points, withBrows(distance => {
+  const track = closedCircuit(points, withJumps(distance => {
     const angle = distance / length * Math.PI * 2;
     const rise = flyover ? flyover[4] * (ramp(flyover[0], flyover[1], distance) - ramp(flyover[2], flyover[3], distance)) : 0;
     return 42 + rise + lift * (.36 * (1 - Math.cos(angle)) + .19 * (1 - Math.cos(angle * 2)));
-  }, [BROW_AT]));
+  }, jumps));
   track.bank = distance => {
     const turn = (track.heading(distance - 13) - track.heading(distance + 13)) / 26;
     return Math.max(-.23, Math.min(.23, turn * 23));
@@ -58,7 +62,7 @@ export const ARCADE_CIRCUITS: readonly CircuitConfig[] = (Object.keys(layouts) a
   let track: Track | undefined;
   return {
     id, name: layout.name, jp: '', tag: 'CIRCUITO · 3 VOLTAS', place: layout.place, text: layout.text, accent: '#ff8d28',
-    lapLength: length, track: () => track ??= buildTrack(length, layout.lift, layout.anchors, layout.flyover),
+    lapLength: length, jumps: JUMPS[id], track: () => track ??= buildTrack(JUMPS[id], length, layout.lift, layout.anchors, layout.flyover),
     stages: Array.from({ length: RACE_LAPS }, (_, lap) => ({
       id: `lap-${lap + 1}`, name: `Volta ${lap + 1}`, jp: '', start: lap * length, end: (lap + 1) * length, length,
     })),

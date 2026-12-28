@@ -1,5 +1,6 @@
 // Rendered road and vehicle-clearance audit. Example: track-audit --circuit=kurotake --step=16 --at=6595,6960
 // --circuits=coast,kurotake runs a batch. --at=features refines seams, portals and tight apexes. --viewAt=preview uses the circuit preview point.
+// --at=jumps goes finely over every ramp of the course and photographs each kind from the road, from its side and from below (R418).
 // Race: --race=true audits the lap circuit in an active duel.
 // --gameType=grid|race|race4 checks rival races. --viewAt=<metres> photographs both road and verge while driving.
 import assert from 'node:assert/strict';
@@ -40,7 +41,8 @@ export default async function trackAudit(game, { circuit, circuits, step = '16',
   if (!circuit) throw new Error('Specify --circuit=<id>');
   const ready = await game.waitFor(state => state.assetsReady, 90000);
   if (ready.mobileWarning) await game.press('Enter');
-  const mode = gameType ?? (race === 'true' ? 'grid' : 'challenge');
+  // The closed circuits are only raced over laps.
+  const mode = gameType ?? (race === 'true' || ['anel-ambar', 'pico-cobalto', 'volta-da-caldera'].includes(circuit) ? 'grid' : 'challenge');
   await game.debug('race', { game: mode, circuit, course: 'free' });
   await game.debug('skipLoading');
   await waitForRaceStart(game);
@@ -60,6 +62,7 @@ export default async function trackAudit(game, { circuit, circuits, step = '16',
   const byStage = stages.map(stage => details.find(site => site.stage === stage && structure.has(site.kind)) ?? details.find(site => site.stage === stage));
   const examples = [...new Set([...byStage, ...kinds.map(kind => details.find(site => site.kind === kind))])];
   const extra = automatic ? [...new Set([...info.stageStarts, ...info.portals, ...info.dividers, ...apexes, ...examples.map(site => site.distance)])].filter(point => point >= 0 && point <= info.total)
+    : at === 'jumps' ? info.jumps.flatMap(jump => jump.kind === 'bridge' ? [jump.at - 60, jump.at, jump.at + 60] : [jump.at - 24, jump.at + 24]).filter(point => point >= 0 && point <= info.total)
     : String(at).split(',').filter(Boolean).map(Number);
   for (const point of extra) {
     assert.ok(Number.isFinite(point) && point >= 0 && point <= info.total, `Invalid inspection point ${point}`);
@@ -99,6 +102,24 @@ export default async function trackAudit(game, { circuit, circuits, step = '16',
       await game.debug('view', { ahead: -4, up: 4.5, left: Math.sign(near.lateral) * 4.2, lookAhead: 28, lookLeft: near.lateral * .76, road: true });
       await game.sleep(500);
       await game.shot(`detail-${near.kind}`);
+    }
+    await game.debug('view', null);
+  }
+  if (at === 'jumps') {
+    await game.debug('panel', false);
+    for (const kind of ['bridge', 'relief']) {
+      const jump = info.jumps.find(one => one.kind === kind);
+      if (!jump) continue;
+      for (const [tag, back, lens] of [
+        ['approach', 95, { ahead: -8, up: 3.2, left: 0, lookAhead: 60, lookUp: 1, road: true }],
+        ['side', 20, { ahead: -30, up: 5, left: 62, lookAhead: 24, lookLeft: 0, lookUp: -3, road: true }],
+        ['under', 34, { ahead: 0, up: -8, left: 30, lookAhead: 40, lookLeft: 0, lookUp: -1, road: true }],
+      ]) {
+        await game.debug('teleport', Math.max(0, jump.at - back), 0, 1, 0);
+        await game.debug('view', lens);
+        await game.sleep(1200);
+        await game.shot(`${kind}-${tag}`);
+      }
     }
     await game.debug('view', null);
   }

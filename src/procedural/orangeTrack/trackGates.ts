@@ -179,8 +179,8 @@ const CHECKPOINT_CROWN = flameShape(2.3, [[.16, 1.5, -.2], [.5, 2.7, -.35], [.84
 export function createTrackGates(materials: Materials, accent: string) {
   const frame = new THREE.MeshStandardMaterial({ color: '#46525f', roughness: .5, metalness: .36 });
   const card = new THREE.MeshStandardMaterial({ color: PAINT.night, roughness: .7 });
-  const ember = new THREE.MeshStandardMaterial({ color: PAINT.ember, roughness: .5, emissive: PAINT.ember, emissiveIntensity: .22 });
-  const amber = new THREE.MeshStandardMaterial({ color: PAINT.amber, roughness: .5, emissive: PAINT.amber, emissiveIntensity: .26 });
+  const ember = new THREE.MeshStandardMaterial({ color: PAINT.ember, roughness: .5, emissive: PAINT.ember, emissiveIntensity: .48 });
+  const amber = new THREE.MeshStandardMaterial({ color: PAINT.amber, roughness: .5, emissive: PAINT.amber, emissiveIntensity: .55 });
   const signs = new Map<string, THREE.MeshBasicMaterial>();
   const band = neonBand();
   const line = (color: string) => new THREE.MeshBasicMaterial({

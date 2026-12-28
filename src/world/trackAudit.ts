@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CIRCUIT } from '../circuits';
+import { createAir, stepAir } from '../physics/air';
 import { ROAD_OBSTACLES } from '../obstacles';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, getRoadSample, roadPoint } from '../track';
 import type { RaceWorld } from '../world';
@@ -13,12 +14,34 @@ export interface TrackFinding {
   planned?: boolean;
 }
 
-const VEHICLE_CLEARANCE = 2.4;
+/** Open space over the road (m), and what is added over the flight of the fastest car past a jump (R418). */
+const CLEARANCE = 2.4;
+const FASTEST = 345 / 3.6;
 const SURFACE_TOLERANCE = 0.18;
 const ABOVE_MARKINGS = 0.1;
 const ROAD_SURFACE = 'driveable road surface';
 export { ROAD_SURFACE };
 export const ROADBED_SURFACE = 'shoulder and guardrail foundation';
+
+/** Height over the road of the fastest car's flight past each jump, by distance: the room it needs is the highest one. */
+function flights(): (distance: number) => number {
+  const paths = (CIRCUIT.jumps ?? []).map(({ at }) => {
+    const air = createAir(), path: [number, number][] = [];
+    for (let s = at - 40; s < at + 320; s += FASTEST / 120) {
+      stepAir(air, 1 / 120, FASTEST, s, { grade: ROSSO_TRACK.grade });
+      if (air.airborne) path.push([s, air.height]);
+    }
+    return path;
+  });
+  return distance => {
+    let height = 0;
+    for (const path of paths) {
+      if (!path.length || distance < path[0][0] || distance > path[path.length - 1][0]) continue;
+      height = Math.max(height, path.find(([s]) => s >= distance)![1] + .4);
+    }
+    return height;
+  };
+}
 
 /** Samples the rendered road against the physics centreline and probes its open driving space. */
 export function auditRoad(world: RaceWorld, from: number, to: number, step: number, playerDistance: number, elapsed: number) {
@@ -32,6 +55,7 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
   const edge = ROAD_HALF_WIDTH * 0.92;
   const laterals = [...new Set([-edge, ...CIRCUIT.lanes, 0, edge])].sort((a, b) => a - b);
   const dividers = ROAD_OBSTACLES.filter(obstacle => obstacle.kind === 'divider');
+  const flight = flights();
   let windowEnd = -Infinity;
   let samples = 0;
   let minGrade = Infinity, maxGrade = -Infinity;
@@ -59,6 +83,7 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
         });
       }
       const sample = getRoadSample(s);
+      const VEHICLE_CLEARANCE = CLEARANCE + flight(s);
       const grade = ROSSO_TRACK.grade(s);
       minGrade = Math.min(minGrade, grade);
       maxGrade = Math.max(maxGrade, grade);

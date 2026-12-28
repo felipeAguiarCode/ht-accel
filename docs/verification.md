@@ -3583,3 +3583,139 @@ Teste no navegador headless e sem som (`--mute-audio`, R215), com `?debug`, serv
 
 - **Agora** o `ht-accel` tem só a `main`, com a versão do jogo desta pasta. A branch `acceleracers-main` do R414 foi apagada, com os commits `d3fd378` e `413fb09`.
 - **Não mudou:** nenhum arquivo do jogo. O repositório antigo `acceleracers` ainda tem os dois commits.
+
+## R416 · PBR e luz volumétrica (2026-12-28)
+
+**Pedido:** "Aplique PBR. E técnicas de luzes volumétricas"
+
+- **PBR na pista e no cenário:** plástico, rocha, aço, gelo e neve têm rugosidade, metal e relevo próprios e refletem o céu HDRI de cada circuito. Os carros já eram PBR e não mudaram. Árvores e nuvens continuam pintadas, e o contorno de tinta continua.
+- **Luz volumétrica:** a neblina recebe a luz do sol, e rochas, pontes, pórticos e árvores recortam feixes nela. À noite, a lava e as cascatas de gelo iluminam o ar. O facho dos faróis no ar é discreto. Substitui os raios de sol antigos, que eram um borrão de tela.
+- **Sombras:** a borda serrilhada sumiu. O three.js r182 desenhava sem filtro o tipo de sombra que o jogo pedia.
+- **Qualidade leve:** tem o PBR, mas não a luz volumétrica, porque não tem pós-processamento.
+- **Fotos:** antes e depois das oito pistas, em três pontos cada (24 pares), 0 erros de console.
+
+**Tempo de GPU por quadro** (RTX 3060, décimo mais rápido dos quadros):
+
+| Trecho (2400 × 1350 desenhados) | Antes | Depois |
+| --- | --- | --- |
+| Forja Solar, 12% da pista | 3,7 ms | 5,0 ms |
+| Forja Solar, 50% | 3,0 ms | 4,9 ms |
+| Reino da Selva, 50% | 4,4 ms | 6,0 a 6,1 ms |
+| Reino do Gelo, 50% | 5,7 a 5,9 ms | 5,7 a 7,1 ms |
+
+A luz volumétrica responde por 0,9 ms. O tempo de CPU ficou igual. Em 1920 × 1080 no Reino do Gelo, na ordem novo, antigo, antigo, novo: 50,4, 60,1, 60,1 e 60,1 FPS. A primeira medição dividiu a placa com outra sessão.
+
+- **Largada:** a primeira versão estreava na contagem o programa de sombra da luz volumétrica, com a imagem parada. Corrigido: `start-debuts` em `challenge`, `race` e `race4` mostra 0 efeitos e 0 programas estreando e nenhum quadro acima de 100 ms.
+- **Sem explicação:** no `grid`, uma de três rodadas mostrou um programa novo 9,35 s depois da tela de carregamento, sem congelar quadro.
+- Notas técnicas: `.docs/technical/pbr-surfaces.md` e `.docs/technical/volumetric-light.md`.
+
+**Checagens:** `npm test` 578/578, `tsc` limpo, `npm run build` ok, 0 erros de console no jogo (headless).
+
+**Condições:** outra sessão usou a placa e o HD durante quase todo o trabalho. As duas versões foram medidas alternadas, em navegadores separados, mais uma rodada num navegador só. As duas últimas passagens dela foram descartadas, porque a outra sessão voltou no meio. A tabela usa o décimo mais rápido dos quadros, que a disputa quase não altera.
+
+## R417 · Drift e câmera no estilo dos vídeos (2026-12-28)
+
+**Pedido:** "Melhore os efeitos de Drift, câmera, [...] deixe o carro fazendo efeitos e tenha dirigibilidade ao estilo:" os três vídeos do TikTok.
+
+- **O que os vídeos mostram**, quadro a quadro: o nariz abre de 35° a 45°, o carro vai para o canto de fora em meio segundo, o horizonte fica quase reto, a câmera anda baixa e perto, a fumaça é fina e baixa e as marcas de pneu são contínuas.
+- **Câmera no drift:** desce, chega perto e põe o carro inteiro no canto de fora. Antes ela cortava a traseira, e a fumaça ficava fora do quadro. Ela não atravessa mais a mureta quando o carro sai raspando nela.
+- **Efeitos:** fumaça baixa nos dois pneus traseiros, rasgada para trás e para fora; marcas de pneu escuras desde o primeiro instante; faíscas e poeira no pouso; rastros claros no ar.
+- **Direção**, no mesmo trecho da Forja Solar a 260 km/h, antes → depois:
+
+| Medida | Antes | Depois |
+| --- | --- | --- |
+| Ângulo na entrada | 42° em 0,4 s, pico de 46° | 45° em 0,5 s, pico de 45° |
+| Ângulo segurado | 39° a 41° | 40° a 42° |
+| Menor velocidade e velocidade depois de 2,5 s | 239 → 261 km/h | 242 → 263 km/h |
+| Soltar o volante no meio da curva | o ângulo caía para 18° | mantém de 35° a 36° |
+
+- **Saída:** numa reta o carro endireita em cerca de 0,45 s, como antes. Na curva, sai quem vira para o lado contrário.
+
+## R418 · Relevos e pontes que geram saltos (2026-12-28)
+
+**Pedido:** "[...] deixe relevos e pontes em todas as pistas que geram saltos"
+
+- **Agora** são 58 saltos: 34 relevos e 24 pontes em rampa. As oito pistas têm relevos; sete têm pontes. O Anel do Âmbar só tem relevos, porque não há reta longa o bastante para uma ponte.
+- **Onde ficam** (metros a partir da largada; nos circuitos, de cada volta):
+
+| Circuito | Pontes | Relevos |
+| --- | --- | --- |
+| Forja Solar | 480, 2100, 4000, 6750, 9150, 11600, 13150 | 1250, 3200, 7750, 8450, 10030, 13980 |
+| Reino do Vulcão | 9715 | 2165, 4395, 5475, 7875, 9200 |
+| Reino da Selva | 330, 3250, 7750, 9650, 12000 | 1480, 2660, 4530, 6500, 8345, 10920 |
+| Reino das Nuvens | 320, 3920, 5550, 6900, 10770, 11480 | 1530, 2100, 4780, 8200, 9380, 9950 |
+| Reino do Gelo | 3100, 7620, 10130 | 330, 1980, 3560, 4810, 6330, 9070 |
+| Anel do Âmbar | nenhuma | 64, 940 |
+| Pico Cobalto | 1190 | 68 |
+| Volta da Caldera | 780 | 82, 1800 |
+
+- **Altura e tempo no ar** a 220 km/h: relevos de 1,5 a 2,4 m e 1,0 a 1,25 s; pontes de 3,5 a 4,8 m e 1,5 a 1,8 s. A 340 km/h as pontes chegam a 10,5 m e 2,5 s. A tabela completa e os saltos por corrida estão em `.docs/technical/track-frame-jumps.md`.
+- **Rivais:** 32 carros em oito corridas, todos fizeram os saltos. Nenhum precisou voltar para a pista; dois encostaram uma vez no guard-rail, nenhum ao pousar. Os tempos de prova mudaram até cerca de 3 s.
+- **Vistoria** (`track-audit --at=jumps`): 66.161 sondagens nas oito pistas, com passo fino em cada salto, e 0 achados de superfície ou de espaço livre, inclusive no caminho do voo. Fotos da aproximação, do lado e de baixo mostram torres, cabos, treliças e apoios no lugar.
+
+## R419 · Drift de ré sem soltar o acelerador (2026-12-28)
+
+**Pedido:** "Implemente também a possibilitar de estar fazendo drift e ficar apertando para trás e dependendo da velocidade o carro fazer um backreserve drift sem parar de acelerar"
+
+- **Como fazer:** no meio de um drift, com o acelerador no fundo, dois toques no freio em até 0,75 s, ou segurar. Vale no teclado, no controle, no volante e no toque, porque todos passam pelo mesmo comando.
+- **O que acontece**, a 250 km/h: o carro gira de 40° até 160°, desliza de ré e completa a volta em cerca de 1,2 s, com a velocidade subindo de 252 para 265 km/h. Cada toque a mais segura a ré por mais meio segundo, até um limite de 0,35 s a 140 km/h e 2,2 s a 280 km/h.
+- **Abaixo de 140 km/h** não acontece.
+- **Não mudou:** o toque de freio que inicia o drift, o freio fora do drift e os rivais, que não fazem a manobra.
+- **Painel:** o medidor de ângulo não entra em alerta durante a manobra, e aparece REVERSE DRIFT.
+
+## R420 · Verniz na pintura dos carros (2026-12-28)
+
+**Pedido:** "Aplique efeitos clear coat para dar um efeito shine nas pinturas dos carros"
+
+- **Agora** a pintura dos doze carros tem uma camada polida, com reflexos nítidos que correm pelo capô, pelo teto e pelas asas. Antes a camada era fina e fosca (intensidade de 0,3 a 0,85 e rugosidade de 0,1 a 0,25; agora 1 e 0,035).
+- **Só a pintura mudou.** Vidro, pneu, plástico, metal cru e as chapas acetinadas do Rivited ficaram iguais. As letras das pinturas continuam legíveis.
+- **Fotos:** os doze carros na garagem, no mesmo ângulo, antes e depois.
+- **Na corrida:** o mesmo quadro nas duas versões, com o Chicane a 12% da Forja Solar (dia) e do Reino do Gelo (noite). O verniz aparece nos para-lamas, no capô e no contorno das rodas, mais discreto à noite; nada estoura e TEKU, GT, JUMO e WESCO continuam legíveis. O RD-02, que tem pouca pintura à vista, mostra menos.
+- Nota técnica: `.docs/technical/paint-clear-coat.md`.
+
+## R421 · Giros automáticos no ar (2026-12-28)
+
+**Pedido:** "Com base nos vídeos que te mandei analise os flips no ar, os carros devem fazer pelo Menos um no ar sozinhos sempre que possível"
+
+- **O que os vídeos mostram:** o carro gira em torno do próprio comprimento, de 0,65 a 0,84 s por volta, duas ou três voltas por salto, e nivela de 0,1 a 0,25 s antes de tocar. A câmera não gira com ele.
+- **Agora** todo voo com pelo menos 0,73 s tem um giro completo e automático; os longos têm dois ou três. O jogo calcula o tempo de voo na saída da rampa, e por isso a volta sempre fecha e o carro pousa nivelado, sobre as quatro rodas.
+- **Na corrida**, por carro: 23 a 24 giros na Forja Solar, 17 no Reino da Selva, 19 a 20 no Reino das Nuvens, 13 no Reino do Gelo, 11 na Volta da Caldera, 7 no Reino do Vulcão, 6 a 8 no Pico Cobalto e 2 no Anel do Âmbar.
+- **Sem giro:** voos curtos demais para uma volta inteira, como o do relevo de 940 m do Anel do Âmbar (0,4 s).
+- **Nenhum canto da carroceria** entra na pista durante o giro, em nenhum dos 58 saltos, a 160, 220, 280 e 340 km/h.
+
+## R422 · Desenho em lotes (draw call batching) (2026-12-28)
+
+**Pedido:** "Aplique técnicas de draw call batching"
+
+- **Causa:** cada carro tem de 160 a 250 peças, e cada peça era uma chamada de desenho na imagem e outra na sombra.
+- **Agora** as peças opacas de um carro são desenhadas juntas, em cerca de 20 chamadas. Posição, cor e acabamento de cada peça ficam numa tabela na placa, então rodas, portas, asas e lâmpadas continuam se movendo. O terreno e a floresta usam blocos maiores.
+
+| Quadro (só o carro do jogador) | Chamadas, antes → depois | Sombra | CPU por quadro |
+| --- | --- | --- | --- |
+| Forja Solar, a 12% e 50% da pista | 458 → 209; 411 → 148 | 129 → 11; 133 → 15 | 3,9 → 3; 3,3 → 2,2 ms |
+| Reino do Vulcão, a 12% e 50% da pista | 436 → 169; 423 → 156 | 129 → 11; 133 → 15 | 2,8 → 1,8; 3 → 2 ms |
+| Reino da Selva, a 12% e 50% da pista | 508 → 190; 631 → 248 | 129 → 12; 133 → 15 | 4 → 2; 4,3 → 2,4 ms |
+| Reino das Nuvens, a 12% e 50% da pista | 433 → 171; 505 → 240 | 129 → 11; 133 → 17 | 3,5 → 1,9; 4,1 → 1,4 ms |
+| Reino do Gelo, a 12% e 50% da pista | 633 → 206; 584 → 232 | 129 → 11; 133 → 15 | 4,6 → 2,4; 3,7 → 2,3 ms |
+| Anel do Âmbar, a 12% e 50% da pista | 383 → 116; 378 → 110 | 129 → 11; 129 → 11 | 4,1 → 2,1; 3,7 → 2,5 ms |
+| Pico Cobalto, a 12% e 50% da pista | 393 → 114; 391 → 127 | 129 → 11; 129 → 14 | 3,7 → 2,4; 3,5 → 2,4 ms |
+| Volta da Caldera, a 12% e 50% da pista | 391 → 127; 403 → 137 | 129 → 13; 129 → 11 | 3,4 → 2,4; 3,1 → 2,4 ms |
+| Garagem | 352 → 81 | 129 → 11 | não medido |
+| Largada no Anel do Âmbar, quatro carros | 1.478 → 275 | 282 → 31 | 10,3 → 6,4 ms |
+| Largada no Pico Cobalto, quatro carros | 1.280 → 297 | 129 → 11 | 12,8 → 6,0 ms |
+| Grid da Forja Solar, quatro carros | 1.941 → 349 | 804 → 55 | 15,0 → 6,3 ms |
+| Grid do Reino do Gelo, quatro carros | 1.745 → 370 | 735 → 50 | 9,7 → 3,5 ms |
+
+- **A imagem não muda:** o mesmo quadro com e sem lotes tem diferença média de 0,000 a 0,002 em 255, igual à de repetir o mesmo quadro.
+- **Nada parou de se mover:** nos doze carros, com cada comando de animação, a diferença entre o carro em lotes e o carro peça por peça ficou em 5 a 85 pixels de 360.000.
+- **Corpo reaproveitado:** 36 corpos, 797 texturas e 8.786 peças conferidas, 0 diferenças.
+- **Memória:** a primeira versão dos lotes guardava os vértices duas vezes e levava a página de 628 para 860 MB no título. Agora eles são copiados só quando a placa pede. Página no título, 628 → 634 MB; na corrida, 694 → 716 MB; de volta ao menu, 724 → 749 MB. Placa na corrida, 580 → 555 MB.
+- **Congelamento antes do primeiro salto:** um programa de sombra das rampas estreava com a corrida andando e parava a tela por até 1,97 s. A vistoria nova (`late-programs`) percorreu as oito pistas inteiras: 0 programas estreando depois da largada.
+- **FPS** em 1920×1080, alternando as versões no Reino do Gelo: 56,9 e 57,3 agora, 57,3 e 57,4 antes. Pior quadro em 10 s de corrida na Forja Solar: 21,1 ms.
+- **Continua como era:** um quadro de 70 a 90 ms no GO, do primeiro passo da física. Já existia (80 ms na versão anterior).
+- **Não foram agrupados:** cerca de 22 chamadas do céu e dos passes de tela cheia, porque cada um depende do anterior.
+- Nota técnica: `.docs/technical/car-draw-batching.md`.
+
+**Checagens de R417 a R422:** `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.
+
+**Condições:** outra sessão usou a placa e o processador durante as medições. Contagens de chamadas não dependem disso; tempos foram comparados no mesmo navegador ou alternando as versões.

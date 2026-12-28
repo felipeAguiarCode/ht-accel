@@ -1,6 +1,7 @@
 /**
  * Post-processing for the arcade cel look (high quality only; the light mode renders directly):
- *   scene → ink outline (depth Laplacian) → sun glare (god rays + lens flare ghosts + anamorphic streak)
+ *   scene → volumetric light (half resolution, volumetric.ts) → ink outline (depth Laplacian), with the lit haze laid
+ *         over it → sun glare (lens flare ghosts + anamorphic streak)
  *         → bloom → speed blur (radial, edges only) + the slipstream's wind tunnel + dynamic fisheye (barrel, by
  *         speed) → output (tone mapping with the colour grade, sRGB)
  * Built on three's EffectComposer, no extra dependency.
@@ -15,11 +16,14 @@ import { highSpeedEffect } from './bodyMotion';
 import { createPhotoGrade, type PhotoGrade } from './photoGrade';
 import { finishFrame } from './colorGrade';
 import { immersiveBloom } from './bloom';
+import { AIR_COMPOSITE, createVolumetric, type AirFrame, type Volumetric } from './volumetric';
 
 export const POST = {
   ink: { strength: 0.85, low: 0.012, high: 0.03, fadeStart: 90, fadeEnd: 260, color: new THREE.Color('#14102a') },
   bloom: { strength: 0.35, radius: 0.35, threshold: 1.3 },
-  glare: { rays: 0.3, flare: 0.22, streak: 0.14, color: new THREE.Color('#ffe2a8') },
+  /** Haze light (R416): how much of it a pixel already bright turns down. */
+  air: { keep: .8 },
+  glare: { flare: 0.22, streak: 0.14, color: new THREE.Color('#ffe2a8') },
   /** Radial speed blur: starts at this km/h, full at `full`. */
   // R409: the reference keeps the scenery sharp at 300 km/h and puts the speed on the road (DECK_RUSH in surface.ts).
   speedBlur: { start: 200, full: 330, amount: 0.05 },
@@ -82,6 +86,9 @@ const InkShader = {
     uHigh: { value: POST.ink.high },
     uFade: { value: new THREE.Vector2(POST.ink.fadeStart, POST.ink.fadeEnd) },
     uInk: { value: POST.ink.color },
+    tAir: { value: null as THREE.Texture | null },
+    uAir: { value: 0 },
+    uKeep: { value: POST.air.keep },
   },
   vertexShader: VERTEX,
   fragmentShader: /* glsl */`
@@ -97,7 +104,9 @@ const InkShader = {
     uniform float uHigh;
     uniform vec2 uFade;
     uniform vec3 uInk;
+    uniform float uKeep;
     varying vec2 vUv;
+    ${AIR_COMPOSITE}
     float viewDepth(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar); }
     void main() {
       vec4 color = sampleSceneColor(tDiffuse, vUv);
@@ -113,6 +122,8 @@ const InkShader = {
       float ink = smoothstep(uLow, uHigh, lap) * (1.0 - smoothstep(uFade.x, uFade.y, near));
       // R401: alpha below 1 is the share of the pixel the tyre smoke left uncovered (effects.ts).
       color.rgb = mix(color.rgb, uInk, ink * uStrength * clamp(color.a, 0.0, 1.0));
+      // The lit haze lies over lines and surfaces alike; what is already bright takes little of it and does not burn out.
+      if (uAir > 0.) color.rgb += airLight(vUv, d) * max(vec3(0.), 1. - color.rgb * uKeep);
       gl_FragColor = vec4(color.rgb, 1.0);
     }`,
 };
@@ -140,7 +151,6 @@ const GlareShader = {
     uSun: { value: new THREE.Vector2(0.5, 0.5) },
     uOnScreen: { value: 0 },
     uAspect: { value: 16 / 9 },
-    uRays: { value: POST.glare.rays },
     uFlare: { value: POST.glare.flare },
     uStreak: { value: POST.glare.streak },
     uColor: { value: POST.glare.color },
@@ -161,7 +171,6 @@ const GlareShader = {
     ${skyMask}
     uniform sampler2D tDiffuse;
     uniform float uAspect;
-    uniform float uRays;
     uniform float uFlare;
     uniform float uStreak;
     uniform vec3 uColor;
@@ -171,18 +180,6 @@ const GlareShader = {
       if (uOnScreen <= 0.001) { gl_FragColor = color; return; }
       vec2 aspect = vec2(uAspect, 1.0);
       float visible = vDiscVisibility;
-      // God rays: march toward the sun through the sky mask.
-      vec2 delta = (vUv - uSun) / 28.0 * 0.85;
-      vec2 coord = vUv;
-      float decay = 1.0;
-      float rays = 0.0;
-      for (int i = 0; i < 28; i++) {
-        coord -= delta;
-        float glow = 1.0 - smoothstep(0.0, 0.45, length((coord - uSun) * aspect));
-        rays += sky(coord) * glow * decay;
-        decay *= 0.94;
-      }
-      rays = rays / 28.0 * uRays * uOnScreen;
       // Lens flare ghosts on the sun → centre axis, a halo and an anamorphic streak through the sun.
       vec2 axis = vec2(0.5) - uSun;
       float flare = 0.0;
@@ -200,7 +197,7 @@ const GlareShader = {
       float halo = (1.0 - smoothstep(0.28, 0.32, haloRadius)) * smoothstep(0.26, 0.29, haloRadius);
       float streak = exp(-abs(vUv.y - uSun.y) * 140.0) * (1.0 - smoothstep(0.0, 0.6, abs(vUv.x - uSun.x)));
       float core = exp(-length((vUv - uSun) * aspect) * 18.0);
-      vec3 glow = uColor * (rays + core * 0.38 * visible + streak * uStreak * visible) + (tint + vec3(halo * 0.08)) * uFlare * visible;
+      vec3 glow = uColor * (core * 0.38 * visible + streak * uStreak * visible) + (tint + vec3(halo * 0.08)) * uFlare * visible;
       // Laid over the picture like the bloom (R407): a sky already bright takes little of it and does not burn out.
       color.rgb += glow * max(vec3(0.), 1. - color.rgb * .82);
       gl_FragColor = color;
@@ -343,10 +340,18 @@ export interface PostFrame {
    * GPU to finish the frame in Chrome: every third frame it took a third of the CPU time at night for nothing.
    */
   probe?: boolean;
+  /** The haze over the course and its lights (R416); absent in the studios. */
+  air?: AirFrame;
 }
 
 export interface PostPipeline {
-  warm(quality: 'high' | 'low'): void;
+  warm(quality: 'high' | 'low', air?: AirFrame): void;
+  /** Draws the casters of the beams once, for their programs (R416). */
+  primeAir(air: AirFrame): void;
+  /** The lit haze by itself (tests). */
+  readonly volumetric: Volumetric;
+  /** The course changed: the wide shadow map of the beams is drawn anew. */
+  resetAir(): void;
   render(frame: PostFrame): void;
   renderSpeedLens(speedKmh: number, scale: number): boolean;
   /** 0..1: how much of the sun disc is unoccluded (read back a frame or two late; 0 when off screen). */
@@ -373,6 +378,9 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   const ink = new ShaderPass(InkShader, 'tSource');
   ink.uniforms.tDiffuse.value = sceneTarget.texture;
   ink.uniforms.tDepth.value = sceneTarget.depthTexture;
+  const volumetric = createVolumetric(renderer, scene);
+  volumetric.setSize(size.x * ratio, size.y * ratio);
+  ink.uniforms.tAir.value = volumetric.texture;
   const glare = new ShaderPass(GlareShader);
   glare.uniforms.tDepth.value = sceneTarget.depthTexture;
   const bloom = immersiveBloom(new UnrealBloomPass(new THREE.Vector2(size.x, size.y), POST.bloom.strength, POST.bloom.radius, POST.bloom.threshold));
@@ -426,7 +434,10 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   }
 
   return {
-    warm(quality) {
+    volumetric,
+    primeAir(air) { volumetric.reset(); volumetric.render(air, camera, sceneTarget.depthTexture!); volumetric.reset(); },
+    resetAir() { volumetric.reset(); },
+    warm(quality, air) {
       // The glare and speed passes can stay off for an entire countdown. Create their programs
       // while the loading screen covers the canvas, before the sun or a slipstream comes into view.
       if (quality === 'low') { this.renderSpeedLens(POST.fisheye.full, 1); return; }
@@ -436,6 +447,8 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       try {
         renderer.setRenderTarget(sceneTarget);
         renderer.render(scene, camera);
+        if (air) volumetric.render(air, camera, sceneTarget.depthTexture!);
+        ink.uniforms.uAir.value = air ? 1 : 0;
         renderer.setRenderTarget(probeTarget);
         probeQuad.render(renderer);
         renderer.setRenderTarget(null);
@@ -462,7 +475,6 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       glare.uniforms.uOnScreen.value = inside ? THREE.MathUtils.smoothstep(facing, 0.35, 0.8) * (1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(sunPoint.x), Math.abs(sunPoint.y)), 0.9, 1.25)) : 0;
       glare.uniforms.uAspect.value = camera.aspect;
       const glareScale = frame.glare ?? 1;
-      glare.uniforms.uRays.value = POST.glare.rays * glareScale;
       glare.uniforms.uFlare.value = POST.glare.flare * glareScale;
       glare.uniforms.uStreak.value = POST.glare.streak * glareScale;
       glare.uniforms.uColor.value.copy(frame.glareColor ?? POST.glare.color);
@@ -477,6 +489,8 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       speed.enabled = speed.uniforms.uAmount.value > 0 || speed.uniforms.uDraft.value > 0 || speed.uniforms.uFisheye.value > 0;
       renderer.setRenderTarget(sceneTarget);
       renderer.render(scene, camera);
+      ink.uniforms.uAir.value = frame.air ? 1 : 0;
+      if (frame.air) volumetric.render(frame.air, camera, sceneTarget.depthTexture!);
       renderer.setRenderTarget(null);
       probeSun(frame.probe !== false && inside && glare.uniforms.uOnScreen.value > 0.001);
       composer.render();
@@ -505,12 +519,14 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     },
     setSize(width, height, pixelRatio) {
       sceneTarget.setSize(Math.round(width * pixelRatio), Math.round(height * pixelRatio));
+      volumetric.setSize(sceneTarget.width, sceneTarget.height);
       composer.setPixelRatio(pixelRatio);
       composer.setSize(width, height);
       bloom.resolution.set(width, height);
     },
     dispose() {
       composer.dispose();
+      volumetric.dispose();
       photo.pass.dispose();
       probeQuad.dispose();
       probeMaterial.dispose();

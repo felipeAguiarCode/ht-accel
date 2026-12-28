@@ -1,15 +1,15 @@
-# Luz por dentro do plástico, do gelo e da neve no cel-shading
+# Luz por dentro do plástico, do gelo e da neve
 
-> **Área:** GPU do quadro · **Pedido:** R405 · **Código:** `src/render/subsurface.ts`, `src/render/toon.ts`, `src/procedural/orangeTrack/surface.ts`, `src/procedural/vegetation.ts`
+> **Área:** GPU do quadro · **Pedido:** R405 · **Código:** `src/render/subsurface.ts`, `src/render/pbr.ts`, `src/procedural/orangeTrack/surface.ts`, `src/procedural/vegetation.ts`
 
 ## O problema
 
-- No cel-shading a luz para na superfície: a parede da pista vista contra o sol ficava escura, e a borda da sombra passava direto de laranja para cinza.
+- A luz para na superfície: a parede da pista vista contra o sol ficava escura, e a borda da sombra passava direto de laranja para cinza.
 - O espalhamento de verdade (subsurface scattering) borra a luz numa textura à parte ou usa um passe por material. Aqui o quadro já tem o contorno de tinta, o brilho e o bloom, e a pista cobre metade da tela.
 
 ## A técnica
 
-O shader toon calcula a luz de cada lâmpada numa função (`RE_Direct`). O espalhamento embrulha essa função e soma quatro termos, sem textura nem passe novo:
+O shader do three.js calcula a luz de cada lâmpada numa função (`RE_Direct`). O espalhamento embrulha essa função e soma quatro termos, sem textura nem passe novo:
 
 | Termo | O que se vê |
 | --- | --- |
@@ -30,9 +30,9 @@ O shader toon calcula a luz de cada lâmpada numa função (`RE_Direct`). O espa
 | `ice` | Cascatas e pontes de gelo do Reino do Gelo |
 | `snow` | Chão e paredões do Reino do Gelo e o pico nevado do Reino das Nuvens |
 
-- `translucent(material, 'plastic')` marca o material. `applySubsurface` junta o efeito à versão toon dele.
+- `translucent(material, 'plastic')` marca o material. `applySubsurface` junta o efeito ao material PBR que o desenha (R416; antes, à versão toon).
 - **Na pista**, os traços de luz da parede vazam para o plástico em volta, e a parede é mais fina que o chão (`subsurfaceThin` em `surface.ts`).
-- **Nas folhas** o efeito fica em `vegetation.ts`, porque elas não usam o shader toon: contra o sol a copa acende em verde-amarelo, mais perto do topo.
+- **Nas folhas** o efeito fica em `vegetation.ts`, porque elas não recebem a luz da cena: contra o sol a copa acende em verde-amarelo, mais perto do topo.
 
 ## Números
 

@@ -1,5 +1,5 @@
 import type { CircuitConfig } from '../circuits';
-import type { Piece } from '../trackPieces';
+import type { Jump, Piece } from '../trackPieces';
 import { pieceCourse, quarters } from './pieceCourse';
 
 /** A stadium of tracks over the clouds (R403): a climbing spiral, a figure of eight and the way back under it. */
@@ -18,7 +18,14 @@ const LEVELS = [
   [.73, 148], [.79, 112], [.845, 131], [.90, 96], [.95, 110], [1, 102],
 ] as const;
 
-const { track, length } = pieceCourse({ pieces: PIECES, levels: LEVELS, bank: [27, 240], multilevel: true, brows: [1565, 8235, 10830] });
+/** The jumps of the course (R418), on its straights and clear of the gates and of the decks above. */
+const JUMPS: readonly Jump[] = [
+  { at: 320, kind: 'bridge' }, { at: 1530, kind: 'relief' }, { at: 2100, kind: 'relief' }, { at: 3920, kind: 'bridge' },
+  { at: 4780, kind: 'relief' }, { at: 5550, kind: 'bridge' }, { at: 6900, kind: 'bridge' }, { at: 8200, kind: 'relief' },
+  { at: 9380, kind: 'relief' }, { at: 9950, kind: 'relief' }, { at: 10770, kind: 'bridge' }, { at: 11480, kind: 'bridge' },
+];
+
+const { track, length } = pieceCourse({ pieces: PIECES, levels: LEVELS, bank: [27, 240], multilevel: true, jumps: JUMPS });
 
 export const REINO_NUVENS: CircuitConfig = {
   id: 'reino-nuvens', name: 'REINO DAS NUVENS', jp: 'クラウドキングダム',
@@ -31,7 +38,7 @@ export const REINO_NUVENS: CircuitConfig = {
     ['sunway', 'Passarela do Sol', '光の道'],
   ]),
   profile: { length, roadHalfWidth: 7.6, shoulderHalfWidth: 8.4, edgeLineOffset: 7.3, railOffset: 8.85, gradeShare: .7 },
-  track: () => track, lanes: [-4.4, 0, 4.4], trafficScale: 0,
+  track: () => track, jumps: JUMPS, lanes: [-4.4, 0, 4.4], trafficScale: 0,
   seaLevel: 0, timeScale: { start: 1, bonus: 1 },
   courses: { free: { time: { start: 125, bonus: 111 } } },
   startBanner: ['REINO DAS NUVENS', 'PORTAL BRANCO'], finishBanner: ['GOAL', 'PASSARELA DO SOL'],

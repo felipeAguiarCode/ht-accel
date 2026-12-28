@@ -3,7 +3,7 @@ import { installTracks } from './content/roads';
 import { content } from './content/catalog';
 import { setStages, type Stage } from './stages';
 import { COAST_PROFILE, setActiveTrack, type RoadProfile, type Track } from './track';
-import { gradeElevation, smoothstep, stagesByLength, stagesOf, type Piece } from './trackPieces';
+import { gradeElevation, smoothstep, stagesByLength, stagesOf, type Jump, type Piece } from './trackPieces';
 import { setLanes } from './traffic';
 import { COMMON } from './physics/handling';
 import { COURSES, getCourse, variantCourse, type CourseConfig, type CourseVariant } from './courses';
@@ -77,6 +77,8 @@ export interface CircuitConfig {
   /** Open-sided roofs keep precipitation off the road without triggering tunnel lighting or reverb. */
   snowShelter?: readonly { start: number; end: number }[];
   lapLength?: number;
+  /** The jumps of the course, or of one lap (R418). */
+  jumps?: readonly Jump[];
 }
 
 /** One tunnel: course distances of its portals, and the names on the portal sign. */

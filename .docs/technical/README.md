@@ -16,7 +16,7 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | Técnica | Pedido | Em uma linha |
 | --- | --- | --- |
 | [Pool de corpos e bolha do trânsito](traffic-pool-bubble.md) | R295 | Corpos físicos criados no carregamento e presos só aos carros perto de quem pilota; o passo de física fica 35% a 60% mais barato |
-| [Saltos no referencial da pista](track-frame-jumps.md) | R410 | O carro voa sobre as cristas numa conta de uma dimensão, com o mundo físico ainda plano: mesma altura em qualquer taxa de quadros |
+| [Saltos e giros no referencial da pista](track-frame-jumps.md) | R410, R418, R421 | O carro voa sobre relevos e pontes numa conta de uma dimensão, com o mundo físico ainda plano; o número de giros sai do tempo de voo calculado na saída |
 
 ## CPU e GPU do quadro
 
@@ -34,7 +34,11 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | [Um material por tipo de malha](material-per-mesh-kind.md) | R294 | Sem trocas de programa do three.js entre malhas comuns e instanciadas: de 12–52 para 10–39 reavaliações por quadro |
 | [Pista desenhada por um só shader](moulded-track-shader.md) | R402 | Peças coloridas, emendas, luzes e listras saem das UVs da pista: três malhas por bloco em vez de sete, com 7 a 29 chamadas de desenho a menos |
 | [Céu HDRI pintado por shader, um ladrilho por quadro](procedural-hdri-sky.md) | R404 | Panorama de 360° com nuvens volumétricas para o céu, a luz e os reflexos, pintado em 256 faixas, uma por quadro |
-| [Luz por dentro do plástico, do gelo e da neve](subsurface-toon.md) | R405 | Espalhamento de luz somado à função de luz do cel-shading, sem textura nem passe novo |
+| [Luz por dentro do plástico, do gelo e da neve](subsurface-toon.md) | R405 | Espalhamento de luz somado à função de luz do material, sem textura nem passe novo |
+| [PBR na pista e no cenário](pbr-surfaces.md) | R416 | Rugosidade, metal e reflexo do céu em cada superfície, com relevo calculado no shader e sem textura nova |
+| [Verniz sobre a pintura](paint-clear-coat.md) | R420 | Camada polida em toda pintura, com reflexos nítidos calculados no shader, sem textura nem luz nova |
+| [Carro desenhado em lotes](car-draw-batching.md) | R422 | As peças opacas de um carro em cerca de 20 chamadas, com cor, posição e acabamento de cada peça numa tabela na placa |
+| [Luz volumétrica](volumetric-light.md) | R416 | Feixes de sol e brilho da lava na neblina: 20 passos em meia resolução, dois mapas de sombra e lâmpadas por conta exata |
 | [Cor no tone mapping e bloom que não estoura](film-look-bloom.md) | R406, R407, R408 | Correção e gradação numa matriz no lugar da exposição, sem passe extra; brilho por mistura que não passa do branco |
 | [Cenário em blocos com alcance](scenery-chunks.md) | anterior às specs; alcance pelo governador no R293 | Blocos de 300 m visíveis só perto, com o detalhe escondido antes |
 | [Partículas em pools de capacidade fixa](particle-pools.md) | R10, R122, R123, R268, R338 | Fumaça, faíscas, fogo, estilhaços, marcas de pneu, pétalas e os efeitos dos destroços reaproveitados em anel |
@@ -49,7 +53,7 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | [Memória dos carros](car-memory.md) | R413 | O corpo montado fica, a placa esvazia; rivais correm com os carros da garagem; canvases soltos depois do envio |
 | [Liberar o que sai de uso](release-on-unload.md) | R120, R294 | Circuitos, carros e rivais descartados inteiros; o R294 fechou os vazamentos das `InstancedMesh` e da sombra do rival |
 | [Modelo detalhado sob demanda](hires-on-demand.md) | R120, R411 | O detalhado só enquanto pode ser visto: a frota inteira nos menus, só os carros da corrida na pista |
-| [Cache de materiais de cel-shading](toon-material-cache.md) | R120 | Uma conversão por material, esquecida quando o material sai |
+| [Cache de materiais convertidos](toon-material-cache.md) | R120 | Uma conversão por material, esquecida quando o material sai |
 | [Música em streaming por blocos](music-streaming.md) | R294 | Blocos de 12 s em vez da música inteira: de 61–66 MB para 14–21 MB |
 | [Música dos menus solta fora dos menus](menu-music-release.md) | R347 | Um rádio de streaming só dos menus, montado sob demanda e solto 0,55 s depois do LET'S RACE: 0 blocos na corrida |
 | [Gravações de motor só do carro atual](engine-audio-release.md) | R120, R294 | As outras gravações são soltas; reivindicações impedem o rival de soltar as do jogador |

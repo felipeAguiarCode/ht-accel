@@ -1,5 +1,5 @@
 import type { CircuitConfig } from '../circuits';
-import type { Piece } from '../trackPieces';
+import type { Jump, Piece } from '../trackPieces';
 import { pieceCourse, quarters } from './pieceCourse';
 
 /** Sweepers over a river valley; the third stage climbs a full turn over itself, around the great falls (R403). */
@@ -18,7 +18,14 @@ const LEVELS = [
   [.625, 128], [.68, 86], [.735, 96], [.80, 46], [.845, 55], [.905, 27], [.955, 38], [1, 30],
 ] as const;
 
-const { track, length } = pieceCourse({ pieces: PIECES, levels: LEVELS, bank: [25, 235], multilevel: true, brows: [1520, 9700, 11440] });
+/** The jumps of the course (R418), on its straights and clear of the gates and of the decks above. */
+const JUMPS: readonly Jump[] = [
+  { at: 330, kind: 'bridge' }, { at: 1480, kind: 'relief' }, { at: 2660, kind: 'relief' }, { at: 3250, kind: 'bridge' },
+  { at: 4530, kind: 'relief' }, { at: 6500, kind: 'relief' }, { at: 7750, kind: 'bridge' }, { at: 8345, kind: 'relief' },
+  { at: 9650, kind: 'bridge' }, { at: 10920, kind: 'relief' }, { at: 12000, kind: 'bridge' },
+];
+
+const { track, length } = pieceCourse({ pieces: PIECES, levels: LEVELS, bank: [25, 235], multilevel: true, jumps: JUMPS });
 
 export const REINO_SELVA: CircuitConfig = {
   id: 'reino-selva', name: 'REINO DA SELVA', jp: '密林の谷',
@@ -31,7 +38,7 @@ export const REINO_SELVA: CircuitConfig = {
     ['lagoon', 'Lagoa Esmeralda', 'エメラルドの湖'],
   ]),
   profile: { length, roadHalfWidth: 7.6, shoulderHalfWidth: 8.4, edgeLineOffset: 7.3, railOffset: 8.85, gradeShare: .7 },
-  track: () => track, lanes: [-4.4, 0, 4.4], trafficScale: 0,
+  track: () => track, jumps: JUMPS, lanes: [-4.4, 0, 4.4], trafficScale: 0,
   seaLevel: 0, timeScale: { start: 1, bonus: 1 },
   courses: { free: { time: { start: 125, bonus: 111 } } },
   startBanner: ['REINO DA SELVA', 'COPA DA FLORESTA'], finishBanner: ['GOAL', 'LAGOA ESMERALDA'],

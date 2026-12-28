@@ -1,19 +1,12 @@
 /**
- * Cel shading for the whole scene (Auto Modellista look): every MeshStandard/Physical material becomes a
- * MeshToonMaterial with a hard three-tone ramp, keeping its colour, maps, vertex colours, emissive and
- * transparency. Car paint and glass also get an anime highlight — a hard specular band toward the sun and a
- * thin rim light — injected into the toon shader.
- * The ink outline itself is a post effect (see post.ts), so instanced scenery needs no duplicated hulls.
+ * The painted look of cars that come from GLB files: MeshStandard/Physical materials become a MeshToonMaterial with a
+ * hard three-tone ramp, an anime highlight (a hard specular band toward the sun and a thin rim light) and the coat of
+ * carSurface.ts. The track, the scenery and the procedural cars are physically based instead (R416, pbr.ts).
  */
 import * as THREE from 'three';
-import { DRY_ASPHALT_FRAGMENT, DRY_ASPHALT_VERTEX } from '../procedural/asphalt';
-import { applyMountainTerrain } from '../procedural/mountainDepth';
-import { applyMouldedTrack } from '../procedural/orangeTrack/surface';
-import { applyKingdomRock } from '../procedural/kingdoms/rock';
-import { applySubsurface } from './subsurface';
 import { addCarSurface } from './carSurface';
 import type { VehicleReflections } from './vehicleReflections';
-import { ROAD_ALBEDO, ROAD_FRAGMENT, ROAD_VERTEX, type RoadSurfaceRenderer } from './roadSurface';
+import type { RoadSurfaceRenderer } from './roadSurface';
 
 let ramp: THREE.DataTexture | null = null;
 const tones = [92, 168, 236, 255] as const;
@@ -110,52 +103,8 @@ export interface ToonOptions {
   highlight?: (material: THREE.Material) => Highlight | null;
   vehicleReflections?: VehicleReflections;
   roadSurface?: RoadSurfaceRenderer;
-}
-
-/** Keep the stepped diffuse shading. Each real light contributes a reflection with its own colour,
- * shadow and falloff, including the sun, headlamps and roadside fixtures. */
-function addSurfaceReflection(material: THREE.MeshToonMaterial, finish: 'asphalt' | 'metal' | 'moulded', road?: RoadSurfaceRenderer): void {
-  const compile = material.onBeforeCompile.bind(material);
-  const baseKey = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => baseKey + '-' + finish + (road ? '-road-finish' : '');
-  material.onBeforeCompile = (shader, renderer) => {
-    compile(shader, renderer);
-    if (road) {
-      Object.assign(shader.uniforms, road.uniforms);
-      shader.vertexShader = ROAD_VERTEX + shader.vertexShader.replace('#include <begin_vertex>', `
-        #include <begin_vertex>
-        vAsphaltWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
-        vAsphaltLateral = uv.x * 7.0;
-      `);
-      shader.fragmentShader = ROAD_FRAGMENT + shader.fragmentShader.replace('#include <alphamap_fragment>', `
-        #include <alphamap_fragment>
-        ${ROAD_ALBEDO}
-      `);
-    }
-    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_toon_pars_fragment>', `
-      #include <lights_toon_pars_fragment>
-      ${halfVectorDot}
-      void surfaceLight(IncidentLight light, vec3 position, vec3 n, vec3 view, vec3 coat, ToonMaterial surface, inout ReflectedLight result) {
-        RE_Direct_Toon(light, position, n, view, coat, surface, result);
-        float ndh = halfVectorDot(n, light.direction, view);
-        float grazing = 1.0 - saturate(dot(n, view));
-        float facing = saturate(dot(n, light.direction));
-        float sheen = ${finish === 'metal'
-          ? 'pow(ndh, 58.0) * (0.28 + 0.55 * grazing)'
-          : finish === 'moulded'
-            ? 'pow(ndh, 46.0) * (0.10 + 0.42 * grazing) + pow(ndh, 9.0) * 0.07 * grazing'
-          : road
-            ? 'pow(ndh, 17.0) * (0.035 + 0.2 * grazing * grazing) * (0.55 + 0.65 * asphaltGrain)'
-            : 'pow(ndh, 20.0) * (0.025 + 0.17 * grazing * grazing) * (0.55 + 2.0 * min(surface.diffuseColor.g, 0.35))'};
-        result.directSpecular += light.color * facing * sheen;
-      }
-      #undef RE_Direct
-      #define RE_Direct surfaceLight
-    `).replace('#include <opaque_fragment>', `
-      outgoingLight += reflectedLight.directSpecular;
-      #include <opaque_fragment>
-    `);
-  };
+  /** The meshes stand in the way of the sun's beams in the haze (volumetric.ts); a circuit's root turns it on. */
+  beams?: boolean;
 }
 
 /** Converts one material (cached per source material so shared materials stay shared). */
@@ -188,38 +137,9 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
     fog: source.fog,
   });
   toon.userData = { ...source.userData, toonSource: source.uuid };
-  const finish = source.userData.surfaceFinish;
-  const highlight = !finish && options.highlight?.(source);
+  const highlight = options.highlight?.(source);
   if (highlight) addHighlight(toon, highlight, !!options.vehicleReflections && (source.userData.carSurface === 'paint' || source.userData.carSurface === 'glass'));
   if (source.userData.carSurface && options.vehicleReflections) addCarSurface(toon, source.userData.carSurface, options.vehicleReflections);
-  if (source.userData.raceWear) {
-    toon.customProgramCacheKey = () => 'toon-race-asphalt';
-    toon.onBeforeCompile = shader => {
-      shader.vertexShader = 'attribute vec2 raceWear; varying vec2 vRaceWear;\n' + shader.vertexShader.replace(
-        '#include <uv_vertex>', '#include <uv_vertex>\n vRaceWear = raceWear;');
-      shader.fragmentShader = 'varying vec2 vRaceWear;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
-        #include <map_fragment>
-        float path = 1.0 - smoothstep(0.6, 3.5, abs(vRaceWear.x));
-        float tyres = 1.0 - smoothstep(0.08, 0.56, abs(abs(vRaceWear.x) - 0.82));
-        diffuseColor.rgb *= 1.0 - (0.075 + 0.17 * vRaceWear.y) * path - 0.075 * tyres * path;
-      `);
-    };
-  }
-  if (source.userData.dryPavement && options.roadSurface) {
-    const uniforms = options.roadSurface.dryUniforms;
-    const compile = toon.onBeforeCompile.bind(toon);
-    const key = toon.customProgramCacheKey();
-    toon.customProgramCacheKey = () => key + '-dry-pavement';
-    toon.onBeforeCompile = (shader, renderer) => {
-      compile(shader, renderer);
-      Object.assign(shader.uniforms, uniforms);
-      shader.vertexShader = DRY_ASPHALT_VERTEX + shader.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\n vPavement = uv;');
-      shader.fragmentShader = DRY_ASPHALT_FRAGMENT + shader.fragmentShader.replace('#include <alphamap_fragment>',
-        '#include <alphamap_fragment>\n diffuseColor.rgb = dryPavement(diffuseColor.rgb);');
-    };
-  }
-  if (finish) addSurfaceReflection(toon, finish, finish === 'asphalt' ? options.roadSurface : undefined);
   // The GT atlas uses red for the repaintable panels. Keep the printed white stripes
   // and the grille at their original colour, reusing the map sample of the toon material.
   if (source.userData.redPaintAtlas && source.map) {
@@ -235,10 +155,6 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
       `);
     };
   }
-  applyMouldedTrack(source, toon);
-  applySubsurface(source, toon);
-  applyKingdomRock(source, toon);
-  applyMountainTerrain(source, toon);
   cache.set(source, toon);
   cache.set(toon, toon);
   return toon;

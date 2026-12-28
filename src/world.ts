@@ -1,8 +1,7 @@
 /**
  * The road and its surroundings for the selected circuit: road, shoulder, lines, rails, lamps, chevrons and the
- * stage gates are shared; the circuit's theme (world/coast.ts, world/touge.ts, world/sakura.ts, world/shiosai.ts, world/miami.ts, world/highway.ts,
- * world/underground.ts, world/ghostline.ts) adds the terrain,
- * the background and the props. Built in 300 m chunks that are shown around the car.
+ * stage gates are shared; the circuit's theme (world/forjaSolar.ts, world/reino*.ts…) adds the terrain, the background
+ * and the props. Built in 300 m chunks that are shown around the car.
  */
 import * as THREE from 'three';
 import { addMaterial, collectResources, disposeResources } from './render/dispose';
@@ -32,11 +31,13 @@ import { REINO_SELVA_THEME } from './world/reinoSelva';
 import { sceneryLoader } from './world/sceneryLoader';
 import { addStreetLampBeams, streetLampBeamMaterial } from './world/streetLamps';
 import { createGalvanizedRail, createRailRetroreflection } from './procedural/galvanizedRail';
+import { createJumpScenery } from './procedural/orangeTrack/jumps';
 import { TURN_BOARD, createTurnBoards } from './procedural/orangeTrack/turnBoards';
 import { content } from './content/catalog';
 import { placedProps } from './content/scene';
 import { geometryForInstances } from './render/instanceGeometry';
 import { ROAD_SURFACE, ROADBED_SURFACE } from './world/trackAudit';
+import { collectAirLights, type AirLight } from './render/airLights';
 import { createRaceGates, type RaceGate } from './world/raceGates';
 
 export { ROAD_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, type RoadSample };
@@ -69,6 +70,8 @@ const REFLECTOR = { spacing: 10, amberDay: new THREE.Color(0.8, 0.45, 0.1), ambe
 export interface RaceWorld {
   readonly circuit: CircuitId;
   readonly fixtures: FixtureIndex;
+  /** What glows in the haze (R416). */
+  readonly airLights: readonly AirLight[];
   readonly asphalt: boolean;
   setRoadBeams?(player: THREE.SpotLight, rival: THREE.SpotLight): void;
   /** The theme's city light at night (R198), applied by the renderer on top of the atmosphere; null for none. */
@@ -472,6 +475,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   if (circuit.lapLength) timingGates.splice(0, timingGates.length, { distance: 0, lineDistance: 0, kind: 'start', title: circuit.name, subtitle: 'START / FINISH' });
   const addTimingGate = theme.raceGates?.(materials, circuit.accent) ?? createRaceGates(materials, circuit.accent, theme.roadPaint !== false);
   const turnBoards = theme.toyTrack ? createTurnBoards() : null;
+  const drawJumps = theme.toyTrack && circuit.jumps?.length ? createJumpScenery(circuit.jumps) : null;
   const chunks: Chunk[] = [];
   const roads: Chunk[] = [];
   const checkpoints: THREE.Object3D[] = [];
@@ -531,6 +535,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     keepClear(() => theme.chunk(chunk, materials));
     (theme.tunnels ?? addTunnels)(chunk, circuit, materials);
     drawGates(chunk);
+    drawJumps?.(chunk, (x, z, radius, minY, maxY) => !clearance.blocksAtHeight(x, z, radius, minY, maxY, ROAD_HALF_WIDTH));
     roadside.draw(chunk);
     stageDetails.draw(chunk);
     group.visible = start < 1500 && end > -150;
@@ -548,6 +553,8 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   const proceduralScenery = createProceduralScenery(root, circuit, chunks, clearance, useImportedScenery ? edit : undefined, inspect);
   const sceneryFocus = new THREE.Vector3();
   const fixtures = indexSceneryLights(root, materials, mountainLamps);
+  const airLights = collectAirLights(root);
+  root.userData.cutsBeams = true;
   const surfaces = applyCourseSurfaces(root, materials, circuit, themeId, useImportedScenery);
   const glowing = new Map<THREE.MeshStandardMaterial, THREE.Mesh>();
   let lastVisibility = NaN;
@@ -560,6 +567,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   const world: RaceWorld = {
     circuit: circuit.id,
     fixtures,
+    airLights,
     asphalt: materials.road.userData.surfaceFinish === 'asphalt',
     setRoadBeams: retroreflection.update,
     cityLight: theme.cityLight ?? null,

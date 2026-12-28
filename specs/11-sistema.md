@@ -602,3 +602,76 @@ Checagens antes do commit: `npm test` 570/570 e `tsc` limpo.
 **Como ficou:** A branch `acceleracers-main` foi apagada do `ht-accel`, e com ela saíram os commits `d3fd378` (publicação no GitHub Pages) e `413fb09` (outra integração de cinco carros). O repositório tem só a `main`, com a versão do jogo desta pasta. Nenhum arquivo do jogo mudou.
 
 O repositório antigo `acceleracers` não foi alterado e ainda tem os dois commits.
+
+## R422 · 2026-12-28 13:19 · ✅ Feito
+
+> Aplique técnicas de draw call batching
+
+**Critérios de aceite:**
+- [x] Draw calls medidas por origem (pista, cenário, carros, efeitos, sombras) nas oito pistas e na garagem, antes e depois, no mesmo ponto e com a mesma câmera
+- [x] Peças que compartilham material e estado são desenhadas juntas (geometria fundida, instâncias ou BatchedMesh), com queda medida de draw calls por quadro
+- [x] A imagem não muda: capturas antes e depois iguais no mesmo ponto, e as partes móveis dos carros (rodas, portas, asas, faróis) continuam se movendo
+- [x] Tempo de CPU e de GPU por quadro não pioram, a memória não cresce de forma relevante e a largada não ganha programa novo nem travada
+- [x] 0 erros de console, testes automáticos do agrupamento e npm test N/N
+
+**Como ficou:** - **Causa:** cada carro tem de 160 a 250 peças, e cada peça era uma chamada de desenho na imagem e outra na sombra.
+- **Agora** as peças opacas de um carro são desenhadas juntas, em cerca de 20 chamadas. Posição, cor e acabamento de cada peça ficam numa tabela na placa, então rodas, portas, asas e lâmpadas continuam se movendo. O terreno e a floresta usam blocos maiores.
+
+| Quadro (só o carro do jogador) | Chamadas, antes → depois | Sombra | CPU por quadro |
+| --- | --- | --- | --- |
+| Forja Solar, a 12% e 50% da pista | 458 → 209; 411 → 148 | 129 → 11; 133 → 15 | 3,9 → 3; 3,3 → 2,2 ms |
+| Reino do Vulcão, a 12% e 50% da pista | 436 → 169; 423 → 156 | 129 → 11; 133 → 15 | 2,8 → 1,8; 3 → 2 ms |
+| Reino da Selva, a 12% e 50% da pista | 508 → 190; 631 → 248 | 129 → 12; 133 → 15 | 4 → 2; 4,3 → 2,4 ms |
+| Reino das Nuvens, a 12% e 50% da pista | 433 → 171; 505 → 240 | 129 → 11; 133 → 17 | 3,5 → 1,9; 4,1 → 1,4 ms |
+| Reino do Gelo, a 12% e 50% da pista | 633 → 206; 584 → 232 | 129 → 11; 133 → 15 | 4,6 → 2,4; 3,7 → 2,3 ms |
+| Anel do Âmbar, a 12% e 50% da pista | 383 → 116; 378 → 110 | 129 → 11; 129 → 11 | 4,1 → 2,1; 3,7 → 2,5 ms |
+| Pico Cobalto, a 12% e 50% da pista | 393 → 114; 391 → 127 | 129 → 11; 129 → 14 | 3,7 → 2,4; 3,5 → 2,4 ms |
+| Volta da Caldera, a 12% e 50% da pista | 391 → 127; 403 → 137 | 129 → 13; 129 → 11 | 3,4 → 2,4; 3,1 → 2,4 ms |
+| Garagem | 352 → 81 | 129 → 11 | não medido |
+| Largada no Anel do Âmbar, quatro carros | 1.478 → 275 | 282 → 31 | 10,3 → 6,4 ms |
+| Largada no Pico Cobalto, quatro carros | 1.280 → 297 | 129 → 11 | 12,8 → 6,0 ms |
+| Grid da Forja Solar, quatro carros | 1.941 → 349 | 804 → 55 | 15,0 → 6,3 ms |
+| Grid do Reino do Gelo, quatro carros | 1.745 → 370 | 735 → 50 | 9,7 → 3,5 ms |
+
+- **A imagem não muda:** o mesmo quadro com e sem lotes tem diferença média de 0,000 a 0,002 em 255, igual à de repetir o mesmo quadro.
+- **Nada parou de se mover:** nos doze carros, com cada comando de animação, a diferença entre o carro em lotes e o carro peça por peça ficou em 5 a 85 pixels de 360.000.
+- **Corpo reaproveitado:** 36 corpos, 797 texturas e 8.786 peças conferidas, 0 diferenças.
+- **Memória:** a primeira versão dos lotes guardava os vértices duas vezes e levava a página de 628 para 860 MB no título. Agora eles são copiados só quando a placa pede. Página no título, 628 → 634 MB; na corrida, 694 → 716 MB; de volta ao menu, 724 → 749 MB. Placa na corrida, 580 → 555 MB.
+- **Congelamento antes do primeiro salto:** um programa de sombra das rampas estreava com a corrida andando e parava a tela por até 1,97 s. A vistoria nova (`late-programs`) percorreu as oito pistas inteiras: 0 programas estreando depois da largada.
+- **FPS** em 1920×1080, alternando as versões no Reino do Gelo: 56,9 e 57,3 agora, 57,3 e 57,4 antes. Pior quadro em 10 s de corrida na Forja Solar: 21,1 ms.
+- **Continua como era:** um quadro de 70 a 90 ms no GO, do primeiro passo da física. Já existia (80 ms na versão anterior).
+- **Não foram agrupados:** cerca de 22 chamadas do céu e dos passes de tela cheia, porque cada um depende do anterior.
+- Nota técnica: `.docs/technical/car-draw-batching.md`.
+
+Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.
+
+## R423 · 2026-12-28 14:59 · ⏳ Pendente
+
+> Quando finalizar aqui tudo pendente aqui,
+> Limpe todos arquivos que não estão em uso no projeto e coisas desnecessárias que estão pesando o projeto
+
+**Critérios de aceite:**
+- [ ] Lista do que saiu, com tamanho e o motivo de cada grupo, conferindo antes que nada no jogo, nos testes, no build ou nas ferramentas usa o arquivo
+- [ ] Tamanho do projeto, do repositório e do site publicado antes e depois
+- [ ] Nada que não possa ser refeito ou recuperado do git é apagado sem estar na lista do relatório
+- [ ] Jogo igual para o jogador: tsc, npm test N/N, build e o jogo no headless com 0 erros de console e 0 arquivos faltando
+
+## R424 · 2026-12-28 14:59 · ⏳ Pendente
+
+> Commit, deixe o repo público e mande pro GitHub Pages
+
+**Critérios de aceite:**
+- [ ] Commit no formato do projeto, sem .env, credenciais nem configurações locais, no que vai agora e no histórico
+- [ ] Repositório público no GitHub
+- [ ] Jogo aberto pelo endereço do GitHub Pages, em subpasta, sem arquivo faltando e com 0 erros de console, do menu até uma corrida
+
+## R425 · 2026-12-28 15:36 · ⏳ Pendente
+
+> Depois que você fizer a limpeza de tudo que é desnecessário dentro do jogo, para reduzir o tamanho, tudo que não for ser utilizado, tudo que o jogo hoje é arquivo, asset, algo do tipo, que não está sendo utilizado, você vai deletar. E eu quero que você reveja durante as gameplays se tem alguma coisa que ela usa assets de terceiro, ou até mesmo que poderia ser substituído por implementação procedural nossa. Quero que tudo seja procedural durante a gameplay.
+
+**Critérios de aceite:**
+- [ ] Lista de todo arquivo que o jogo pede durante uma corrida, nas oito pistas, com a origem de cada um (nosso ou de terceiro), medida pela rede
+- [ ] Nenhuma imagem, textura, modelo ou som de terceiro é usado na corrida: o que havia foi trocado por geração própria, com antes e depois
+- [ ] Os arquivos trocados saem do projeto, com créditos e índices atualizados
+- [ ] Aparência e som conferidos por fotos e por medidas de áudio; carregamento, memória e FPS iguais ou melhores
+- [ ] tsc, npm test N/N, build, headless com 0 erros de console e 0 arquivos ausentes, e o site publicado atualizado

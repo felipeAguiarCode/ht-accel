@@ -116,7 +116,7 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 /** `?debug&fxTier=5`: preview the smoke and fire at a high multiplier on any drift. */
 const FX_TIER = DEBUG ? Number(new URLSearchParams(location.search).get('fxTier') ?? 0) : 0;
 /** Player values captured before each fixed step; rendering interpolates toward the current state. */
-const previousPose = { distance: 0, lateral: 0, slip: 0, yawOffset: 0, steering: 0, speed: 0, airHeight: 0 };
+const previousPose = { distance: 0, lateral: 0, slip: 0, yawOffset: 0, steering: 0, speed: 0, airHeight: 0, airRoll: 0 };
 const renderState: GameState = { ...state };
 let interpolationAlpha = 1;
 let mode: ViewMode = 'garage';
@@ -233,7 +233,7 @@ let debugDrive: GameInput | null = null;
 let titleCover = true;
 /** The 3D scene was not drawn this frame (under the title's cover): the performance overlay says so (R344). */
 let sceneCovered = false;
-const rivalPrevious = { distance: 0, lateral: 0, slip: 0, yawOffset: 0, steering: 0, speed: 0, airHeight: 0 };
+const rivalPrevious = { distance: 0, lateral: 0, slip: 0, yawOffset: 0, steering: 0, speed: 0, airHeight: 0, airRoll: 0 };
 let rivalRenderState: GameState | null = null;
 const extraRivalPrevious: GameState[] = [];
 const extraRivalRender: GameState[] = [];
@@ -861,6 +861,7 @@ function captureRivalPose(): void {
   rivalPrevious.steering = rival.steering;
   rivalPrevious.speed = rival.speed;
   rivalPrevious.airHeight = rival.airHeight;
+  rivalPrevious.airRoll = rival.airRoll;
   session.pack?.rivals.slice(1).forEach(({ state: extra }, i) => {
     extraRivalPrevious[i] = Object.assign(extraRivalPrevious[i] ?? { ...extra }, extra);
   });
@@ -871,9 +872,8 @@ function getExtraRivalViews(alpha: number): (RivalView | null)[] | undefined {
     if (retired) return null;
     const previous = extraRivalPrevious[i] ?? extra;
     const view = extraRivalRender[i] = Object.assign(extraRivalRender[i] ?? { ...extra }, extra);
-    for (const key of ['distance', 'lateral', 'slip', 'yawOffset', 'steering', 'speed', 'airHeight'] as const) {
-      view[key] = previous[key] + (extra[key] - previous[key]) * alpha;
-    }
+    for (const key of ['distance', 'lateral', 'steering', 'speed', 'airHeight'] as const) view[key] = previous[key] + (extra[key] - previous[key]) * alpha;
+    for (const key of ['slip', 'yawOffset', 'airRoll'] as const) view[key] = blendAngle(previous[key], extra[key], alpha);
     return { state: view, brake: pedals.brake, throttle: pedals.throttle };
   });
 }
@@ -885,8 +885,9 @@ function getRivalRenderState(alpha: number): GameState {
   const blend = (from: number, to: number) => from + (to - from) * alpha;
   rivalRenderState.distance = blend(rivalPrevious.distance, rival.distance);
   rivalRenderState.lateral = blend(rivalPrevious.lateral, rival.lateral);
-  rivalRenderState.slip = blend(rivalPrevious.slip, rival.slip);
-  rivalRenderState.yawOffset = blend(rivalPrevious.yawOffset, rival.yawOffset);
+  rivalRenderState.slip = blendAngle(rivalPrevious.slip, rival.slip, alpha);
+  rivalRenderState.yawOffset = blendAngle(rivalPrevious.yawOffset, rival.yawOffset, alpha);
+  rivalRenderState.airRoll = blendAngle(rivalPrevious.airRoll, rival.airRoll, alpha);
   rivalRenderState.steering = blend(rivalPrevious.steering, rival.steering);
   rivalRenderState.speed = blend(rivalPrevious.speed, rival.speed);
   rivalRenderState.airHeight = blend(rivalPrevious.airHeight, rival.airHeight);
@@ -1283,6 +1284,12 @@ function capturePreviousPose(): void {
   previousPose.steering = state.steering;
   previousPose.speed = state.speed;
   previousPose.airHeight = state.airHeight;
+  previousPose.airRoll = state.airRoll;
+}
+
+/** The short way round between two angles: a car turning right round (R419, R421) never spins back through zero. */
+function blendAngle(from: number, to: number, share: number): number {
+  return from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * share;
 }
 
 /** Copy the simulation state and blend the continuously moving values between the last two fixed steps. */
@@ -1291,8 +1298,9 @@ function getRenderState(alpha: number): GameState {
   const blend = (from: number, to: number) => from + (to - from) * alpha;
   renderState.distance = blend(previousPose.distance, state.distance);
   renderState.lateral = blend(previousPose.lateral, state.lateral);
-  renderState.slip = blend(previousPose.slip, state.slip);
-  renderState.yawOffset = blend(previousPose.yawOffset, state.yawOffset);
+  renderState.slip = blendAngle(previousPose.slip, state.slip, alpha);
+  renderState.yawOffset = blendAngle(previousPose.yawOffset, state.yawOffset, alpha);
+  renderState.airRoll = blendAngle(previousPose.airRoll, state.airRoll, alpha);
   renderState.steering = blend(previousPose.steering, state.steering);
   renderState.speed = blend(previousPose.speed, state.speed);
   renderState.airHeight = blend(previousPose.airHeight, state.airHeight);
@@ -1329,6 +1337,9 @@ function processEvents(events: GameEvent[]): void {
       rumble.pulse('shift', 0.6);
     } else if (event.type === 'two-wheel-land') {
       rumble.pulse('landing', event.severity ?? 0.6);
+    } else if (event.type === 'back-spin') {
+      hud.maneuver(event.message ?? 'REVERSE DRIFT');
+      rumble.pulse('drift', 1);
     } else if (event.type === 'land') {
       rumble.pulse('landing', 0.5 + 0.5 * (event.severity ?? 0.6));
     } else if (event.type === 'two-wheel-fail') {
@@ -2263,7 +2274,7 @@ requestAnimationFrame(frame);
 // Read-only diagnostics, also useful when investigating browser compatibility.
 Object.defineProperty(window, '__rossoCoast', { value: {
   audio: () => audio.debug(),
-  getState: () => ({ mode, mobileWarning: mobileWarning.visible, loading: raceLoading, loadingMode: loading.mode, loadingProgress: loading.progress, startTime, startLight: shownLight, launch: state.launchGrade, launchBoost: state.launchBoost, launchSpin: state.launchSpin, model: simulation.model, phase: state.driftPhase, collisions: state.collisions, car: state.car.id, speed: state.speed, distance: state.distance, gear: state.gear, rpm: state.rpm, drift: state.drifting, driftTime: state.driftTime, driftKind: state.driftEntryKind, lateral: state.lateral, slip: state.slip, steering: state.steering, air: state.airHeight, cameraMode, score: state.score, draft: state.draft ?? 0, twoWheel: state.twoWheel.phase, assetsReady: assetReady, frames: frameCount, renderer: renderer.getStats(),
+  getState: () => ({ mode, mobileWarning: mobileWarning.visible, loading: raceLoading, loadingMode: loading.mode, loadingProgress: loading.progress, startTime, startLight: shownLight, launch: state.launchGrade, launchBoost: state.launchBoost, launchSpin: state.launchSpin, model: simulation.model, phase: state.driftPhase, collisions: state.collisions, car: state.car.id, speed: state.speed, distance: state.distance, gear: state.gear, rpm: state.rpm, drift: state.drifting, driftTime: state.driftTime, driftKind: state.driftEntryKind, lateral: state.lateral, slip: state.slip, steering: state.steering, air: state.airHeight, airRoll: state.airRoll, cameraMode, score: state.score, draft: state.draft ?? 0, twoWheel: state.twoWheel.phase, assetsReady: assetReady, frames: frameCount, renderer: renderer.getStats(),
     // R293: the frame-rate governor (step of loadSteps(quality), on/off, how many changes so far).
     load: { step: governor.step, enabled: governor.enabled, changes: governor.changes, quality },
     // R295: the traffic pool (only with ?debug: counters, zones, timings and the world's bodies; null when off).
@@ -2528,8 +2539,12 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
     return {distance:projected.distance,lateral:-projected.lateral,height:y-track.elevation(projected.distance)};
   },
   three() { return renderer.debugThree(); },
+  /** R416: the live settings of the PBR surfaces and of the lit haze (light-shots.mjs tries values with them). */
+  light() { return renderer.debugLight(); },
   /** R411: the garage car on screen, the one it waits for and the cars held ready. */
   garageCars() { return renderer.debugGarage(); },
+  /** R422: what each car in the scene is drawn with; false draws its parts one by one again, to compare. */
+  batches(on?: boolean) { return renderer.debugBatches(on); },
   /** R413: a rival's body as the race takes it from the garage (or built now), for body-reuse.mjs. */
   rivalBody(id: string, skin: string, fresh = false) { return renderer.debugBody(id, skin, fresh); },
   /** R411: when each part of the first loading screen was done (ms). */
@@ -2554,7 +2569,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
    * its loop or the next song included when long enough). Returns the signal-to-noise ratio of the render against
    * the ideal, overall and within 0.2 s of each piece boundary, the largest error, and the pieces and bytes held.
    */
-  async radioRender(seconds = 40, manifestUrl = 'assets/audio/music/eurobeat.json') {
+  async radioRender(seconds = 40, manifestUrl = 'assets/audio/music/rock.json') {
     const rate = 48000;
     const context = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
     const radio = createEurobeatRadio(context as unknown as AudioContext, context.destination, manifestUrl);
@@ -2643,6 +2658,8 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   /** Set the race lighting for in-game stills without reloading the circuit. */
   /** The circuit on now: id, race length (m) and the course cards' preview shares (R310: the circuit card prints). */
   circuit() { return { id: CIRCUIT.id, total: TOTAL_DISTANCE, lapLength: CIRCUIT.lapLength, previewShare: [...CIRCUIT.previewShare],
+    // R418: the lips of the jumps, on every lap.
+    jumps: Array.from({ length: Math.round(TOTAL_DISTANCE / (CIRCUIT.lapLength ?? TOTAL_DISTANCE)) }, (_, lap) => (CIRCUIT.jumps ?? []).map(({ at, kind }) => ({ at: at + lap * (CIRCUIT.lapLength ?? 0), kind }))).flat(),
     stageStarts: CIRCUIT.stages.map(stage => stage.start), portals: CIRCUIT.tunnels.flatMap(tunnel => [tunnel.start, tunnel.end]),
     dividers: ROAD_OBSTACLES.filter(obstacle => obstacle.kind === 'divider').flatMap(obstacle => [obstacle.start, obstacle.end]) }; },
   curveApexes() {

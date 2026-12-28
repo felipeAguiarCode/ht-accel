@@ -4,6 +4,7 @@ import { createTrackField, type TrackField } from '../procedural/kingdoms/field'
 import { iceBridge, iceFall, iceMaterials } from '../procedural/kingdoms/ice';
 import { fbm, noise2, ridged } from '../procedural/kingdoms/noise';
 import { kingdomRock, rockWall, type RockPalette, type WallPoint } from '../procedural/kingdoms/rock';
+import { addAirLight } from '../render/airLights';
 import { createShowTracks, loopFrames, pathFrames, type Frame } from '../procedural/kingdoms/showTracks';
 import { addMasts, mastMaterials } from '../procedural/kingdoms/steelwork';
 import { buildTerrain, type Terrain } from '../procedural/kingdoms/terrain';
@@ -117,6 +118,7 @@ export const REINO_GELO_THEME = kingdomTheme(track => {
         const every = share < .36 ? 15 : 21;
         if (s >= start && s < end && grow > .9 && (k + index * 5) % every === 0 && field.headroom(point.x + nx * 5, point.z + nz * 5, 6) === Infinity) {
           const bottom = Math.max(base + 7, sample.position.y - (share > LAVA.from ? 9 : 14)), width = 22 + hash(k * 3) * 17;
+          addAirLight(chunk.group, { x: point.x + nx * 9, y: (top + bottom) / 2, z: point.z + nz * 9, color: '#2f8cff', power: .22, radius: 30, carry: 200 });
           iceFall(chunk.group, materials, { x: point.x + nx * 1.5, z: point.z + nz * 1.5, nx, nz, top: top - 4, bottom, width, seed: k });
           for (let i = 0; i < 4; i++) puffs.push({ x: point.x + nx * (8 + i * 2) - nz * (i - 1.5) * width * .3, y: bottom + 3, z: point.z + nz * (8 + i * 2) + nx * (i - 1.5) * width * .3, size: 18 + hash(k + i) * 10, seed: k + i * 1.7 });
         }
@@ -144,5 +146,10 @@ export const REINO_GELO_THEME = kingdomTheme(track => {
     const river = new THREE.Mesh(strip, materials.iceLava);
     river.name = 'Lava river';
     chunk.group.add(river);
+    for (let s = Math.ceil(start / 44) * 44; s < end; s += 44) {
+      const sample = getRoadSample(s);
+      sceneryPoint(sample, lavaAt(s), point);
+      addAirLight(chunk.group, { x: point.x, y: sample.position.y - LAVA.depth + 3, z: point.z, color: '#ff3a05', power: .42, radius: 36, carry: 230 });
+    }
   }
 });

@@ -1,6 +1,8 @@
-# Cache de materiais cel-shading e a sua limpeza
+# Cache de materiais convertidos e a sua limpeza
 
 > **Área:** memória · GPU · **Pedido:** R120 · **Código:** `src/render/toon.ts` (`toToon`, `toonify`, `getToonRamp`), `src/render/dispose.ts` (`forgetToon`), `src/renderer.ts` (`toonCache`)
+
+> **Desde o R416** a pista e o cenário viram materiais PBR (`toSurface` e `applySurfaces`, em `src/render/pbr.ts`), não mais cel-shading. O cache, as chaves e a limpeza são os mesmos, e onde se lê `toonify(…)` abaixo o código chama `applySurfaces(…)`. `toToon` ficou só para carros de arquivo GLB.
 
 ## O problema
 

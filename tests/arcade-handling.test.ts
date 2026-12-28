@@ -9,10 +9,6 @@ import { initPhysics } from '../src/physics/rapier.ts';
 import { createRapierModel } from '../src/physics/vehicle.ts';
 import { COMMON, getHandling, gripAt, slideAt } from '../src/physics/handling.ts';
 import { targetAngle } from '../src/physics/director.ts';
-import { JUMP, createAir, stepAir } from '../src/physics/air.ts';
-import { BROW, withBrows } from '../src/trackPieces.ts';
-import { CIRCUITS, selectCircuit, tunnelAt } from '../src/circuits.ts';
-import { ROSSO_TRACK, TOTAL_LENGTH } from '../src/track.ts';
 import { ATTITUDE, BodySuspension } from '../src/render/bodyMotion.ts';
 import { CAMERA_PRESETS, createChaseRig, type ChaseInput } from '../src/render/camera.ts';
 
@@ -64,13 +60,17 @@ test('R410: the slide bites 3 to 10% of the speed on the way in and then keeps p
   assert.ok(end.speed > 250, 'out faster than in');
 });
 
-test('R410: letting go straightens the car in about 0.45 s with a small swing past centre', () => {
-  const { points } = drive(bend(245), 250, 3.6, slide(2));
+test('R410, R417: the wheel let go on a straight straightens the car in about 0.45 s; in the bend it keeps the slide', () => {
+  const { points } = drive(STRAIGHT, 250, 3.6, slide(2, .5));
   const out = points.filter(p => p.t >= 2), straight = at(out, p => p.angle < 3) - 2;
   assert.ok(straight > .25 && straight < .6, `straight after ${straight.toFixed(2)} s`);
   const swing = Math.min(...out.map(p => p.angle));
   assert.ok(swing < -1.5 && swing > -9, `swing ${swing.toFixed(1)}°`);
   assert.ok(out.filter(p => p.t > 3.2).every(p => Math.abs(p.angle) < 1.5), 'settled');
+  const kept = drive(bend(245), 250, 4, slide(2)).points.filter(p => p.t > 2.6);
+  assert.ok(kept.every(p => p.angle > 32 && p.angle < 44), 'the bend holds it open');
+  const countered = drive(bend(245), 250, 3.6, t => t < 2 ? slide(2)(t) : { steer: -.6 }).points;
+  assert.ok(at(countered.filter(p => p.t >= 2), p => p.angle < 3) - 2 < .6, 'steering out of it still ends it');
 });
 
 test('R410: with the key held down for the whole bend the car hugs the inside and never meets the rail', () => {
@@ -99,56 +99,6 @@ test('R410: the faster it goes the harder the car holds its line; a flat-out swe
   assert.equal(hits, 0);
   assert.ok(state.speed > 300, `${state.speed.toFixed(0)} km/h`);
   assert.ok(points.every(p => Math.abs(p.lateral) < 5 && Math.abs(p.angle) < 3), `${Math.max(...points.map(p => Math.abs(p.lateral))).toFixed(1)} m wide`);
-});
-
-test('R410: a car over a brow flies for about half a second above the road, lands once and can still be steered', () => {
-  const brow = createTrack({ heading: flat, elevation: withBrows(flat, [300]), start: -200, end: 3200 });
-  const { points, events, hits } = drive(brow, 260, 2.4, (_t, state) => ({ steer: .12 * (1.5 - state.lateral) }), 230);
-  assert.deepEqual(events.filter(event => event.type === 'jump' || event.type === 'land').map(event => event.type), ['jump', 'land']);
-  const [jump, land] = events.filter(event => event.type === 'jump' || event.type === 'land');
-  assert.ok(land.t - jump.t > .35 && land.t - jump.t < .65, `${(land.t - jump.t).toFixed(2)} s in the air`);
-  const high = Math.max(...points.map(p => p.height));
-  assert.ok(high > .2 && high < .7, `${high.toFixed(2)} m`);
-  assert.ok((land.severity ?? 0) > .4 && hits === 0);
-  assert.equal(points.at(-1)!.height, 0);
-  assert.ok(points.at(-1)!.lateral > .8, 'the wheel works in the air and after it');
-  const slow = drive(brow, 100, 4, () => ({ throttle: .25 }), 230);
-  assert.ok(slow.events.every(event => event.type !== 'jump'), 'a slow car rolls over it');
-});
-
-test('R410: the flight is the same at any frame rate and nothing takes off on a level road or while held down', () => {
-  const fly = (dt: number) => {
-    const air = createAir(); let time = 0, up = 0;
-    for (let d = 0; d < 200; d += 70 * dt) {
-      const crest = -.0017 * Math.max(0, 1 - Math.abs(d - 60) / 30);
-      if (stepAir(air, dt, 70, crest, d) === 'jump') up = time;
-      time += dt;
-      if (air.jumps && !air.airborne) return time - up;
-    }
-    return 0;
-  };
-  assert.ok(fly(1 / 120) > .25);
-  assert.ok(Math.abs(fly(1 / 120) - fly(1 / 480)) < .02);
-  for (const [crest, held] of [[0, false], [.002, false], [-.002, true]] as const) {
-    const air = createAir();
-    for (let i = 0; i < 240; i++) stepAir(air, STEP, 80, i < 120 ? crest : crest * .5, i, held);
-    assert.equal(air.jumps, 0);
-  }
-});
-
-test('R410: every circuit has a brow to jump, on a straight, out of the tunnels and clear of the lines', () => {
-  const previous = CIRCUITS[0].id;
-  for (const circuit of CIRCUITS) {
-    selectCircuit(circuit.id);
-    const length = circuit.lapLength ?? TOTAL_LENGTH, spots: number[] = [];
-    for (let d = 60; d < length - 60; d += 2) {
-      const crest = (ROSSO_TRACK.grade(d + JUMP.reach) - ROSSO_TRACK.grade(d - JUMP.reach)) / (2 * JUMP.reach);
-      if (-crest * (240 / 3.6) ** 2 / 9.81 > .55 && Math.abs(ROSSO_TRACK.curvature(d)) < .0036) spots.push(d);
-    }
-    assert.ok(spots.length > 3, circuit.id);
-    assert.ok(spots.every(d => tunnelAt(d, circuit) === 0 && circuit.stages.every(stage => Math.abs(stage.end - d) > BROW.reach / 2)), circuit.id);
-  }
-  selectCircuit(previous);
 });
 
 test('R410: on grip the body noses into the bend and rolls out of it; in a slide its real angle takes over', () => {
@@ -190,15 +140,41 @@ function view(change: Partial<ChaseInput>, seconds = 2.5) {
   return { roll: Math.asin(horizon.y) * DEG, x: position.clone().project(camera).x, height: camera.position.y - position.y };
 }
 
-test('R409: the ALTA camera follows the path through a slide and leans into it, up to about 12°', () => {
+test('R409, R417: the ALTA camera follows the path through a slide, low, almost level, with the car on the outside', () => {
   const calm = view({}), slideLeft = view({ drifting: true, slip: -.65, bodyYaw: .65 }), slideRight = view({ drifting: true, slip: .65, bodyYaw: -.65 });
   assert.ok(Math.abs(calm.roll) < .1 && Math.abs(calm.x) < .02);
   assert.ok(slideLeft.roll * slideRight.roll < 0 && Math.abs(slideLeft.roll + slideRight.roll) < .1);
-  assert.ok(Math.abs(slideLeft.roll) > 8 && Math.abs(slideLeft.roll) < 16, `${slideLeft.roll.toFixed(1)}°`);
-  assert.ok(Math.abs(slideLeft.x) < .2, 'the car keeps its place in the frame');
-  assert.ok(Math.abs(slideLeft.height - calm.height) < .15, 'at the same height');
+  assert.ok(Math.abs(slideLeft.roll) > 1.5 && Math.abs(slideLeft.roll) < 5, `${slideLeft.roll.toFixed(1)}°`);
+  assert.ok(Math.abs(slideLeft.x) > .12 && Math.abs(slideLeft.x) < .5 && slideLeft.x * slideRight.x < 0, 'the car goes to the outside of the frame');
+  assert.ok(slideLeft.height < calm.height - .4, 'lower than on grip');
   // A banked bend leans the view the same way the bend's own slide does (it used to tip it outwards).
   assert.ok(view({ bank: .3 }).roll * slideLeft.roll > 0, 'bank > 0: a left-hand bend');
-  assert.ok(view({ airHeight: .4 }).height > calm.height + .1, 'the view rises with a jump, less than the car');
-  assert.ok(view({ airHeight: .4 }).height < calm.height + .4);
+});
+
+test('R417: the lens stays inside the walls when the car comes off one of them', () => {
+  // Coming off the right-hand wall, then off the left-hand one: the way it travels points away from it.
+  for (const side of [1, -1]) for (const back of [false, true]) {
+    const camera = new THREE.PerspectiveCamera(70, 16 / 9, .1, 2000), rig = createChaseRig(), position = new THREE.Vector3();
+    rig.setPreset(CAMERA_PRESETS.findIndex(preset => preset.id === 'high'));
+    let widest = 0, jump = 0, was = 0;
+    for (let t = 0; t < 2; t += 1 / 60) {
+      const away = Math.min(1, t * 2) * .35 * side;
+      position.z += 70 / 60;
+      rig.update(camera, { position, bodyYaw: back ? 2.8 * side : away, travelYaw: away, roadYaw: 0, grade: 0, speedKmh: 250, steering: 0, slip: back ? 2.6 * side : 0, slideSide: back ? side : 0,
+        drifting: back, driftTime: t, lateral: 8 * side, edge: 9 }, 1 / 60, CAR);
+      const across = (8 * side - (camera.position.x - position.x)) * side;
+      widest = Math.max(widest, across);
+      if (t) jump = Math.max(jump, Math.abs(across - was));
+      was = across;
+    }
+    assert.ok(widest > 8.9 && widest < 9.01, `${widest.toFixed(2)} m across`);
+    assert.ok(jump < .25, `no snap: ${jump.toFixed(2)} m in a frame`);
+  }
+});
+
+test('R410, R417: the view goes up with a jump, a little less than the car, and stays above it on the way down', () => {
+  const calm = view({}).height, low = view({ airHeight: .4 }).height, high = view({ airHeight: 4 }).height;
+  assert.ok(low > calm + .1 && low < calm + .4);
+  assert.ok(high > calm + 2 && high < calm + 4);
+  assert.ok(view({ airHeight: 4, airVelocity: -6 }).height > high);
 });

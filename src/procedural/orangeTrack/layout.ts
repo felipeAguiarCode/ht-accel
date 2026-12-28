@@ -1,5 +1,5 @@
 import { createTrack, type Track } from '../../track';
-import { DEG, pieceHeading, piecesLength, smoothstep, withBrows, type Piece } from '../../trackPieces';
+import { DEG, pieceHeading, piecesLength, smoothstep, withJumps, type Jump, type Piece } from '../../trackPieces';
 
 const START = -320;
 const WAYPOINTS = [
@@ -16,8 +16,13 @@ const DECK_LEVELS = [
   [.82, 70], [.878, 108], [.94, 82], [1, 56],
 ] as const;
 
-/** The jumps (R410), m. */
-const BROWS = [2200, 7800, 13200];
+/** The jumps of the course (R418), on its straights and clear of the gates and of the decks above. */
+export const FORJA_SOLAR_JUMPS: readonly Jump[] = [
+  { at: 480, kind: 'bridge' }, { at: 1250, kind: 'relief' }, { at: 2100, kind: 'bridge' }, { at: 3200, kind: 'relief' },
+  { at: 4000, kind: 'bridge' }, { at: 6750, kind: 'bridge' }, { at: 7750, kind: 'relief' }, { at: 8450, kind: 'relief' },
+  { at: 9150, kind: 'bridge' }, { at: 10030, kind: 'relief' }, { at: 11600, kind: 'bridge' }, { at: 13150, kind: 'bridge' },
+  { at: 13980, kind: 'relief' },
+];
 
 export function orangeTrackLayout(seed = 49103): { track: Track; length: number; joints: number[] } {
   let randomState = seed >>> 0;
@@ -51,13 +56,13 @@ export function orangeTrackLayout(seed = 49103): { track: Track; length: number;
   const length = Math.floor((piecesLength(pieces) + START) / 40) * 40;
   const end = length + 800;
   const heading = pieceHeading(START, end, pieces, 116);
-  const elevation = withBrows(distance => {
+  const elevation = withJumps(distance => {
     const fraction = Math.max(0, Math.min(1, distance / length));
     if (fraction === 0) return DECK_LEVELS[0][1];
     const index = DECK_LEVELS.findIndex(([at]) => at >= fraction);
     const [from, low] = DECK_LEVELS[index - 1], [to, high] = DECK_LEVELS[index];
     return low + (high - low) * smoothstep(from, to, fraction);
-  }, BROWS);
+  }, FORJA_SOLAR_JUMPS);
   const bank = (distance: number) => {
     const curvature = (heading(distance - 30) - heading(distance + 30)) / 60;
     return -26 * DEG * Math.tanh(238 * curvature) / .8;

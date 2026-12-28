@@ -30,6 +30,16 @@ export const LIGHT_TRAILS = {
   nitroFall: 1.8,
 };
 
+export type TrailLook = typeof LIGHT_TRAILS;
+
+/** R417, the air torn off the four corners of a car in a jump: wide, white and short-lived. */
+export const AIR_TRAILS: TrailLook = {
+  ...LIGHT_TRAILS,
+  length: 26, exposure: .34, width: .085, glowWidth: .22, tailWidth: .6, coreDecay: 1, glowDecay: 1.2,
+  core: new THREE.Color(1.5, 1.65, 1.8), glow: new THREE.Color(.3, .35, .4),
+  rise: 9, fall: 7,
+};
+
 export interface LightTrailFrame {
   /** World positions of the actual rear lenses, with one emitter per illuminated centre. */
   lamps: readonly THREE.Vector3[];
@@ -43,6 +53,8 @@ export interface LightTrailFrame {
   braking?: boolean;
   drifting?: boolean;
   cornering?: number;
+  /** Strength 0..1 asked for outright, whatever the pace and the pedals say. */
+  level?: number;
 }
 
 export interface LightTrails {
@@ -114,7 +126,7 @@ function stripGeometry(lamps: number): THREE.BufferGeometry {
   return geometry;
 }
 
-export function createLightTrails(): LightTrails {
+export function createLightTrails(look: TrailLook = LIGHT_TRAILS): LightTrails {
   const material = new THREE.ShaderMaterial({
     vertexShader: TRAIL_VERTEX, fragmentShader: TRAIL_FRAGMENT,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
@@ -129,7 +141,7 @@ export function createLightTrails(): LightTrails {
 
   const history = Array.from({ length: samples }, () => ({
     time: -Infinity,
-    lights: Array.from({ length: LIGHT_TRAILS.maxLamps }, () => new THREE.Vector3()),
+    lights: Array.from({ length: look.maxLamps }, () => new THREE.Vector3()),
   }));
   let head = 0, clock = 0, sampleTimer = 0;
   let strength = 0, nitro = 0, length = 0;
@@ -155,7 +167,7 @@ export function createLightTrails(): LightTrails {
     let count = 1;
     for (let k = 0; k < samples - 1; k++) {
       const entry = history[(head - k + samples) % samples];
-      if (clock - entry.time > LIGHT_TRAILS.history) break;
+      if (clock - entry.time > look.history) break;
       const step = entry.lights[lamp].distanceTo(path[count - 1]);
       if (step > 18) break;
       if (step < 0.001) continue;
@@ -179,21 +191,21 @@ export function createLightTrails(): LightTrails {
     reset,
     update(dt, frame) {
       if (!frame?.lamps.length) { reset(); return; }
-      const count = Math.min(frame.lamps.length, LIGHT_TRAILS.maxLamps);
+      const count = Math.min(frame.lamps.length, look.maxLamps);
       if (count !== lamps) {
         mesh.geometry.dispose();
         mesh.geometry = stripGeometry(lamps = count);
         reset();
       }
       clock += dt;
-      if (clock - history[head].time < LIGHT_TRAILS.history && history[head].lights[0].distanceToSquared(frame.lamps[0]) > 18 ** 2) reset();
-      const goal = trailGoal(frame);
-      strength = THREE.MathUtils.damp(strength, goal, goal > strength ? LIGHT_TRAILS.rise : LIGHT_TRAILS.fall, dt);
+      if (clock - history[head].time < look.history && history[head].lights[0].distanceToSquared(frame.lamps[0]) > 18 ** 2) reset();
+      const goal = frame.level ?? trailGoal(frame);
+      strength = THREE.MathUtils.damp(strength, goal, goal > strength ? look.rise : look.fall, dt);
       const boost = frame.pulling ? (frame.nitro ?? 0) * THREE.MathUtils.smoothstep(frame.speedKmh, 15, 60) : 0;
-      nitro = THREE.MathUtils.damp(nitro, boost, boost > nitro ? LIGHT_TRAILS.nitroRise : LIGHT_TRAILS.nitroFall, dt);
+      nitro = THREE.MathUtils.damp(nitro, boost, boost > nitro ? look.nitroRise : look.nitroFall, dt);
       const level = Math.max(strength, nitro);
-      length = Math.min(LIGHT_TRAILS.length * level, frame.speedKmh / 3.6 * LIGHT_TRAILS.exposure) + LIGHT_TRAILS.nitroLength * nitro;
-      const interval = LIGHT_TRAILS.history / samples;
+      length = Math.min(look.length * level, frame.speedKmh / 3.6 * look.exposure) + look.nitroLength * nitro;
+      const interval = look.history / samples;
       sampleTimer += dt;
       if (dt > 0 && (sampleTimer >= interval || history[head].time === -Infinity)) {
         sampleTimer %= interval;
@@ -210,7 +222,7 @@ export function createLightTrails(): LightTrails {
       cameraRight.setFromMatrixColumn(camera.matrixWorld, 0);
       const position = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
       const tint = mesh.geometry.getAttribute('tint') as THREE.BufferAttribute;
-      const gain = level * (1 + nitro * LIGHT_TRAILS.nitroGain) * (frame.braking ? 1.16 : 1) * (lamps > 2 ? 0.78 : 1);
+      const gain = level * (1 + nitro * look.nitroGain) * (frame.braking ? 1.16 : 1) * (lamps > 2 ? 0.78 : 1);
       for (let lamp = 0; lamp < lamps; lamp++) {
         const points = buildPath(lamp, frame.lamps[lamp]);
         const total = Math.max(0.001, along[points - 1]);
@@ -225,14 +237,14 @@ export function createLightTrails(): LightTrails {
           else side.normalize();
           if (side.dot(previousSide) < 0) side.negate();
           previousSide.copy(side);
-          const near = THREE.MathUtils.smoothstep(-toCamera.dot(cameraDirection), ...LIGHT_TRAILS.nearFade);
+          const near = THREE.MathUtils.smoothstep(-toCamera.dot(cameraDirection), ...look.nearFade);
           const t = along[at] / total;
           const fade = i >= points ? 0 : gain * near * (1 - THREE.MathUtils.smoothstep(t, 0.71, 1));
-          const taper = 1 - (1 - LIGHT_TRAILS.tailWidth) * t;
+          const taper = 1 - (1 - look.tailWidth) * t;
           for (let layer = 0; layer < 2; layer++) {
-            const width = layer === 0 ? LIGHT_TRAILS.width * taper : LIGHT_TRAILS.glowWidth * (0.55 + 0.45 * taper);
-            const color = layer === 0 ? LIGHT_TRAILS.core : LIGHT_TRAILS.glow;
-            const alpha = fade * Math.exp(-(layer === 0 ? LIGHT_TRAILS.coreDecay : LIGHT_TRAILS.glowDecay) * t);
+            const width = layer === 0 ? look.width * taper : look.glowWidth * (0.55 + 0.45 * taper);
+            const color = layer === 0 ? look.core : look.glow;
+            const alpha = fade * Math.exp(-(layer === 0 ? look.coreDecay : look.glowDecay) * t);
             const base = (layer * lamps + lamp) * stripVertices + i * 2;
             for (let v = 0; v < 2; v++) {
               const w = (v === 0 ? width : -width) * (1 + 0.26 * nitro);

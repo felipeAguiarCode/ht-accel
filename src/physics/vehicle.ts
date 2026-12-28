@@ -16,14 +16,14 @@
  */
 import type { Collider, EventQueue, RigidBody, World } from '@dimforge/rapier3d-compat';
 import {
-  beginStep, collide, endStep, getRpm, hasRaceClock, integrateSpeed, smoothSteering, topSpeed,
+  BACK_SPIN, backTapping, beginStep, clearBackSpin, collide, endBackSpin, endStep, getRpm, hasRaceClock, integrateSpeed, smoothSteering, topSpeed,
   type GameEvent, type GameInput, type GameState, type StepStart,
 } from '../game';
 import { GRADE_SHARE, RAIL_OFFSET, ROSSO_TRACK, createFlatSample, type Track } from '../track';
 import { LANES, stepAirScrapes, stepTraffic, type TrafficCar, type TrafficState } from '../traffic';
 import { bestWake, stepDraft, wakeOf, type WakeSource } from '../slipstream';
 import { createDirector, resetDirector, stepDirector, type DirectorState } from './director';
-import { JUMP, resetAir, stepAir } from './air';
+import { JUMP, resetAir, rollClearance, stepAir } from './air';
 import { resetTwoWheel, twoWheelImpact, widthScale, type TwoWheelEvent, type TwoWheelState } from '../twoWheel';
 import { COMMON, getHandling, type HandlingConfig } from './handling';
 import { contactBlame } from './contact';
@@ -616,7 +616,8 @@ function createCarWorld(R: Rapier, track: Track) {
     const speed = Math.max(state.speed, pose.minimumSpeed);
     placeCar(rig, pose.distance, pose.lateral, 0, speed / 3.6);
     resetAir(state.air);
-    state.airHeight = 0;
+    state.airHeight = state.airRoll = 0;
+    clearBackSpin(state);
     resetDirector(rig.director);
     rig.ghost = GHOST_TIME;
     rig.collider?.setCollisionGroups(carGroups(rig));
@@ -708,7 +709,8 @@ function createCarWorld(R: Rapier, track: Track) {
     // A new race or car starts flat on four wheels.
     resetTwoWheel(state.twoWheel, false);
     resetAir(state.air);
-    state.airHeight = 0;
+    state.airHeight = state.airRoll = 0;
+    clearBackSpin(state);
     placeCar(rig, state.distance, state.lateral, state.yawOffset, state.speed / 3.6, courseOffset);
   }
 
@@ -727,17 +729,21 @@ function createCarWorld(R: Rapier, track: Track) {
     // Slipstream (R208): tucked in behind traffic or the other duel car.
     stepDraft(state, bestWake(state, traffic.cars, wakes), start.dt);
 
-    // R410: over a crest the car leaves the ground: less grip and hardly any brake until it lands.
-    const crest = (track.grade(state.distance + JUMP.reach) - track.grade(state.distance - JUMP.reach)) / (2 * JUMP.reach);
-    const flight = stepAir(state.air, start.dt, state.speed / 3.6, crest, state.distance, rig.touchingRails.size > 0 || widthScale(state.twoWheel) < 1
-      || !state.drifting && Math.abs(track.curvature(state.distance)) * (state.speed / 3.6) ** 2 > JUMP.leaning);
-    if (flight) events.push({ type: flight, severity: flight === 'land' ? state.air.impact : undefined });
-    state.airHeight = state.air.height;
+    // R418: past the lip of a jump the car leaves the ground: less grip and hardly any brake until it lands. R421: and it
+    // rolls on its own, unless a wall is in the way.
+    const flight = stepAir(state.air, start.dt, state.speed / 3.6 * Math.cos(rig.lastCourseOffset), state.distance, {
+      grade: track.grade, level: rig.touchingRails.size > 0, steer: Math.abs(state.steering) > 0.12 ? state.steering : 0,
+      held: widthScale(state.twoWheel) < 1 || !state.drifting && Math.abs(track.curvature(state.distance)) * (state.speed / 3.6) ** 2 > JUMP.leaning,
+    });
+    if (flight) events.push({ type: flight, severity: flight === 'land' ? state.air.impact : undefined, value: flight === 'land' ? state.air.flips : undefined });
+    // A low flight is lifted a little while the car lies on its side, so the body never cuts into the road.
+    state.airHeight = state.air.roll ? Math.max(state.air.height, -rollClearance(state.air.roll)) : state.air.height;
+    state.airRoll = state.air.roll;
     const flying = state.air.airborne;
 
     // Longitudinal: engine, gearbox, drag and brakes from the rules, on the measured planar speed.
     integrateSpeed(state, input, start.dt, {
-      ...(flying ? { brakeScale: JUMP.brake } : {}),
+      ...(flying ? { brakeScale: JUMP.brake } : backTapping(state) ? { brakeScale: BACK_SPIN.brake } : {}),
       shoulderLoss: (state.offRoad ? COMMON.offRoadLoss : 0) + (rig.touchingRails.size ? 11 * smoothstep(6, 55, state.speed / 3.6) : 0),
       driftEngineScale: COMMON.driftEngineScale,
       driftLoss: COMMON.driftDrag + (rig.director.phase !== 'entry' ? 0 : state.driftEntryKind === 'brake' || state.driftEntryKind === 'button' ? COMMON.driftBite : COMMON.flickBite)
@@ -760,10 +766,13 @@ function createCarWorld(R: Rapier, track: Track) {
       lateral: state.lateral, edgeExtra: track.roadWiden?.(state.distance), steering: state.steering, wheel: input.steer, throttle: input.throttle, brake: input.brake,
       drifting: state.drifting, driftDirection: state.driftDirection, entryKind: state.driftEntryKind,
       gripScale: (state.perf?.grip ?? 1) * (flying ? JUMP.grip : 1),
+      spin: state.backSpin, spinHeld: state.backSpinHeld > 0, holdsBend: state.rules !== 'ai', backing: backTapping(state),
     });
+    if (state.backSpin && command.spun) endBackSpin(state, events);
     const scrubbed = Math.max(0, speed - command.scrub * start.dt);
     if (scrubbed !== speed) state.speed = scrubbed * 3.6;
-    yawRate = clamp(yawRate + command.yawImpulse + command.yawAccel * start.dt, -COMMON.maxYawRate, COMMON.maxYawRate);
+    const fastest = rig.director.phase === 'spin' ? COMMON.spinYawRate : Math.max(COMMON.maxYawRate, Math.abs(yawRate) - COMMON.spinYawAccel * start.dt);
+    yawRate = clamp(yawRate + command.yawImpulse + command.yawAccel * start.dt, -fastest, fastest);
     // Right-positive rates turn the (left-positive) Three.js yaw the other way.
     course -= command.courseRate * start.dt;
     if (scrubbed < 0.5) course = yaw - yawRate * start.dt;
@@ -1037,7 +1046,7 @@ function createCarWorld(R: Rapier, track: Track) {
     if (watchStall) rig.stalledTime += start.dt;
     const stallLimit = recovery ? 1.4 : state.scraping ? 3.2 : 5;
     rig.recoveryRetry = Math.max(0, rig.recoveryRetry - start.dt);
-    rig.reversedTime = Math.abs(rig.lastCourseOffset) > 110 * Math.PI / 180 && state.speed > 5 || Math.abs(state.yawOffset) > 110 * Math.PI / 180 ? rig.reversedTime + start.dt : 0;
+    rig.reversedTime = Math.abs(rig.lastCourseOffset) > 110 * Math.PI / 180 && state.speed > 5 || !state.backSpin && Math.abs(state.yawOffset) > 110 * Math.PI / 180 ? rig.reversedTime + start.dt : 0;
     const trapped = rig.stuckTime > 2 || rig.stalledTime > stallLimit || rig.reversedTime > 1.2 || (hasRail !== false && Math.abs(state.lateral) > railLimit + 1.5);
     if (trapped && rig.recoveryRetry === 0) respawn(rig, state, traffic, events, others, recovery);
 

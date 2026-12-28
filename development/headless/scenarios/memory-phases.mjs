@@ -26,7 +26,7 @@ const HELD = `(() => {
   for (const child of scene.children) {
     let bytes = 0;
     child.traverse(o => { const g = o.geometry; if (!g || seen.has(g)) return; seen.add(g);
-      for (const a of [g.index, ...Object.values(g.attributes)]) { const array = a?.array ?? a?.data?.array; if (array && !seen.has(array)) { seen.add(array); bytes += array.byteLength; } }
+      for (const a of [g.index, ...Object.values(g.attributes)]) { if (a?.name === 'poured') continue; const array = a?.array ?? a?.data?.array; if (array && !seen.has(array)) { seen.add(array); bytes += array.byteLength; } }
       if (o.instanceMatrix && !seen.has(o.instanceMatrix.array)) { seen.add(o.instanceMatrix.array); bytes += o.instanceMatrix.array.byteLength; } });
     const name = child.name || child.type; by[name] = (by[name] ?? 0) + bytes;
   }

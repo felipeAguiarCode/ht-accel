@@ -1,6 +1,12 @@
 import type { CircuitConfig } from '../circuits';
 import { createTrack } from '../track';
-import { DEG, pieceHeading, piecesLength, stagesOf, withBrows, type Piece } from '../trackPieces';
+import { DEG, pieceHeading, piecesLength, stagesOf, withJumps, type Jump, type Piece } from '../trackPieces';
+
+/** The jumps of the course (R418), on its straights and clear of the gates and of the decks above. */
+const JUMPS: readonly Jump[] = [
+  { at: 2165, kind: 'relief' }, { at: 4395, kind: 'relief' }, { at: 5475, kind: 'relief' }, { at: 7875, kind: 'relief' },
+  { at: 9200, kind: 'relief' }, { at: 9715, kind: 'bridge' },
+];
 
 export function volcanoLayout(seed = 19287) {
   let state = seed >>> 0;
@@ -29,7 +35,7 @@ export function volcanoLayout(seed = 19287) {
   const length = Math.floor((piecesLength(pieces) + start) / 40) * 40;
   const end = length + 840;
   const heading = pieceHeading(start, end, pieces, 69);
-  const elevation = withBrows(s => length * .138 + 145 - s * .138 + 13.2 * Math.sin(s / 225) + 2.3 * Math.sin(s / 103), [4420, 5510, 9232]);
+  const elevation = withJumps(s => length * .138 + 145 - s * .138 + 13.2 * Math.sin(s / 225) + 2.3 * Math.sin(s / 103), JUMPS);
   const bank = (s: number) => {
     const curvature = (heading(s - 29) - heading(s + 29)) / 58;
     return -22 * DEG * Math.tanh(183 * curvature);
@@ -50,7 +56,7 @@ export const REINO_VULCAO: CircuitConfig = {
     ['lava', 'Garganta de Lava', '溶岩の峡谷'],
   ]),
   profile: { length, roadHalfWidth: 7.4, shoulderHalfWidth: 8.45, edgeLineOffset: 7.18, railOffset: 8.85, gradeShare: .83 },
-  track: () => track, lanes: [-4.4, 0, 4.4], trafficScale: 0,
+  track: () => track, jumps: JUMPS, lanes: [-4.4, 0, 4.4], trafficScale: 0,
   timeScale: { start: 1, bonus: 1 },
   courses: { free: { time: { start: 114, bonus: 95 } } },
   startBanner: ['REINO DO VULCÃO', 'BORDA DA CRATERA'],

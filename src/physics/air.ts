@@ -1,76 +1,144 @@
 /**
- * Jumps (R410), pure and fixed-step. The physics world is flat, so the flight lives in the road's own frame: the height
- * of the car over the asphalt. A crest takes weight off the wheels in proportion to speed² × how sharply the road falls
- * away; past `lift.from` of the car's weight the car leaves the ground with a pop, the road keeps falling away under it
- * and gravity brings it back. Measured on the reference: about half a second in the air, then the body squats on landing.
+ * Jumps (R410, R418) and the rolls in the air (R421), pure and fixed-step. The physics world is flat, so the flight
+ * lives in the road's own frame: the height of the car over the asphalt. The car keeps the climb it had as the road
+ * broke away under it, gravity bends that path down, and the road coming back up to it is the landing.
+ *
+ * Measured on the reference, frame by frame: 1.7 to 2.4 s in the air off a ramp, two or three rolls about the length of
+ * the car at 0.65 to 0.84 s each, the last one easing out, and the car level 0.1 to 0.25 s before its wheels touch.
  */
 export const JUMP = {
-  minKmh: 130,
-  /** Share of the weight the crest takes away: where the jump starts and where it is at its fullest. */
-  lift: { from: 0.3, full: 1.3 },
-  /** Upward speed as the wheels leave the road (m/s). */
-  pop: [1.6, 2.5],
+  minKmh: 110,
   /** What brings it down (m/s²): a third heavier than life, so the car drops back on its wheels instead of floating. */
   gravity: 13,
-  /** Longest flight (s): past it the car comes down hard, whatever the road does. */
-  longest: 0.7,
+  /** The springs push the car off the lip (m/s). */
+  pop: 0.9,
+  /** Flights shorter than this stay on the road (s), and the longest one looked for. */
+  shortest: 0.3,
+  longest: 3.2,
   /** Cornering harder than this on grip (m/s²) keeps the car loaded on its outside wheels: no jump mid-bend. */
-  leaning: 11,
-  /** Metres after a landing before the next one. */
-  rest: 160,
+  leaning: 26,
   /** Half the length of road the crest is measured over (m). */
-  reach: 6,
+  reach: 2,
   /** In the air: the share of the grip law's authority and of the brakes that is left. The car can still be placed. */
-  grip: 0.55,
+  grip: 0.8,
   brake: 0.25,
-  /** Landing speed (m/s) felt as a full-strength landing. */
-  hard: 3.4,
+  /** Speed into the road (m/s) felt as a full-strength landing. */
+  hard: 15,
+} as const;
+
+/** The rolls: no flight is too short for one if there are `least` seconds between the start and the levelling out. */
+export const FLIP = {
+  /** Seconds after the lip, and before the landing, with the car level. */
+  start: 0.05, level: 0.16,
+  least: 0.52,
+  /** Shortest roll when there are several (s), and the most in one flight. */
+  each: 0.62, most: 3,
+  /** Height of the axis over the wheels' contact, and half the width and height of the body around it (m). */
+  axis: 0.62, halfWidth: 0.98, halfHeight: 0.62,
 } as const;
 
 export interface AirState {
   airborne: boolean;
-  /** Metres over the road, and how fast that changes (m/s). */
+  /** Metres over the road. */
   height: number;
+  /** Speed along the vertical (m/s, up): the road's own while the wheels are on it. */
+  climb: number;
+  /** How fast the height over the road changes (m/s). */
   velocity: number;
   /** Seconds in the air, or since the last landing. */
   time: number;
+  /** How long this flight should last (s), foreseen at the lip. */
+  flight: number;
+  /** Whole rolls this flight has room for, the side they turn to (+1 right) and the angle now (rad, right-positive). */
+  flips: number;
+  flipSide: number;
+  roll: number;
   /** Strength 0..1 of the last landing. */
   impact: number;
-  /** Weight share the crest was taking away last step (the car goes at the top of the crest, not at its foot). */
-  load: number;
   /** Course distance of the last landing. */
   landedAt: number;
   jumps: number;
 }
 
-export const createAir = (): AirState => ({ airborne: false, height: 0, velocity: 0, time: 9, impact: 0, load: 0, landedAt: -1e9, jumps: 0 });
+export const createAir = (): AirState => ({ airborne: false, height: 0, climb: 0, velocity: 0, time: 9, flight: 0, flips: 0, flipSide: 1, roll: 0, impact: 0, landedAt: -1e9, jumps: 0 });
 export function resetAir(air: AirState): void { Object.assign(air, createAir()); }
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
-/** One fixed step. `crest`: d(grade)/ds in 1/m, negative where the road falls away; `held`: something keeps the car down. */
-export function stepAir(air: AirState, dt: number, speed: number, crest: number, distance: number, held = false): 'jump' | 'land' | null {
-  const load = Math.max(0, -crest * speed * speed / 9.81);
+/** Seconds until a car that leaves the road here, climbing at `climb` m/s, meets it again. */
+export function flightTime(grade: (distance: number) => number, distance: number, speed: number, climb: number): number {
+  const dt = 1 / 60;
+  let height = 0;
+  for (let time = 0; time < JUMP.longest; time += dt) {
+    climb -= JUMP.gravity * dt;
+    distance += speed * dt;
+    height += (climb - grade(distance) * speed) * dt;
+    if (height <= 0) return time + dt;
+  }
+  return JUMP.longest;
+}
+
+/** Whole rolls that fit in a flight of this length. */
+export function flipsIn(flight: number): number {
+  const room = flight - FLIP.start - FLIP.level;
+  return room < FLIP.least ? 0 : Math.max(1, Math.min(FLIP.most, Math.floor(room / FLIP.each)));
+}
+
+/** Angle turned `time` seconds into a flight: off the lip at once, easing out over the last half roll. */
+export function rollAt(time: number, flight: number, flips: number): number {
+  if (!flips) return 0;
+  const t = clamp01((time - FLIP.start) / (flight - FLIP.start - FLIP.level));
+  // A steady turn with a short start and a longer finish: 12% and 30% of the way at a changing pace.
+  const a = 0.12, b = 0.3, pace = 1 / (1 - a / 2 - b / 2);
+  const share = t < a ? pace * t * t / (2 * a) : t > 1 - b ? 1 - pace * (1 - t) ** 2 / (2 * b) : pace * (t - a / 2);
+  return Math.PI * 2 * flips * share;
+}
+
+/** Lowest point of a rolled car over the point where its wheels would be (m, negative under it). */
+export const rollClearance = (roll: number) =>
+  FLIP.axis - Math.abs(Math.sin(roll)) * FLIP.halfWidth - Math.abs(Math.cos(roll)) * FLIP.halfHeight;
+
+export interface AirRoad {
+  /** Slope of the road along the course (dy/ds). */
+  grade(distance: number): number;
+  /** Something keeps the car down: two wheels, or a hard bend on grip. */
+  held?: boolean;
+  /** No roll on this one: a car against the wall. */
+  level?: boolean;
+  /** Side the wheel is turned to: the roll goes that way (right-positive). */
+  steer?: number;
+}
+
+/** One fixed step at `speed` m/s along the course. */
+export function stepAir(air: AirState, dt: number, speed: number, distance: number, road: AirRoad): 'jump' | 'land' | null {
+  const slope = road.grade(distance);
   air.time += dt;
   if (air.airborne) {
-    const pull = JUMP.gravity * (air.time > JUMP.longest ? 3 : Math.max(0.5, 1 - 0.6 * load));
-    air.velocity -= pull * dt;
+    air.climb -= JUMP.gravity * dt;
+    air.velocity = air.climb - slope * speed;
     air.height += air.velocity * dt;
-    air.load = load;
-    if (air.height > 0) return null;
-    air.impact = clamp01(-air.velocity / JUMP.hard);
+    if (air.height > 0) {
+      air.roll = air.flipSide * rollAt(air.time, air.flight, air.flips);
+      return null;
+    }
+    air.impact = clamp01(0.25 - air.velocity / JUMP.hard);
     air.airborne = false;
-    air.height = air.velocity = air.time = 0;
+    air.height = air.velocity = air.time = air.roll = 0;
+    air.climb = slope * speed;
     air.landedAt = distance;
     return 'land';
   }
-  const over = load > JUMP.lift.from && load < air.load;
-  air.load = load;
-  if (!over || held || speed * 3.6 < JUMP.minKmh || Math.abs(distance - air.landedAt) < JUMP.rest) return null;
-  const strength = clamp01((load - JUMP.lift.from) / (JUMP.lift.full - JUMP.lift.from));
-  air.velocity = JUMP.pop[0] + (JUMP.pop[1] - JUMP.pop[0]) * strength;
+  air.climb = slope * speed;
+  const crest = (road.grade(distance + JUMP.reach) - road.grade(distance - JUMP.reach)) / (2 * JUMP.reach);
+  if (road.held || speed * 3.6 < JUMP.minKmh || -crest * speed * speed < JUMP.gravity) return null;
+  const climb = air.climb + JUMP.pop, flight = flightTime(road.grade, distance, speed, climb);
+  if (flight < JUMP.shortest) return null;
   air.airborne = true;
-  air.height = air.time = 0;
+  air.climb = climb;
+  air.height = air.time = air.roll = 0;
+  air.flight = flight;
+  air.flips = road.level ? 0 : flipsIn(flight);
+  air.flipSide = Math.sign(road.steer ?? 0) || (air.jumps % 2 ? -1 : 1);
   air.jumps += 1;
   return 'jump';
 }

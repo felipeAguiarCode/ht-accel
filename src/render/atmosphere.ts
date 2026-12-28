@@ -42,6 +42,9 @@ export interface Atmosphere {
   glareColor: THREE.Color;
   /** Street lamps, headlights and tail lights (0 off .. 1 full). */
   lamps: number;
+  /** Haze that receives light (R416): share scattered per kilometre by the road, and metres up to a third of it. */
+  haze: number;
+  hazeHeight: number;
 }
 
 /** Raw shader values (linear) for the sky and sea; hex for scene lights and fog. */
@@ -59,6 +62,7 @@ const DAY: Atmosphere = {
   cloud: hex('#fffaf0'), cloudOpacity: 0.6, smoke: hex('#e8e6e0'),
   // Threshold well above 1: only real light sources bloom (no white lane dashes, no sunlit paint).
   bloomStrength: 0.3, bloomThreshold: 1.35, glare: 0.8, glareColor: hex('#ffe2a8'), lamps: 0,
+  haze: 1.35, hazeHeight: 90,
 };
 
 const SUNSET: Atmosphere = {
@@ -71,6 +75,7 @@ const SUNSET: Atmosphere = {
   glitter: 1, glitterColor: rgb(1, 0.72, 0.42),
   cloud: hex('#ffc59c'), cloudOpacity: 0.72, smoke: hex('#ffd9a0'),
   bloomStrength: 0.35, bloomThreshold: 1.25, glare: 0.9, glareColor: hex('#ffad6a'), lamps: 0.3,
+  haze: 2, hazeHeight: 90,
 };
 
 /** Jungle: a humid morning, the haze of the falls in the third stage, a golden lagoon. */
@@ -81,12 +86,12 @@ const CANOPY: Atmosphere = {
   hemiSky: hex('#eaf8f4'), hemiGround: hex('#7d9a52'), hemi: 1.62,
   key: rgb(1, 0.92, 0.74), keyIntensity: 2.85,
   seaDeep: rgb(0.02, 0.27, 0.27), seaShallow: rgb(0.06, 0.52, 0.42), seaFar: rgb(0.50, 0.74, 0.74),
-  cloudOpacity: 0.75,
+  cloudOpacity: 0.75, haze: 1.9, hazeHeight: 70,
 };
 const FALLS: Atmosphere = {
   ...CANOPY,
   skyTop: rgb(0.065, 0.33, 0.80), skyHorizon: rgb(0.64, 0.85, 0.96),
-  fog: hex('#c0dae2'), fogNear: 95, fogFar: 1180, hemi: 1.74, keyIntensity: 2.7, cloudOpacity: 0.9,
+  fog: hex('#c0dae2'), fogNear: 95, fogFar: 1180, hemi: 1.74, keyIntensity: 2.7, cloudOpacity: 0.9, haze: 2,
 };
 const LAGOON: Atmosphere = {
   ...CANOPY,
@@ -102,7 +107,7 @@ const ZENITH: Atmosphere = {
   skyTop: rgb(0.030, 0.205, 0.66), skyHorizon: rgb(0.44, 0.73, 0.97), skyGlow: rgb(1, 0.92, 0.78), glow: 0.08,
   fog: hex('#bfdcf7'), fogNear: 260, fogFar: 1450,
   hemiSky: hex('#e6f2ff'), hemiGround: hex('#c9d8ea'), hemi: 1.82, key: rgb(1, 0.95, 0.84), keyIntensity: 2.95, environment: 0.7,
-  cloud: hex('#ffffff'), cloudOpacity: 1,
+  cloud: hex('#ffffff'), cloudOpacity: 1, haze: 1.1, hazeHeight: 130,
 };
 const SUNWAY: Atmosphere = {
   ...ZENITH,
@@ -121,12 +126,13 @@ const GLACIER: Atmosphere = {
   seaDeep: rgb(0.01, 0.05, 0.12), seaShallow: rgb(0.03, 0.14, 0.26), seaFar: rgb(0.05, 0.10, 0.20),
   glitter: 0.4, glitterColor: rgb(0.6, 0.78, 1), cloud: hex('#4c639a'), cloudOpacity: 0.45, smoke: hex('#a9b8d6'),
   bloomStrength: 0.5, bloomThreshold: 1.0, glare: 0.12, glareColor: hex('#bcd4ff'), lamps: 1,
+  haze: 1.1, hazeHeight: 60,
 };
 const EMBERS: Atmosphere = {
   ...GLACIER,
   skyTop: rgb(0.0075, 0.012, 0.038), skyHorizon: rgb(0.105, 0.066, 0.135), skyGlow: rgb(1, 0.30, 0.07), glow: 0.13,
   fog: hex('#33202f'), fogNear: 120, fogFar: 1260,
-  hemiSky: hex('#8fa6e4'), hemiGround: hex('#d2602c'), hemi: 1.55, keyIntensity: 1.8, cloud: hex('#6a5570'), smoke: hex('#c4aaa8'),
+  hemiSky: hex('#8fa6e4'), hemiGround: hex('#d2602c'), hemi: 1.55, keyIntensity: 1.8, cloud: hex('#6a5570'), smoke: hex('#c4aaa8'), haze: 1.5,
 };
 
 /** What the sky of a circuit is at shares of its course; the others keep the shared daylight. */

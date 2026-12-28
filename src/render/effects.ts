@@ -84,12 +84,20 @@ export const EFFECTS = {
   tuftLife: [0.22, 0.34] as const,
   tuftBlow: [0.1, 0.2] as const,
   tuftRest: [0.12, 0.34] as const,
-  tuftAlpha: 0.85,
-  heldFan: 0.5,
-  heldColumn: 0.42,
+  tuftAlpha: 0.6,
+  heldFan: 0.2,
+  heldColumn: 0.2,
+  /**
+   * R417, the slide of the reference: thin, pale smoke low behind both rear tyres, torn back along the way the car goes
+   * and a little outward, for as long as the slide lasts. Clouds per second and tyre, their life (s), and the share of the
+   * car's speed they keep.
+   */
+  tornRate: { high: 86, low: 40 },
+  tornLife: [0.24, 0.42] as const,
+  tornFollow: [0.8, 0.93] as const,
   columnGap: [0.46, 0.84] as const,
   /** The inner rear tyre's share of the outer one's smoke. */
-  smokeInner: 0.42,
+  smokeInner: 0.8,
   /** Fans take over from the thin lines across these speeds (km/h). */
   fanSpeed: [62, 118] as const,
   /** Flame licks per second per rear wheel at full heat. */
@@ -119,7 +127,7 @@ export const EFFECTS = {
 import { content } from '../content/catalog';
 const sparkDensity = content.effects.sparks ?? 1;
 for (const tier of ['high', 'low'] as const) {
-  for (const rate of [EFFECTS.smokeRate, EFFECTS.mistRate, EFFECTS.whiskerRate, EFFECTS.puffRate, EFFECTS.tuftRate]) rate[tier] *= content.effects.smoke ?? 1;
+  for (const rate of [EFFECTS.smokeRate, EFFECTS.mistRate, EFFECTS.whiskerRate, EFFECTS.puffRate, EFFECTS.tuftRate, EFFECTS.tornRate]) rate[tier] *= content.effects.smoke ?? 1;
   EFFECTS.flameRate[tier] *= content.effects.fire ?? 1;
 }
 
@@ -417,7 +425,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   scene.add(smokePool.mesh, flamePool.mesh, sparkPool.mesh, windPool.mesh);
   const light = new THREE.PointLight(0xff7a2a, 0, 9, 1.6);
   scene.add(light);
-  const carry = { smoke: [0, 0, 0, 0], mist: [0, 0, 0, 0], whiskers: [0, 0, 0, 0], puffs: [0, 0, 0, 0], tufts: [0, 0, 0, 0], flames: [0, 0, 0, 0], wind: 0, scrape: 0, underbody: 0 };
+  const carry = { smoke: [0, 0, 0, 0], mist: [0, 0, 0, 0], whiskers: [0, 0, 0, 0], puffs: [0, 0, 0, 0], tufts: [0, 0, 0, 0], torn: [0, 0, 0, 0], flames: [0, 0, 0, 0], wind: 0, scrape: 0, underbody: 0 };
   const lastWheels = Array.from({ length: 4 }, () => new THREE.Vector3());
   let lastWheelsValid = false;
   const lastScrapePoint = new THREE.Vector3();
@@ -573,6 +581,20 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
     p.size = rand(0.5, 0.75);
     p.grow = rand(1.5, 2.3);
     p.alpha = EFFECTS.tuftAlpha * rand(0.75, 1.15) * densityAlpha;
+  }
+
+  /** The smoke of a slide (R417): low, thin, and left behind faster than a tuft. */
+  function emitTorn(frame: EffectsFrame, at: THREE.Vector3, side: number, strength: number, age: number): void {
+    emitPuff(frame, at, side, strength, age);
+    const p = lastPuff!, follow = rand(EFFECTS.tornFollow[0], EFFECTS.tornFollow[1]), out = side * rand(0.4, 4.2);
+    p.vx = frame.velocity.x * follow + frame.right.x * out;
+    p.vz = frame.velocity.z * follow + frame.right.z * out;
+    p.vy = rand(0.1, 0.6) - (p.vx * roadUp.x + p.vz * roadUp.z) / roadUp.y;
+    p.ride = true;
+    p.life = rand(EFFECTS.tornLife[0], EFFECTS.tornLife[1]);
+    p.size = rand(0.45, 0.72);
+    p.grow = rand(1.5, 2.6);
+    p.alpha = rand(0.6, 0.92) * (0.4 + 0.6 * strength) * densityAlpha;
   }
 
   /** Emit `rate` per second from a wheel, spread over the path it travelled this frame (no gaps at speed). */
@@ -797,6 +819,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
             if (tuftClock[index] === 0) tuftClock[index] = was > 0 ? -rand(EFFECTS.tuftRest[0], EFFECTS.tuftRest[1]) : rand(EFFECTS.tuftBlow[0], EFFECTS.tuftBlow[1]);
             if (tuftClock[index] > 0) stream(carry.tufts, index, wheel, EFFECTS.tuftRate[quality] * density * (0.6 + 0.4 * strength), dt, (at, age) => emitTuft(frame, at, side, strength, age));
           }
+          if (rear && sliding) stream(carry.torn, index, wheel, EFFECTS.tornRate[quality] * density * (0.45 + 0.55 * strength) * fans, dt, (at, age) => emitTorn(frame, at, driftSide, strength, age));
           stream(carry.smoke, index, wheel, EFFECTS.smokeRate[quality] * rate * fans, dt, (at, age) => emitFan(frame, at, side, level, age));
           stream(carry.mist, index, wheel, EFFECTS.mistRate[quality] * rate * fans, dt, (at, age) => {
             emitJet('mist', frame, at, side, rand(0.1, 0.5), rand(0.26, 0.5) * (0.6 + 0.4 * level), rand(0, 0.3), rand(1.5, 2.7) * (0.55 + 0.45 * level),
@@ -982,11 +1005,22 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
       }
     },
     touchdown(frame, strength) {
-      const puffs = Math.round((quality === 'high' ? 6 : 3) * (0.4 + 0.6 * strength));
+      const puffs = Math.round((quality === 'high' ? 8 : 4) * (0.4 + 0.6 * strength));
+      // R417: a hard one also strikes sparks off the floor of the car and lights the road for a moment.
+      const hard = Math.max(0, strength - 0.35) / 0.65;
+      const sparks = Math.round((quality === 'high' ? 15 : 6) * hard * sparkDensity);
       for (const [index, side] of [[0, -1], [1, 1], [2, -1], [3, 1]] as const) {
-        const rear = index < 2;
-        for (let i = 0; i < (rear ? puffs : 1); i++) emitTuft(frame, frame.wheels[index], side, rear ? strength : 0.4 * strength, i * 0.012);
+        const rear = index < 2, wheel = frame.wheels[index];
+        for (let i = 0; i < (rear ? puffs : Math.ceil(puffs / 3)); i++) emitTuft(frame, wheel, side, rear ? strength : 0.5 * strength, i * 0.012);
+        for (let i = 0; i < sparks; i++) {
+          const back = rand(-6, 16), out = side * rand(-2, 9);
+          emitSpark(wheel.x - frame.right.x * side * rand(0, 0.5), wheel.y + 0.06, wheel.z - frame.right.z * side * rand(0, 0.5),
+            frame.velocity.x * 0.72 - frame.forward.x * back + frame.right.x * out, rand(0.8, 5.5),
+            frame.velocity.z * 0.72 - frame.forward.z * back + frame.right.z * out,
+            wheel.y, rand(0.16, 0.46), rand(0.02, 0.05), 1.4);
+        }
       }
+      light.intensity += 9 * hard;
     },
     twoWheelLanding(frame, side, strength) {
       // The tyres that were up come down: a puff each, and on a hard landing a short spray of sparks.

@@ -192,9 +192,9 @@ test('a flick toward the other side during a drift transfers it and keeps the co
   assert.ok(sim.state.comboScore >= combo);
 });
 
-test('neutral wheel ends the drift and banks it in under 2 s; counter-steer is quicker', () => {
-  const exitTime = (steer: number) => {
-    const sim = scenario({});
+test('neutral wheel ends the drift on a straight and banks it in under 2 s; in a bend counter-steer does (R417)', () => {
+  const exitTime = (steer: number, options: Parameters<typeof scenario>[0] = {}) => {
+    const sim = scenario(options);
     brakeDrift(sim, 0.8);
     sim.run(1.5, { ...IDLE, throttle: 1, steer: 0.8 });
     let time = 0;
@@ -206,10 +206,15 @@ test('neutral wheel ends the drift and banks it in under 2 s; counter-steer is q
     assert.ok(banked, `no bank for steer ${steer}`);
     return time;
   };
-  const neutral = exitTime(0);
+  const neutral = exitTime(0, { track: STRAIGHT });
   const counter = exitTime(-0.6);
   assert.ok(neutral < 2, `neutral exit ${neutral.toFixed(2)} s`);
-  assert.ok(counter < neutral, `counter ${counter.toFixed(2)} s vs neutral ${neutral.toFixed(2)} s`);
+  assert.ok(counter < 2, `counter ${counter.toFixed(2)} s`);
+  const sim = scenario({});
+  brakeDrift(sim, 0.8);
+  sim.run(1.5, { ...IDLE, throttle: 1, steer: 0.8 });
+  sim.run(1, { ...IDLE, throttle: 1, steer: 0 });
+  assert.ok(sim.state.drifting && sim.state.slip * DEG > 25, 'the bend keeps the slide open');
 });
 
 test('guard rail: a 350 km/h hit stays inside the rails and counts once; a 2° scrape is free', () => {
@@ -318,7 +323,8 @@ test('fuzz: random 10 s scripts on the real course never produce NaN or a spin p
       respawns += events.filter(event => event.type === 'respawn').length;
       for (const key of ['distance', 'lateral', 'speed', 'slip', 'yawOffset', 'steering', 'score'] as const) assert.ok(Number.isFinite(state[key]), `${key} is ${state[key]} (run ${run}, step ${i})`);
       // Wall impacts can leave a short sideways slide; the spin guard is about driving, so skip just-crashed states.
-      if (state.collisionCooldown === 0 && state.speed > 40) assert.ok(Math.abs(state.slip) * DEG <= 64, `spin ${state.slip * DEG}° (run ${run}, step ${i})`);
+      // Back tapped twice in a slide turns the car round on purpose (R419).
+      if (state.collisionCooldown === 0 && !state.backSpin && state.speed > 40) assert.ok(Math.abs(state.slip) * DEG <= 64, `spin ${state.slip * DEG}° (run ${run}, step ${i})`);
       assert.ok(Math.abs(state.lateral) <= RAIL_FACE + 1.6, `outside the rails ${state.lateral} (run ${run}, step ${i})`);
     }
   }

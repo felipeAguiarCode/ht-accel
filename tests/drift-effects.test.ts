@@ -231,15 +231,15 @@ test('R401: the smoke rises off the road, a curtain stands several metres tall a
     effects.update(STEP, driftFrame());
     for (const { axis } of smokeSprites(scene)) { assert.ok(axis.y > 0 || axis.lengthSq() === 0); tallest = Math.max(tallest, axis.y); }
   }
-  assert.ok(tallest > 1.2 && tallest < 3, `held curtain ${tallest.toFixed(1)} m`); // lower while it holds (R409)
+  assert.ok(tallest > .6 && tallest < 1.6, `held curtain ${tallest.toFixed(1)} m`); // low while it holds (R409, R417)
   run(effects, driftFrame({ drifting: false, slip: 0 }), 0.5, { t: 0 });
   assert.equal(effects.stats().smoke, 0);
   // The entry's curtain is there on its first frame and gone in about a third of a second.
   effects.smokeBurst(driftFrame(), 14);
   effects.update(STEP, driftFrame({ drifting: false, slip: 0 }));
   const entry = Math.max(...smokeSprites(scene).map(({ axis }) => axis.y));
-  // One frame in it stands at about 0.7 of its height: 1.07 m for the lowest one since R409 made the curtains smaller.
-  assert.ok(entry > 1 && entry < 6, `entry curtain ${entry.toFixed(2)} m`);
+  // One frame in it stands at about 0.7 of its height. Low since R417: the smoke of a slide stays by the tyres.
+  assert.ok(entry > .5 && entry < 6, `entry curtain ${entry.toFixed(2)} m`);
   let seconds = STEP;
   do { effects.update(STEP, driftFrame({ drifting: false, slip: 0 })); seconds += STEP; } while (effects.stats().smoke > 0 && seconds < 2);
   assert.ok(seconds > 0.28 && seconds < 0.45, `curtain lived ${seconds.toFixed(2)} s`);

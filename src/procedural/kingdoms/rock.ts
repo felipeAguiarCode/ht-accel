@@ -110,27 +110,50 @@ export function kingdomRock(options: THREE.MeshStandardMaterialParameters = {}, 
   return material;
 }
 
+/** The same stone on a rock that brings its own colours and no lava light (R416): the islets, the volcano. */
+export function stonework<T extends THREE.Material>(material: T): T {
+  material.userData.kingdomRock = { canopy: false, cold: true };
+  return material;
+}
+
 const STONE = /* glsl */`
   varying float vHeat; varying vec3 vRock, vRockUp;
+  // What the PBR light reads of the stone at this pixel (R416): the slope of its height (m/m, in the world) and how
+  // much of the roughness of the material it keeps.
+  vec3 stoneSlope = vec3(0.);
+  float stoneRough = 1.;
   float rockHash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
-  float rockNoise(vec3 p) {
-    vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-    vec4 low = vec4(rockHash(i), rockHash(i + vec3(1., 0., 0.)), rockHash(i + vec3(0., 0., 1.)), rockHash(i + vec3(1., 0., 1.)));
-    vec4 high = vec4(rockHash(i + vec3(0., 1., 0.)), rockHash(i + vec3(1., 1., 0.)), rockHash(i + vec3(0., 1., 1.)), rockHash(i + 1.));
-    vec4 n = mix(low, high, f.y);
-    return mix(mix(n.x, n.y, f.x), mix(n.z, n.w, f.x), f.z);
+  // Noise and its gradient.
+  vec4 rockField(vec3 p) {
+    vec3 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f), du = 6. * f * (1. - f);
+    float a = rockHash(i), b = rockHash(i + vec3(1., 0., 0.)), c = rockHash(i + vec3(0., 1., 0.)), d = rockHash(i + vec3(1., 1., 0.));
+    float e = rockHash(i + vec3(0., 0., 1.)), g = rockHash(i + vec3(1., 0., 1.)), h = rockHash(i + vec3(0., 1., 1.)), k = rockHash(i + 1.);
+    float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + h, k6 = a - b - e + g, k7 = -a + b + c - d + e - g - h + k;
+    return vec4(a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z,
+      du * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y));
   }
+  float rockNoise(vec3 p) { return rockField(p).x; }
   // Streaks down the faces, layers across them and cracks; on flat ground, soft patches.
   vec3 stone(vec3 color) {
-    float steep = 1. - smoothstep(.45, .85, abs(vRockUp.y)), far = clamp(length(vRock - cameraPosition) / 420., 0., 1.);
-    float broad = rockNoise(vRock * vec3(.085, .050, .085)), streak = rockNoise(vRock * mix(vec3(.35), vec3(.62, .075, .62), steep));
-    float tone = .66 + .34 * broad + .30 * streak;
+    float away = length(vRock - cameraPosition), pixel = max(length(dFdx(vRock)), length(dFdy(vRock)));
+    float steep = 1. - smoothstep(.45, .85, abs(vRockUp.y)), far = clamp(away / 420., 0., 1.);
+    // One scale everywhere: a scale that follows the slope would pack the noise into fine stripes far from the origin.
+    const vec3 grainy = vec3(.62, .075, .62);
+    vec4 broad = rockField(vRock * vec3(.085, .050, .085)), streak = rockField(vRock * grainy);
+    float tone = .66 + .34 * broad.x + .30 * streak.x;
+    stoneSlope = broad.yzw * vec3(.085, .050, .085) * mix(1.6, 4.2, steep) + streak.yzw * grainy * mix(.22, .85, steep) * (1. - smoothstep(.5, 1.4, pixel));
     if (far < 1. && steep > 0.) {
-      float crack = abs(rockNoise(vRock * vec3(.55, .045, .55) + 7.) - .5) * 2., grit = rockNoise(vRock * vec3(1.7, .9, 1.7));
-      tone += (.16 * grit - .04) * (1. - far);
-      tone *= 1. - .30 * steep * (1. - far) * (1. - smoothstep(.0, .07, crack)) * smoothstep(.42, .62, broad);
+      const vec3 crackScale = vec3(.55, .045, .55), gritScale = vec3(1.7, .9, 1.7), fineScale = vec3(5.3, 3.1, 5.3);
+      vec4 split = rockField(vRock * crackScale + 7.), grit = rockField(vRock * gritScale);
+      float crack = abs(split.x - .5) * 2., x = min(crack / .07, 1.), deep = CRACKED * smoothstep(.42, .62, broad.x) * (1. - far);
+      tone += (.16 * grit.x - .04) * (1. - far);
+      tone *= 1. - .30 * steep * deep * (1. - x * x * (3. - 2. * x));
+      stoneSlope += steep * split.yzw * crackScale * sign(split.x - .5) * 1.1 * x * (1. - x) * 6. * deep * (1. - smoothstep(.12, .4, pixel));
+      stoneSlope += steep * grit.yzw * gritScale * .24 * (1. - smoothstep(.18, .55, pixel));
+      if (pixel < .2) stoneSlope += steep * rockField(vRock * fineScale).yzw * fineScale * .055 * (1. - smoothstep(.06, .2, pixel));
+      stoneRough = 1. - .34 * steep * (1. - far) * grit.x * smoothstep(.3, .8, streak.x);
     }
-    return color * mix(mix(.86 + .28 * broad, 1., .3), tone, steep);
+    return color * mix(mix(.86 + .28 * broad.x, 1., .3), tone, steep);
   }
   vec3 treetops(vec3 color) {
     float away = smoothstep(150., 330., length(vRock - cameraPosition)) * smoothstep(.55, .85, vRockUp.y) * step(2.2, vRock.y);
@@ -148,17 +171,26 @@ const STONE = /* glsl */`
 `;
 
 /** Lava light (R403): the rock near it glows by itself, orange at the foot and red higher up. */
-export function applyKingdomRock(source: THREE.Material, toon: THREE.MeshToonMaterial): void {
-  const drawn = source.userData.kingdomRock as { canopy: boolean } | undefined;
+export function applyKingdomRock(source: THREE.Material, material: THREE.Material): void {
+  const drawn = source.userData.kingdomRock as { canopy: boolean; cold?: boolean } | undefined;
   if (!drawn) return;
-  const compile = toon.onBeforeCompile.bind(toon), key = toon.customProgramCacheKey();
-  toon.customProgramCacheKey = () => key + '-kingdom-rock' + (drawn.canopy ? '-canopy' : '');
-  toon.onBeforeCompile = (shader, renderer) => {
+  const compile = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => key + '-kingdom-rock' + (drawn.canopy ? '-canopy' : drawn.cold ? '-cold' : '');
+  material.onBeforeCompile = (shader, renderer) => {
     compile(shader, renderer);
-    shader.vertexShader = 'attribute float heat; varying float vHeat; varying vec3 vRock, vRockUp;\n' + shader.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vHeat = heat; vRock = (modelMatrix * vec4(position, 1.)).xyz; vRockUp = normal;');
-    shader.fragmentShader = STONE + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      diffuseColor.rgb = ${drawn.canopy ? 'treetops(stone(diffuseColor.rgb))' : 'stone(diffuseColor.rgb)'};`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    shader.vertexShader = (drawn.cold ? 'const float heat = 0.;' : 'attribute float heat;') + ' varying float vHeat; varying vec3 vRock, vRockUp;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 rockAt = vec4(position, 1.); vec3 rockUp = normal;
+        #ifdef USE_INSTANCING
+          rockAt = instanceMatrix * rockAt; rockUp = normalize(mat3(instanceMatrix) * rockUp);
+        #endif
+        vHeat = heat; vRock = (modelMatrix * rockAt).xyz; vRockUp = rockUp;`);
+    // Cracks belong to the columns: on the round islets they read as lines drawn on the rock.
+    shader.fragmentShader = `const float CRACKED = ${drawn.cold ? '0.' : '1.'};\n` + STONE + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb = ${drawn.canopy ? 'treetops(stone(diffuseColor.rgb))' : 'stone(diffuseColor.rgb)'};`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor *= stoneRough;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = leanNormal(normal, stoneSlope);')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float heat = clamp(vHeat, 0., 1.);
       totalEmissiveRadiance += (diffuseColor.rgb * 1.5 + .05) * mix(vec3(.72, .07, .012), vec3(1.25, .42, .08), heat) * heat * heat;`);
   };

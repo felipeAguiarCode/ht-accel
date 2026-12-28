@@ -358,8 +358,9 @@ export function createHud(root: HTMLElement): RaceHud {
         text('angle', `${Math.floor(degrees)}°`);
         // The marker rides a full-width layer moved by the compositor (R293: `left` laid the panel out every frame).
         setStyle(el.balanceRun, 'transform', `translateX(${clamp(degrees / 60 * 100, 0, 100).toFixed(1)}%)`);
-        el.balance.classList.toggle('sweet', state.drifting && degrees >= 20 && degrees <= 45);
-        el.balance.classList.toggle('danger', state.drifting && (degrees > 50 || Math.abs(state.lateral) > 6.6));
+        // The reverse drift is asked for: no alarm for its angle (R419).
+        el.balance.classList.toggle('sweet', state.drifting && (state.backSpin || degrees >= 20 && degrees <= 45));
+        el.balance.classList.toggle('danger', state.drifting && (degrees > 50 && !state.backSpin || Math.abs(state.lateral) > 6.6));
         const tier = String(Math.min(4, Math.floor(chain.multiplier / 2)));
         if (el.chain.dataset.tier !== tier) el.chain.dataset.tier = tier;
       } else shownChain = 0;

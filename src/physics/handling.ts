@@ -233,6 +233,19 @@ export const COMMON = {
   spinGuardAngle: 64 * DEG,
   spinGuardGain: 2.5,
   spinLimitAngle: 74 * DEG,
+  /**
+   * R419, the backwards slide: how far round it is held (rad), how fast the car turns at 137 and at 288 km/h (rad/s, a
+   * turn in 1.1 to 0.8 s), how early it slows down for the end of the turn (1/s), and the limits of the yaw.
+   */
+  spinBack: 158 * DEG,
+  spinRate: [6, 8.4],
+  spinEase: 7,
+  spinGain: 16,
+  spinYawAccel: 55,
+  spinYawRate: 10,
+  /** R417: a bend sharper than this (1/m) toward the slide's side holds the slide with the wheel let go, as open as this share of the wheel. */
+  holdBend: 1 / 420,
+  holdSteer: 0.45,
   /** Carve: share of the road curvature followed when sliding against the bend, and the look-ahead (s). */
   againstCurveShare: 0.6,
   curvatureLookAhead: 0.35,

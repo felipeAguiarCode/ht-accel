@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getRoadSample, sceneryPoint } from '../../track';
 import { addInstances, getRoadClearance, hash } from '../../world/common';
+import { stonework } from '../kingdoms/rock';
 
 const strata = [0, .095, .38, .64, .83, .96, 1];
 const widths = [1.17, 1.1, .89, .74, .65, .66, .49];
@@ -70,7 +71,7 @@ export function addOrangeIslets(root: THREE.Group, length: number): void {
     }
   }
   if (stones.length) {
-    const island = new THREE.Mesh(mergeGeometries(stones), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .96 }));
+    const island = new THREE.Mesh(mergeGeometries(stones), stonework(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .96 })));
     island.name = 'layered islands and cliffs';
     island.receiveShadow = true;
     root.add(island);

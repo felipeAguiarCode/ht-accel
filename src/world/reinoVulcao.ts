@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { addAirLight } from '../render/airLights';
 import { buildMassif, massifHeight } from '../procedural/massif';
 import { createOrangeTrack } from '../procedural/orangeTrack/track';
 import { createTrackGates } from '../procedural/orangeTrack/trackGates';
+import { stonework } from '../procedural/kingdoms/rock';
 import { RAIL_OFFSET, ROSSO_TRACK, TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../track';
 import { addInstances, ease, getRoadClearance, getTerrainStrip, hash, type Chunk, type Materials, type WorldTheme } from './common';
 import { massifMesh } from './touge';
@@ -16,7 +18,7 @@ const matrix = new THREE.Matrix4();
 const rotation = new THREE.Quaternion();
 const size = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
-const material = (options: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: .94, ...options });
+const material = (options: THREE.MeshStandardMaterialParameters) => stonework(new THREE.MeshStandardMaterial({ roughness: .94, ...options }));
 
 function lavaTexture(): THREE.DataTexture {
   const side = 64;
@@ -97,6 +99,8 @@ function addCrater(root: THREE.Group, x: number, y: number, z: number, radius: n
   molten.rotation.x = -Math.PI / 2;
   molten.position.set(x, y + height * .815, z);
   root.add(molten);
+  // The glow that stands over the crater.
+  addAirLight(root, { x, y: y + height * .97, z, color: '#ff4a10', power: 3, radius: radius * .62, carry: 1500 });
   for (const direction of [1.23, 2.98, 4.79]) {
     vertices.length = indices.length = uv.length = 0;
     for (let row = 0; row <= 6; row++) {
@@ -231,6 +235,10 @@ export function volcanoTheme(closed = false): WorldTheme {
           const stream = new THREE.Mesh(river, materials.volcanoLava);
           stream.name = 'Lava channel outside the guardrail';
           chunk.group.add(stream);
+          for (let s = Math.ceil(chunk.start / 40) * 40; s < chunk.end; s += 40) {
+            const y = ground(s, side * riverCenter(s)) + 2;
+            addAirLight(chunk.group, { x: point.x, y, z: point.z, color: '#ff4408', power: .32, radius: 26, carry: 220 });
+          }
         }
         for (let s = Math.ceil(chunk.start / 13) * 13; s < chunk.end; s += 13) {
           const seed = s * .36 + side * 48;

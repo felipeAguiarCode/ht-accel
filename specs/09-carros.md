@@ -380,3 +380,21 @@ Corrida de quatro carros em Ultra: de 54,1 a 56,9 FPS (Twin Mill, de controle, 5
 O ano do 917-RS AI (2025) não foi confirmado em fonte externa. Potência e câmbio são calibração de jogo.
 
 Arquivos: `source-assets/procedural-cars/`, `src/content/proceduralGarage.ts`, `proceduralOptics.ts`, `vehicleSetup.ts`. Testes: `tests/cars.test.ts`; `npm test` 525/525.
+
+## R420 · 2026-12-28 12:47 · ✅ Feito
+
+> Aplique efeitos clear coat para dar um efeito shine nas pinturas dos carros
+
+**Critérios de aceite:**
+- [x] A pintura de todos os carros tem uma camada de verniz, com reflexo nítido por cima da cor, visível em capturas de antes e depois na garagem e na corrida
+- [x] Só a pintura recebe o verniz: vidro, pneu, plástico, metal cru e lanternas ficam como estavam, e a cor e os desenhos do carro continuam legíveis
+- [x] Vale para o carro do jogador e para os rivais, sem o brilho estourar à noite nem de dia
+- [x] 0 erros de console, FPS sem queda perceptível e nenhum programa novo estreando na contagem da largada
+
+**Como ficou:** - **Agora** a pintura dos doze carros tem uma camada polida, com reflexos nítidos que correm pelo capô, pelo teto e pelas asas. Antes a camada era fina e fosca (intensidade de 0,3 a 0,85 e rugosidade de 0,1 a 0,25; agora 1 e 0,035).
+- **Só a pintura mudou.** Vidro, pneu, plástico, metal cru e as chapas acetinadas do Rivited ficaram iguais. As letras das pinturas continuam legíveis.
+- **Fotos:** os doze carros na garagem, no mesmo ângulo, antes e depois.
+- **Na corrida:** o mesmo quadro nas duas versões, com o Chicane a 12% da Forja Solar (dia) e do Reino do Gelo (noite). O verniz aparece nos para-lamas, no capô e no contorno das rodas, mais discreto à noite; nada estoura e TEKU, GT, JUMO e WESCO continuam legíveis. O RD-02, que tem pouca pintura à vista, mostra menos.
+- Nota técnica: `.docs/technical/paint-clear-coat.md`.
+
+Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.

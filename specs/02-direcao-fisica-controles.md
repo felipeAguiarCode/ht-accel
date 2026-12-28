@@ -1184,3 +1184,42 @@ O número é drift, duas rodas ou os dois alternados. Um rival sem entrada usa u
 **Como ficou:** Direção arcade refeita a partir dos três vídeos: o drift chega a 35° em 0,35 s (antes 0,49 s), perde 6,1% da velocidade (antes 11,4%), ganha velocidade de lado e fecha em 0,44 s (antes 1,35 s). Curva em grip a 310 km/h sem batida. Saltos em cristas nas oito pistas.
 
 A IA ficou de 1% a 7% mais rápida e os relógios não mudaram, então a folga aumentou. FPS na Forja a 250 km/h em drift: 60 antes e depois, com 1% mais lento de 57,5–59,2 para 59,2–59,5. Quatro rivais juntos terminam nas oito pistas sem respawn. Nota técnica: `.docs/technical/track-frame-jumps.md`. Testes: `tests/arcade-handling.test.ts`. Detalhes em `docs/verification.md`, R410.
+
+## R419 · 2026-12-28 12:40 · ✅ Feito
+
+> Implemente também a possibilitar de estar fazendo drift e ficar apertando para trás e dependendo da velocidade o carro fazer um backreserve drift sem parar de acelerar
+
+**Critérios de aceite:**
+- [x] Em drift, com o acelerador apertado, tocar várias vezes para trás faz o carro girar e seguir de ré no drift, sem perder a aceleração
+- [x] O giro depende da velocidade: abaixo da mínima ele não acontece, e o drift comum continua como era
+- [x] O jogador sai do drift de ré para a frente de forma controlada, sem rodar sozinho nem ficar preso de costas
+- [x] Funciona no teclado, no controle e no volante, e a freada e a entrada de drift por toque no freio continuam iguais fora dele
+- [x] Testes automáticos cobrem a entrada, a velocidade mínima, a aceleração mantida e a saída
+
+**Como ficou:** - **Como fazer:** no meio de um drift, com o acelerador no fundo, dois toques no freio em até 0,75 s, ou segurar. Vale no teclado, no controle, no volante e no toque, porque todos passam pelo mesmo comando.
+- **O que acontece**, a 250 km/h: o carro gira de 40° até 160°, desliza de ré e completa a volta em cerca de 1,2 s, com a velocidade subindo de 252 para 265 km/h. Cada toque a mais segura a ré por mais meio segundo, até um limite de 0,35 s a 140 km/h e 2,2 s a 280 km/h.
+- **Abaixo de 140 km/h** não acontece.
+- **Não mudou:** o toque de freio que inicia o drift, o freio fora do drift e os rivais, que não fazem a manobra.
+- **Painel:** o medidor de ângulo não entra em alerta durante a manobra, e aparece REVERSE DRIFT.
+
+Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.
+
+## R421 · 2026-12-28 12:47 · ✅ Feito
+
+> Com base nos vídeos que te mandei analise os flips no ar, os carros devem fazer pelo
+> Menos um no ar sozinhos sempre que possível
+
+**Critérios de aceite:**
+- [x] Os flips dos vídeos estão medidos na nota: eixo, tempo por volta, quantas voltas por salto e o que a câmera faz
+- [x] Em todo salto com tempo de voo suficiente o carro dá pelo menos um flip completo sozinho, sem comando do jogador, e mais de um nos saltos longos
+- [x] O carro sempre pousa sobre as quatro rodas, com o giro completo, e não atravessa a pista enquanto gira
+- [x] Vale para o jogador e para os rivais
+- [x] Testes automáticos cobrem o voo curto (sem flip), o flip completo e o flip múltiplo
+
+**Como ficou:** - **O que os vídeos mostram:** o carro gira em torno do próprio comprimento, de 0,65 a 0,84 s por volta, duas ou três voltas por salto, e nivela de 0,1 a 0,25 s antes de tocar. A câmera não gira com ele.
+- **Agora** todo voo com pelo menos 0,73 s tem um giro completo e automático; os longos têm dois ou três. O jogo calcula o tempo de voo na saída da rampa, e por isso a volta sempre fecha e o carro pousa nivelado, sobre as quatro rodas.
+- **Na corrida**, por carro: 23 a 24 giros na Forja Solar, 17 no Reino da Selva, 19 a 20 no Reino das Nuvens, 13 no Reino do Gelo, 11 na Volta da Caldera, 7 no Reino do Vulcão, 6 a 8 no Pico Cobalto e 2 no Anel do Âmbar.
+- **Sem giro:** voos curtos demais para uma volta inteira, como o do relevo de 940 m do Anel do Âmbar (0,4 s).
+- **Nenhum canto da carroceria** entra na pista durante o giro, em nenhum dos 58 saltos, a 160, 220, 280 e 340 km/h.
+
+Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.

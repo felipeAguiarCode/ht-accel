@@ -84,7 +84,7 @@ export function registerMountainTerrain(material: THREE.Material, depth: Mountai
 }
 
 /** Apply the same treatment after the terrain has been shaded by the world renderer. */
-export function applyMountainTerrain(source: THREE.Material, material: THREE.MeshToonMaterial): void {
+export function applyMountainTerrain(source: THREE.Material, material: THREE.Material): void {
   const depth = terrainDepths.get(source);
   if (!depth) return;
   const compile = material.onBeforeCompile.bind(material);

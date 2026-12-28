@@ -36,6 +36,11 @@ export const WALL_MARKS = { dash: .60, dashWidth: .115, crease: 1.0, lip: 1.06, 
 /** Seven dashes in each piece, lit over 24% of their spacing; pins at the joints: a large one between two small ones. */
 export const DASHES = { perPiece: 7, share: .24 };
 export const PINS = { radius: 1.68, small: .62, gap: 3.5 };
+/**
+ * The plastic as a PBR surface (R416): roughness of the clean mould, of the lanes the tyres scuff, of the walls, of the
+ * glossy pins and of the hull; relief in metres of the pins and of the grooves.
+ */
+export const PLASTIC = { clean: .30, scuffed: .46, wall: .26, pin: .20, hull: .58, pinRise: .030, groove: .012, grooveHalf: .045 };
 /** Lateral offset (added to the rail) from which the UVs belong to the underside. */
 export const UNDERSIDE = 6;
 
@@ -73,7 +78,6 @@ export function mouldGrain(): THREE.CanvasTexture {
 export function mouldedMaterial(uniforms: MouldedUniforms, options: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ roughness: .36, ...options });
   material.userData.proceduralSurface = material.userData.mouldedTrack = true;
-  material.userData.surfaceFinish = 'moulded';
   translucent(material, 'plastic');
   moulded.set(material, uniforms);
   return material;
@@ -93,6 +97,15 @@ const FRAGMENT = /* glsl */ `
   uniform vec2 deckLine;
   uniform float deckGlow;
   uniform float deckRush;
+  // What the PBR light reads of the surface at this pixel (R416).
+  float deckRough = 1.;
+  vec2 deckSlope = vec2(0.);
+
+  // Slope of a rounded groove at this distance from its middle; it fades out before it gets thinner than the pixel.
+  float grooveSlope(float offset, float pixel) {
+    float x = min(abs(offset) / ${number(PLASTIC.grooveHalf)}, 1.);
+    return sign(offset) * 6. * x * (1. - x) * ${number(PLASTIC.groove / PLASTIC.grooveHalf)} * (1. - smoothstep(.3, 1., pixel / ${number(PLASTIC.grooveHalf)}));
+  }
 
   // One set of strokes: lanes lane m wide, each cut into runs of run m of its own brightness. A lane narrower than
   // the pixel fades out. x: light strokes, y: dark ones.
@@ -132,7 +145,12 @@ const FRAGMENT = /* glsl */ `
     float edge = deckEdges.x, rise = side - deckEdges.y;
     // The walls are a thin skin; the deck lets a little of the sky through to its underside (R405).
     subsurfaceThin = rise > ${number(UNDERSIDE)} ? .42 : mix(.16, 1., smoothstep(-.3, .25, rise));
-    if (rise > ${number(UNDERSIDE)}) return wall.rgb * grain * .5;
+    if (rise > ${number(UNDERSIDE)}) { deckRough = ${number(PLASTIC.hull)}; return wall.rgb * grain * .5; }
+    // Tyres scuff the two lanes most cars take; the walls keep the shine of the mould.
+    float driven = (1. - smoothstep(.5, 2.1, abs(side - edge * .42))) * step(side, edge);
+    float scuff = clamp((1. - grain.g) * 2.6, 0., 1.);
+    deckRough = mix(${number(PLASTIC.clean)}, ${number(PLASTIC.scuffed)}, clamp(.62 * driven + scuff, 0., 1.));
+    deckRough = mix(deckRough, ${number(PLASTIC.wall)} + .12 * scuff, smoothstep(-.1, .1, side - edge));
 
     float middle = clamp((edge * stripe.a - side) / pixel.x + .5, 0., 1.) * step(.01, stripe.a);
     float floorLights = step(.5, deck.a) * step(deck.a, 1.5), hexagons = step(1.5, deck.a);
@@ -156,6 +174,9 @@ const FRAGMENT = /* glsl */ `
     float groove = .50 * deckBand(joint, .055, pixel.y) + .30 * deckBand(side - edge * .56, .034, pixel.x)
       + .42 * deckBand(side - edge, .045, pixel.x) + .38 * deckBand(rise - ${number(WALL_MARKS.crease)}, .05, pixel.x);
     colour *= 1. - groove;
+    float outward = sign(vDeck.x);
+    deckSlope = vec2(outward * (grooveSlope(side - edge * .56, pixel.x) + grooveSlope(side - edge, pixel.x) + grooveSlope(rise - ${number(WALL_MARKS.crease)}, pixel.x)), grooveSlope(joint, pixel.y));
+    deckRough = mix(deckRough, .75, clamp(groove, 0., 1.));
     colour += .10 * deckBand(joint - .06, .05, pixel.y) + .07 * deckBand(side - edge * .56 - .04, .035, pixel.x);
 
     // The pins that lock two pieces together.
@@ -164,7 +185,13 @@ const FRAGMENT = /* glsl */ `
     float line = along - deckLine.x;
     pin -= 100. * step(abs(line - floor(line / deckLine.y + .5) * deckLine.y), 8.);
     vec3 face = mix(vec3(.055, .235, .73), vec3(.135, .45, .93), smoothstep(.05, .26, pin));
-    colour = mix(colour, face, clamp(pin / pinEdge + .5, 0., 1.));
+    float onPin = clamp(pin / pinEdge + .5, 0., 1.);
+    colour = mix(colour, face, onPin);
+    deckRough = mix(deckRough, ${number(PLASTIC.pin)}, onPin);
+    // A chamfer around the pin and a shallow dish in the middle of it.
+    vec2 fromPin = length(vec2(vDeck.x, joint)) < ${number(PINS.radius)} + .3 ? vec2(vDeck.x, joint) : vec2(vDeck.x, joint - sign(joint) * ${number(PINS.gap)});
+    float rim = clamp(pin / .10, 0., 1.), dish = clamp((pin - .22) / .40, 0., 1.);
+    deckSlope = mix(deckSlope, -fromPin / max(length(fromPin), .001) * ${number(PLASTIC.pinRise)} * 6. * (rim * (1. - rim) / .10 - .35 * dish * (1. - dish) / .40) * (1. - smoothstep(.03, .12, max(pixel.x, pixel.y))), onPin);
 
     // Yellow and black along the top of the walls of a tight bend.
     float lip = clamp((rise - ${number(WALL_MARKS.lip)}) / pixel.x + .5, 0., 1.) * clamp((${number(WALL_MARKS.lipEnd)} - rise) / pixel.x + .5, 0., 1.);
@@ -189,19 +216,21 @@ const FRAGMENT = /* glsl */ `
   }
 `;
 
-/** Adds the moulded surface to the toon version of a material made by `mouldedMaterial`. */
-export function applyMouldedTrack(source: THREE.Material, toon: THREE.MeshToonMaterial): void {
+/** Adds the moulded surface to the material that draws one made by `mouldedMaterial`. */
+export function applyMouldedTrack(source: THREE.Material, material: THREE.Material): void {
   const uniforms = moulded.get(source);
   if (!uniforms) return;
-  const compile = toon.onBeforeCompile.bind(toon);
-  const key = toon.customProgramCacheKey();
-  toon.customProgramCacheKey = () => key + '-moulded-track';
-  toon.onBeforeCompile = (shader, renderer) => {
+  const compile = material.onBeforeCompile.bind(material);
+  const key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => key + '-moulded-track';
+  material.onBeforeCompile = (shader, renderer) => {
     compile(shader, renderer);
     Object.assign(shader.uniforms, uniforms, { deckRush });
     shader.vertexShader = VERTEX + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDeck = uv * 7.0;');
     shader.fragmentShader = FRAGMENT + shader.fragmentShader
       .replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n vec3 deckLight;\n diffuseColor.rgb = mouldedTrack(diffuseColor.rgb, deckLight);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = deckRough;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = leanAlong(normal, vDeck, deckSlope);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += deckLight;');
   };
 }

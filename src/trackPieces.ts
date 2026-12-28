@@ -141,20 +141,35 @@ export function heightProfile(knots: readonly (readonly [distance: number, heigh
   };
 }
 
-/** The brow of a jump (R410): how high it stands and half the length of road it takes (m). */
-export const BROW = { height: 0.95, reach: 52 } as const;
+/** A jump (R418): where its lip is (m) and what it is, a swell of the road or a bridge the road climbs onto. */
+export interface Jump { at: number; kind: 'relief' | 'bridge' }
 
 /**
- * Brows on a course: the road swells gently, breaks at the top and falls away, so a car at speed leaves the ground
- * (src/physics/air.ts). Both ends meet the road's own slope.
+ * How high the lip stands and how long the road takes to climb to it and to fall away behind it (m). The climb steepens
+ * all the way to the lip, so the car leaves with an upward speed, and the long way down is where it lands.
  */
-export function withBrows(height: (distance: number) => number, brows: readonly number[], size: { height: number; reach: number } = BROW): (distance: number) => number {
+export const JUMP_SHAPES: Readonly<Record<Jump['kind'], { height: number; up: number; down: number }>> = {
+  relief: { height: 2.3, up: 50, down: 66 },
+  bridge: { height: 6, up: 88, down: 118 },
+};
+/** Half the length of road that rounds off the lip and both feet (m). */
+const JUMP_EASE = 6;
+
+/** Height a jump adds to the road, `along` metres past its lip. */
+export function jumpHeight(kind: Jump['kind'], along: number): number {
+  const { height, up, down } = JUMP_SHAPES[kind];
+  if (along <= -up - JUMP_EASE || along >= down + JUMP_EASE) return 0;
+  const raw = (x: number) => x <= 0 ? height * Math.max(0, 1 + x / up) ** 2 : height * (1 - smoothstep(0, down, x));
+  let sum = 0;
+  for (let i = -6; i <= 6; i++) sum += raw(along + i * JUMP_EASE / 6) * (Math.abs(i) === 6 ? .5 : 1);
+  return sum / 12;
+}
+
+/** The jumps of a course on top of its own height: both feet meet the slope of the road. */
+export function withJumps(height: (distance: number) => number, jumps: readonly Jump[]): (distance: number) => number {
   return distance => {
     let y = height(distance);
-    for (const at of brows) {
-      const u = (distance - at) / size.reach;
-      if (u > -1 && u < 1) y += size.height * Math.cos(u * Math.PI / 2) ** 2;
-    }
+    for (const { at, kind } of jumps) y += jumpHeight(kind, distance - at);
     return y;
   };
 }
