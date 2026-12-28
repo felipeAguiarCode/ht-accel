@@ -1,0 +1,1 @@
+import{b as n}from"./chunks/chunk-C72Z5TCJ.js";import"./chunks/chunk-Q2AQAUIK.js";var r=self,t=n();r.onmessage=({data:s})=>{try{let e=t(s);r.postMessage({id:s.id,channels:e},e.map(o=>o.buffer))}catch(e){r.postMessage({id:s.id,error:String(e)})}};
