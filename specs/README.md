@@ -6,7 +6,7 @@ Pedidos enviados enquanto um trabalho estava em andamento também entram (eles f
 
 | Status | Quantidade |
 | --- | ---: |
-| ✅ Feito | 400 |
+| ✅ Feito | 401 |
 | 🟡 Parcial | 1 |
 | ⏳ Pendente | 0 |
 | ↪️ Substituído | 9 |
@@ -27,7 +27,7 @@ Pedidos enviados enquanto um trabalho estava em andamento também entram (eles f
 | [Áudio: motor, efeitos, menus e rádio](08-audio.md) | 18 | — |
 | [Carros e modelos 3D](09-carros.md) | 32 | — |
 | [Pistas, cenários, cursos e objetivos](10-pistas-e-fases.md) | 33 | — |
-| [Sistema, desempenho e regras gerais](11-sistema.md) | 22 | R294 |
+| [Sistema, desempenho e regras gerais](11-sistema.md) | 23 | R294 |
 
 ## Em aberto
 

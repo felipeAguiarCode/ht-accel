@@ -3576,3 +3576,10 @@ Teste no navegador headless e sem som (`--mute-audio`, R215), com `?debug`, serv
 - **Teste corrigido:** a cortina de fumaça da entrada do drift (R401) ficou mais baixa no R409, mas o limite do teste continuou em 1,2 m. No primeiro quadro ela pode ter cerca de 1,07 m, e o teste falhava em 11 de 60 rodadas. Com o limite de 1 m, passou 150 de 150.
 
 **Checagens:** `npm test` 570/570 e `tsc` limpo. O jogo não mudou desde as checagens do R413.
+
+## R415 · Só a versão atual no ht-accel (2026-12-28)
+
+**Pedido:** "Remova esses dois commits antigos conflituosos, preserve esse jogo nessa versão que temos aqui"
+
+- **Agora** o `ht-accel` tem só a `main`, com a versão do jogo desta pasta. A branch `acceleracers-main` do R414 foi apagada, com os commits `d3fd378` e `413fb09`.
+- **Não mudou:** nenhum arquivo do jogo. O repositório antigo `acceleracers` ainda tem os dois commits.

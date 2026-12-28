@@ -590,3 +590,15 @@ Testes: `tests/r413-memory.test.ts` (11 novos); `npm test` 570/570.
 - **Teste corrigido:** o de fumaça do R401 falhava em cerca de 1 a cada 5 rodadas, porque o limite de altura era anterior ao R409. Passou 150 de 150 depois do ajuste. O jogo não mudou.
 
 Checagens antes do commit: `npm test` 570/570 e `tsc` limpo.
+
+## R415 · 2026-12-28 10:32 · ✅ Feito
+
+> Remova esses dois commits antigos conflituosos, preserve esse jogo nessa versão que temos aqui
+
+**Critérios de aceite:**
+- [x] O ht-accel não tem mais a branch acceleracers-main nem os commits d3fd378 e 413fb09 em nenhuma branch
+- [x] A main do ht-accel continua com a versão do jogo desta pasta, sem nenhum arquivo do jogo alterado
+
+**Como ficou:** A branch `acceleracers-main` foi apagada do `ht-accel`, e com ela saíram os commits `d3fd378` (publicação no GitHub Pages) e `413fb09` (outra integração de cinco carros). O repositório tem só a `main`, com a versão do jogo desta pasta. Nenhum arquivo do jogo mudou.
+
+O repositório antigo `acceleracers` não foi alterado e ainda tem os dois commits.
