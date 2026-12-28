@@ -3566,3 +3566,13 @@ Teste no navegador headless e sem som (`--mute-audio`, R215), com `?debug`, serv
 **Checagens:** `npm test` 570/570, `tsc` limpo, `npm run build` ok. No jogo (headless), 0 erros de console: `smoke`, `menus`, `menu-load`, `loading`, `race-entry`, `arcade-order`, `rolling-intro`, `body-reuse`, `memory-phases`. Contexto gráfico perdido e recuperado na seleção de carro e na corrida. `start-debuts` nos quatro modos: 0 efeitos e 0 programas estreando na contagem.
 
 **Condições:** C: é um HD mecânico e outra sessão usou placa e disco durante as medições. Por isso as comparações foram feitas alternando as duas versões.
+
+## R414 · Repositório novo ht-accel (2026-12-28)
+
+**Pedido:** "Leve tudo para um novo repo chamado ht-accel"
+
+- **Agora** o projeto está em `felipeAguiarCode/ht-accel` (privado), com todo o histórico, os três vídeos do Git LFS e o trabalho que ainda não tinha commit (`760bfd7`). O repositório antigo não foi alterado.
+- **Commits que só estavam no GitHub:** o repositório antigo tinha dois, de 26/12, que esta pasta não conhecia (`d3fd378`, publicação no GitHub Pages, e `413fb09`, outra integração de Celero GT, Chicane, Hollowback, Twin Mill e 917-RS AI). Estão intactos na branch `acceleracers-main`, sem junção com a `main`: seriam 21 conflitos, quase todos nos mesmos cinco carros.
+- **Teste corrigido:** a cortina de fumaça da entrada do drift (R401) ficou mais baixa no R409, mas o limite do teste continuou em 1,2 m. No primeiro quadro ela pode ter cerca de 1,07 m, e o teste falhava em 11 de 60 rodadas. Com o limite de 1 m, passou 150 de 150.
+
+**Checagens:** `npm test` 570/570 e `tsc` limpo. O jogo não mudou desde as checagens do R413.

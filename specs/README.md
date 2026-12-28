@@ -6,9 +6,9 @@ Pedidos enviados enquanto um trabalho estava em andamento também entram (eles f
 
 | Status | Quantidade |
 | --- | ---: |
-| ✅ Feito | 399 |
+| ✅ Feito | 400 |
 | 🟡 Parcial | 1 |
-| ⏳ Pendente | 1 |
+| ⏳ Pendente | 0 |
 | ↪️ Substituído | 9 |
 | ⏸️ Adiado | 0 |
 | 📌 Regra permanente | 4 |
@@ -27,9 +27,8 @@ Pedidos enviados enquanto um trabalho estava em andamento também entram (eles f
 | [Áudio: motor, efeitos, menus e rádio](08-audio.md) | 18 | — |
 | [Carros e modelos 3D](09-carros.md) | 32 | — |
 | [Pistas, cenários, cursos e objetivos](10-pistas-e-fases.md) | 33 | — |
-| [Sistema, desempenho e regras gerais](11-sistema.md) | 22 | R294, R414 |
+| [Sistema, desempenho e regras gerais](11-sistema.md) | 22 | R294 |
 
 ## Em aberto
 
 - **R294** (🟡 Parcial, [11-sistema](11-sistema.md)): Use estratégias conhecidas de outros jogos clássicos de corrida como burnout 3 e needs for speeds para gerenciar a memór
-- **R414** (⏳ Pendente, [11-sistema](11-sistema.md)): Leve tudo para um novo repo chamado ht-accel

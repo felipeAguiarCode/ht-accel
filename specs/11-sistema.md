@@ -569,13 +569,24 @@ Arquivos principais: `src/renderer.ts` (`borrowBody`, `returnBody`, `sleepCar`, 
 
 Testes: `tests/r413-memory.test.ts` (11 novos); `npm test` 570/570.
 
-## R414 · 2026-12-28 10:18 · ⏳ Pendente
+## R414 · 2026-12-28 10:18 · ✅ Feito
 
 > Leve tudo para um novo repo chamado ht-accel
 
 **Critérios de aceite:**
-- [ ] Existe um repositório novo ht-accel na mesma conta do GitHub, com todo o histórico da main
-- [ ] Todo o trabalho que ainda não tinha commit (R403 a R413 e anteriores) está nele
-- [ ] Os três vídeos do Git LFS estão no repositório novo
-- [ ] O commit da main no GitHub é o mesmo da pasta local, sem nada pendente no git status
-- [ ] O repositório antigo continua como estava
+- [x] Existe um repositório novo ht-accel na mesma conta do GitHub, com todo o histórico da main
+- [x] Todo o trabalho que ainda não tinha commit (R403 a R413 e anteriores) está nele
+- [x] Os três vídeos do Git LFS estão no repositório novo
+- [x] O commit da main no GitHub é o mesmo da pasta local, sem nada pendente no git status
+- [x] O repositório antigo continua como estava
+
+**Como ficou:** O projeto inteiro está no repositório novo `felipeAguiarCode/ht-accel`, **privado**, na branch `main`.
+
+- **Histórico:** todos os commits anteriores, mais o commit `760bfd7` com o trabalho que ainda não tinha sido salvo (R398 a R413): 895 arquivos novos, 293 alterados e 1.687 removidos.
+- **Commits que só estavam no GitHub:** o repositório antigo tinha dois, de 26/12, que esta pasta não conhecia (`d3fd378`, publicação no GitHub Pages, e `413fb09`, outra integração de Celero GT, Chicane, Hollowback, Twin Mill e 917-RS AI). Estão intactos na branch `acceleracers-main`, sem junção com a `main`: seriam 21 conflitos, quase todos nos mesmos cinco carros.
+- **Vídeos do Git LFS:** os três (`.inspo/RACE_1` a `RACE_3.mp4`, 864 MB) foram enviados.
+- **Fora do envio, como antes:** `node_modules/`, `development/output/` e os arquivos que o `npm run build` gera em `dist/`.
+- **Pasta local:** `origin` agora é o `ht-accel`; o repositório antigo continua acessível como `acceleracers` e não foi alterado.
+- **Teste corrigido:** o de fumaça do R401 falhava em cerca de 1 a cada 5 rodadas, porque o limite de altura era anterior ao R409. Passou 150 de 150 depois do ajuste. O jogo não mudou.
+
+Checagens antes do commit: `npm test` 570/570 e `tsc` limpo.
