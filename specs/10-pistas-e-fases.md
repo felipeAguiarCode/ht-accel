@@ -657,9 +657,10 @@ Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em t
 - O carro fica colado: as quatro rodas a menos de 3 cm da superfície em três faixas, a volta inteira, com 42 m de altura.
 - Os doze carros completam a 300 km/h (topo a cerca de 237, saída a cerca de 310). A 90, 140 e 170 km/h perdem força, voltam de ré pela entrada e completam na segunda tentativa.
 - Aviso LOOP 210+ no HUD e num pórtico, verde ou vermelho conforme a velocidade.
+- Quem desce de ré não é atingido pelos outros carros.
 - Rivais: nenhum voltou de ré, bateu ou precisou ser recolocado, com quatro por pista da largada ao fim.
 - Arquivos: src/stunts.ts, src/physics/loop.ts, src/render/loopView.ts, src/procedural/orangeTrack/loops.ts. Nota técnica: .docs/technical/unrolled-loops.md. Testes: tests/r427-loops.test.ts.
-- `tsc` sem erros, `npm test` 607/607 e build. Varredura das oito pistas com 70.498 sondas e nenhum achado, cada looping sondado por inteiro. Headless com 0 erros no console em fotos, filmes, pausa no meio do looping, câmera de trás, câmera afastada e capô. FPS igual ao da versão publicada: 57,3 contra 57,0 na Forja Solar e 57,2 nas duas no Reino das Nuvens; 57,3 a 57,5 dentro do looping e sobre os vãos.
+- `tsc` sem erros, `npm test` 608/608 e build. Varredura das oito pistas com 70.498 sondas e nenhum achado, cada looping sondado por inteiro. Headless com 0 erros no console em fotos, filmes, pausa no meio do looping, câmera de trás, câmera afastada e capô. FPS igual ao da versão publicada: 57,3 contra 57,0 na Forja Solar e 57,2 nas duas no Reino das Nuvens; 57,3 a 57,5 dentro do looping e sobre os vãos.
 
 ## R428 · 2026-12-28 16:53 · ✅ Feito
 
@@ -679,4 +680,4 @@ Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em t
 - Devagar demais o carro cai no vão e volta do outro lado a 95 km/h em cerca de 3,5 s. Aviso JUMP 200+.
 - Os rivais saltam todas sem cair nem bater ao pousar.
 - Arquivos: src/trackPieces.ts, src/physics/air.ts, src/procedural/orangeTrack/brokenBridge.ts, src/procedural/massif.ts, src/world/reinoVulcao.ts. Testes: tests/r427-loops.test.ts.
-- `tsc` sem erros, `npm test` 607/607 e build. Varredura das oito pistas com 70.498 sondas e nenhum achado, cada looping sondado por inteiro. Headless com 0 erros no console em fotos, filmes, pausa no meio do looping, câmera de trás, câmera afastada e capô. FPS igual ao da versão publicada: 57,3 contra 57,0 na Forja Solar e 57,2 nas duas no Reino das Nuvens; 57,3 a 57,5 dentro do looping e sobre os vãos.
+- `tsc` sem erros, `npm test` 608/608 e build. Varredura das oito pistas com 70.498 sondas e nenhum achado, cada looping sondado por inteiro. Headless com 0 erros no console em fotos, filmes, pausa no meio do looping, câmera de trás, câmera afastada e capô. FPS igual ao da versão publicada: 57,3 contra 57,0 na Forja Solar e 57,2 nas duas no Reino das Nuvens; 57,3 a 57,5 dentro do looping e sobre os vãos.

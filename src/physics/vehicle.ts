@@ -486,7 +486,7 @@ function createCarWorld(R: Rapier, course: Track) {
   }
 
   function carGroups(rig: CarRig): number {
-    // A respawn ghost passes through traffic and the other car for a moment.
+    // A respawn ghost, or a car rolling back out of a loop (R427), passes through traffic and the other cars.
     return groups(GROUP_PLAYER | GROUP_CAR, rig.ghost > 0 ? GROUP_RAIL : GROUP_RAIL | GROUP_TRAFFIC | GROUP_CAR | GROUP_OBSTACLE);
   }
 
@@ -632,8 +632,7 @@ function createCarWorld(R: Rapier, course: Track) {
     clearBackSpin(state);
     leaveLoop(rig, state);
     resetDirector(rig.director);
-    rig.ghost = GHOST_TIME;
-    rig.collider?.setCollisionGroups(carGroups(rig));
+    haunt(rig);
     rig.spin = rig.spinApplied = rig.shoveX = rig.shoveZ = 0;
     rig.touchingRails.clear();
     rig.touchingObstacles.clear();
@@ -729,6 +728,13 @@ function createCarWorld(R: Rapier, course: Track) {
     placeCar(rig, state.distance, state.lateral, state.yawOffset, state.speed / 3.6, courseOffset);
   }
 
+  /** Nobody hits this car for a moment. */
+  function haunt(rig: CarRig): void {
+    const solid = rig.ghost <= 0;
+    rig.ghost = GHOST_TIME;
+    if (solid) rig.collider?.setCollisionGroups(carGroups(rig));
+  }
+
   function leaveLoop(rig: CarRig, state: GameState): void {
     rig.ride = null;
     state.rollingBack = false;
@@ -778,6 +784,8 @@ function createCarWorld(R: Rapier, course: Track) {
       ride.speed = 0;
     }
     if (ride.back) {
+      // It comes down against the race: the others go through it, or both would lose the loop again.
+      haunt(rig);
       state.speed = Math.abs(ride.speed) * 3.6;
       state.gear = 1;
       state.rpm = getRpm(state);
@@ -801,6 +809,7 @@ function createCarWorld(R: Rapier, course: Track) {
     if (near?.loop !== loop || state.speed >= loopKmh(loop) * RIDE.boostTo) { if (near?.loop !== loop) rig.boost = null; return 0; }
     while (state.gear < state.car.gears && state.speed >= state.car.shiftSpeeds[state.gear - 1]) state.gear++;
     state.shiftCut = 0;
+    haunt(rig);
     return RIDE.boost;
   }
 

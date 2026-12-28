@@ -88,7 +88,7 @@ As oito pistas foram revistas. Cada uma recebeu o que cabe no traçado dela:
 
 - **O carro fica colado** na superfície, com as quatro rodas no chão, e você ainda escolhe a faixa com o volante.
 - **É preciso velocidade.** O aviso `LOOP 210+` aparece antes da entrada, no HUD e num pórtico: verde se você já tem os 210 km/h, vermelho se falta. Quem entra a 300 km/h passa pelo topo a cerca de 240 e sai acima de 300.
-- **Sem velocidade o carro volta.** Ele perde força na subida, para e desce de ré pela entrada. Um impulso leva o carro de volta ao looping, e a segunda tentativa completa a volta.
+- **Sem velocidade o carro volta.** Ele perde força na subida, para e desce de ré pela entrada. Um impulso leva o carro de volta ao looping, e a segunda tentativa completa a volta. Enquanto ele desce e retoma, os outros carros passam sem bater nele.
 - Soltar o acelerador ou frear na subida também derruba a tentativa.
 
 **Pontes quebradas.** A pista termina numa ponta curvada para cima, some por 86 m e recomeça do outro lado, com lajes partidas, vergalhões tortos e cabos soltos.

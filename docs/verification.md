@@ -3840,6 +3840,7 @@ Antes eram também 26 sons de terceiros e um arquivo de música a cada 12 s.
 - **Devagar volta:** a 90, 140 e 170 km/h o carro perde força na subida, para, desce de ré pela entrada e completa na segunda tentativa. No navegador, a 120 km/h, foram de 12,3 a 15,2 s até sair do outro lado.
 - **Aviso:** `LOOP 210+` no HUD e num pórtico antes da entrada; verde com velocidade, vermelho sem.
 - **Rivais:** quatro por pista, da largada ao fim: nenhum voltou de ré, bateu ou precisou ser recolocado.
+- **Rivais e quem desce de ré:** no site publicado, um rival acertava o carro que voltava e derrubava também a segunda tentativa: a volta passava de 12 para até 22 s. Agora quem desce de ré, ou toma o impulso, não é atingido por ninguém.
 - **Defeitos achados e corrigidos na vistoria:** escoras que atravessavam a pista de saída e um degrau de 25 cm na borda, na boca do looping da Volta da Caldera.
 - **Arquivos:** `src/stunts.ts`, `src/physics/loop.ts`, `src/render/loopView.ts`, `src/procedural/orangeTrack/loops.ts`. **Nota técnica:** `.docs/technical/unrolled-loops.md`.
 
@@ -3862,4 +3863,4 @@ Antes eram também 26 sons de terceiros e um arquivo de música a cada 12 s.
 - **Reino do Vulcão:** o terreno se abre num abismo com lava no fundo.
 - **Arquivos:** `src/trackPieces.ts`, `src/physics/air.ts`, `src/procedural/orangeTrack/brokenBridge.ts`, `src/procedural/massif.ts`, `src/world/reinoVulcao.ts`.
 
-**Checagens (R427 e R428):** `tsc` sem erros, `npm test` 607/607 e build. Varredura das oito pistas com 70.498 sondas e nenhum achado, cada looping sondado por inteiro. Headless com 0 erros no console em fotos, filmes, pausa no meio do looping, câmera de trás, câmera afastada e capô. FPS igual ao da versão publicada: 57,3 contra 57,0 na Forja Solar e 57,2 nas duas no Reino das Nuvens; 57,3 a 57,5 dentro do looping e sobre os vãos.
+**Checagens (R427 e R428):** `tsc` sem erros, `npm test` 608/608 e build. Varredura das oito pistas com 70.498 sondas e nenhum achado, cada looping sondado por inteiro. Headless com 0 erros no console em fotos, filmes, pausa no meio do looping, câmera de trás, câmera afastada e capô. FPS igual ao da versão publicada: 57,3 contra 57,0 na Forja Solar e 57,2 nas duas no Reino das Nuvens; 57,3 a 57,5 dentro do looping e sobre os vãos.

@@ -7,7 +7,7 @@ import { CIRCUITS, selectCircuit } from '../src/circuits';
 import { createCurveWarnings } from '../src/curveWarnings';
 import { initPhysics } from '../src/physics/rapier';
 import { RIDE, holdSpeed, loopKmh } from '../src/physics/loop';
-import { createRapierModel } from '../src/physics/vehicle';
+import { createDuelModel, createRapierModel } from '../src/physics/vehicle';
 import { axleLift, carAxes, createLoopView } from '../src/render/loopView';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, createFlatSample, createTrack, getRoadSample, overRoad, roadPoint, type Track } from '../src/track';
 import { BROKEN, BROKEN_KMH, JUMP_SHAPES, withJumps } from '../src/trackPieces';
@@ -124,6 +124,28 @@ test('R427: without the speed it runs out of push, rolls back out of the entry, 
   assert.equal(holdSpeed(loop, 0), 0);
   assert.ok(holdSpeed(loop, Math.PI * .95) > holdSpeed(loop, Math.PI * .6));
   assert.ok(RIDE.boostTo * sign > sign * 1.05, 'the booster takes it well over what the loop asks for');
+});
+
+test('R427: a car that rolls back is not run over by the others, and does not stop them', () => {
+  const { track } = looped, [loop] = track.loops!;
+  for (const behind of [40, 80, 120, 200, 280, 360, 440]) {
+    const player = createGame('deora-ii', 'auto', 5), rival = createGame('bone-shaker', 'auto', 6);
+    Object.assign(player, { speed: 120, distance: loop.start - 1, gear: 2, rules: 'battle' });
+    Object.assign(rival, { speed: 285, distance: loop.start - behind, gear: rival.car.gears, rules: 'battle' });
+    const traffic = createTraffic(1, 0), model = createDuelModel(R, track), log: [string[], string[]] = [[], []];
+    model.reset([player, rival], traffic);
+    let t = 0;
+    for (; t < 20 && player.distance < loop.end + 5; t += STEP) {
+      const inputs = [player, rival].map(state => ({ throttle: 1, brake: 0, steer: -.12 * state.lateral, handbrake: false }));
+      model.step([player, rival], traffic, inputs, STEP).events.forEach((events, i) => log[i].push(...events.map(event => event.type)));
+    }
+    const count = (who: 0 | 1, type: string) => log[who].filter(one => one === type).length;
+    assert.deepEqual([count(0, 'rolled-back'), count(0, 'looped')], [1, 1], `a rival from ${behind} m behind`);
+    // Closer than that it still hits the slow car on its way up, and loses the loop with it.
+    if (behind >= 200) assert.deepEqual([count(1, 'rolled-back'), count(1, 'looped'), count(0, 'collision')], [0, 1, 0], `a rival from ${behind} m behind`);
+    assert.ok(t < 13, `${t.toFixed(1)} s with a rival from ${behind} m behind`);
+    model.dispose();
+  }
 });
 
 test('R427: the wheel moves the car across inside the loop, the walls hold it, and a slide is over at the entry', () => {

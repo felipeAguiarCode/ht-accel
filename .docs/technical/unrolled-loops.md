@@ -53,6 +53,8 @@ Quatro rivais em cada pista, da largada ao fim (`clock.ts --pack`): nenhum volto
 - **Escoras na saída:** as pernas de apoio usavam a vista `ground`, que também desliza para o lado, e atravessavam a pista de saída. A vistoria achou uma delas, e a foto mostrou as outras. Agora um teste confere todas.
 - **Degrau na boca:** a pista inclinada em curva chegava ao looping ainda inclinada, com 25 cm de diferença na borda. A inclinação agora some 45 m antes e volta 45 m depois (`LOOP.level`).
 
+- **Atropelado na descida:** os rivais acertavam o carro que voltava de ré, e os dois perdiam o looping de novo (até 22 s, contra 12 s). Quem desce ou toma o impulso fica sem contato com os outros, com a mesma regra do carro recém-recolocado (`haunt`, em `vehicle.ts`).
+
 ## Como verificar
 
 - `node --import tsx --test tests/r427-loops.test.ts`
