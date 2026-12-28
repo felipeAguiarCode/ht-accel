@@ -639,3 +639,26 @@ Varredura de superfície e espaço livre dos oito circuitos: 68.273 sondagens, 0
 - **Vistoria** (`track-audit --at=jumps`): 66.161 sondagens nas oito pistas, com passo fino em cada salto, e 0 achados de superfície ou de espaço livre, inclusive no caminho do voo. Fotos da aproximação, do lado e de baixo mostram torres, cabos, treliças e apoios no lugar.
 
 Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.
+
+## R427 · 2026-12-28 16:53 · ⏳ Pendente
+
+> É que você reveja todas as pistas, e em algumas delas, inclua loopings, que é muito comum em pistas de Hot Wheels, ter aqueles loopings, e o grid do carro tem que ficar certinho, ele tem que ficar grudado ali, mas ele tem que estar em alta velocidade, porque senão ele volta. Igual tem nos desenhos de Hot Wheels, pistas comuns de Hot Wheels.
+
+**Critérios de aceite:**
+- [ ] As oito pistas foram revistas e há uma lista do que cada uma recebeu e por quê.
+- [ ] Em algumas pistas há loopings que se percorrem de verdade: a pista sobe, fica de cabeça para baixo e volta, com entrada e saída lado a lado.
+- [ ] O carro fica colado na superfície o looping inteiro: as quatro rodas na pista, sem vão nem atravessar, medido ao longo da volta e visto em fotos.
+- [ ] Só completa quem entra rápido: abaixo da velocidade mínima o carro perde força, para e volta de ré pela entrada; medido nas duas situações.
+- [ ] Rivais, câmera, minimapa, relógio, checkpoints e pontuação funcionam no looping; o jogador é avisado da velocidade necessária antes da entrada.
+- [ ] tsc, npm test N/N, varredura das pistas (rosso-validate-track), headless com 0 erros e FPS igual ao de antes, site publicado atualizado.
+
+## R428 · 2026-12-28 16:53 · ⏳ Pendente
+
+> Outra coisa também é que eu quero que em algumas pistas tenham áreas quebradas. Aquelas pontes lá que ele vai correr, e aí ele vai dar um grande salto dali, né? Aquelas partes quebradas, curvadas para frente, feitas justamente para impulsionar o carro e ele voar por um leve trecho, igual um corrida de Need for speed underground.
+
+**Critérios de aceite:**
+- [ ] Em algumas pistas há pontes quebradas: a pista termina numa ponta curvada para cima e para a frente, há um vão sem pista e ela recomeça do outro lado, com as bordas partidas à vista.
+- [ ] A ponta lança o carro num salto grande, maior que os dos relevos de hoje; altura, distância e tempo no ar medidos.
+- [ ] Em velocidade de corrida o carro atravessa o vão e pousa na pista; devagar demais há uma saída definida (sem travar nem ficar preso).
+- [ ] Rivais saltam o vão também; câmera e efeitos de salto acompanham.
+- [ ] Fotos do salto em cada pista que recebeu ponte quebrada; tsc, npm test N/N, varredura das pistas, headless com 0 erros e site publicado atualizado.

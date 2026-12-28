@@ -5019,7 +5019,7 @@
    "id": 423,
    "ts": "2026-12-28T14:59:12.912Z",
    "theme": "11-sistema",
-   "status": "pendente",
+   "status": "feito",
    "text": "Quando finalizar aqui tudo pendente aqui,\nLimpe todos arquivos que não estão em uso no projeto e coisas desnecessárias que estão pesando o projeto",
    "criteria": [
     "Lista do que saiu, com tamanho e o motivo de cada grupo, conferindo antes que nada no jogo, nos testes, no build ou nas ferramentas usa o arquivo",
@@ -5027,26 +5027,26 @@
     "Nada que não possa ser refeito ou recuperado do git é apagado sem estar na lista do relatório",
     "Jogo igual para o jogador: tsc, npm test N/N, build e o jogo no headless com 0 erros de console e 0 arquivos faltando"
    ],
-   "note": ""
+   "note": "**O que mudou:** saíram do projeto os arquivos que nada usava. Para quem joga, o jogo é o mesmo e o site ficou nove vezes menor.\n\n| Tamanho | Antes | Depois |\n| --- | ---: | ---: |\n| Pasta do projeto | 8,31 GB, 28.564 arquivos | 2,39 GB, 7.508 arquivos |\n| Arquivos versionados | 1.624 MB, 3.636 | 144 MB, 2.694 |\n| Site (`dist`) | 351 MB | 39 MB |\n\n**O que saiu do git** (recuperável no commit `3078b79`):\n\n| Grupo | Arquivos | Tamanho |\n| --- | ---: | ---: |\n| Vídeos e imagens de referência e fotos de divulgação antigas (.inspo, .profs, .store) | 10 | 869,9 MB |\n| Entregas dos carros já integrados (_to_import) | 280 | 85,6 MB |\n| Músicas eurobeat que o jogo não toca (site) | 537 | 294,3 MB |\n| Masters WAV dessas músicas | 5 | 167,7 MB |\n| Pacotes .zip repetidos (a pasta extraída fica) | 4 | 8,1 MB |\n| Gravações cruas de motor que ninguém toca | 8 | 8,2 MB |\n| Jingles sem uso | 3 | 0,4 MB |\n| Modelos e texturas das pistas antigas | 33 | 41,5 MB |\n| Mapas do circuito C1 antigo | 2 | 0,6 MB |\n| Logotipos das montadoras antigas e logo antigo | 38 | 3,5 MB |\n| Código das pistas antigas, fora do jogo | 39 | 0,5 MB |\n| Ferramentas que só faziam esses arquivos | 4 | < 0,1 MB |\n\n- **Fora do git:** 3,6 GB de capturas, filmes, logs e perfis de Chrome dos testes, em `development/output`. Estes não voltam. A pasta `acceleracers-originals` ficou, porque tem a única cópia das entregas originais de cinco carros.\n- **Vídeos de referência:** a cópia local do Git LFS (863 MB) saiu depois de conferida a do GitHub.\n- **Como foi conferido:** o código morto saiu de um mapa de importações a partir de `src/main.ts`; os recursos, da busca de cada nome no código vivo, inclusive nomes montados. O cenário novo `site-check` percorreu menus, doze carros e oito pistas num servidor que imita o GitHub Pages: 0 arquivos ausentes.\n- **Teste novo:** `tests/r423-clean.test.ts` falha se sobrar música que não toca, se um índice citar arquivo que não existe ou se um modelo de cenário não tiver quem o use.\n- **Ficaram de propósito:** `.todo` (planos do projeto), `.prompts`, as fontes completas (para refazer os subconjuntos) e as gravações de origem.\n- **Histórico:** o git ainda ocupa 2,06 GB, porque guarda as versões antigas. Encolher exige reescrever o histórico, o que não foi feito.\n\n**Checagens:** `tsc` sem erros, `npm test` 593/593 (saíram os testes do código removido), build, 0 erros no console."
   },
   {
    "id": 424,
    "ts": "2026-12-28T14:59:13.023Z",
    "theme": "11-sistema",
-   "status": "pendente",
+   "status": "feito",
    "text": "Commit, deixe o repo público e mande pro GitHub Pages",
    "criteria": [
     "Commit no formato do projeto, sem .env, credenciais nem configurações locais, no que vai agora e no histórico",
     "Repositório público no GitHub",
     "Jogo aberto pelo endereço do GitHub Pages, em subpasta, sem arquivo faltando e com 0 erros de console, do menu até uma corrida"
    ],
-   "note": ""
+   "note": "**O jogo está publicado:** https://felipeaguiarcode.github.io/ht-accel/\n\n- **Repositório público:** github.com/felipeAguiarCode/ht-accel. Antes de abrir, todo o histórico foi varrido atrás de chaves, senhas e arquivos de credencial: nada encontrado. Os e-mails dos autores dos commits ficam visíveis, como em todo repositório público.\n- **Publicação:** `npm run build` e `npm run publish:pages`. O script põe só a pasta `dist` na branch `gh-pages`, sem mexer na branch atual.\n- **Conferido no endereço público**, do título à corrida, nas oito pistas: 0 arquivos ausentes, 0 erros no console, cerca de 12 MB baixados. As corridas abrem em 5,5 a 20 s.\n\n**Checagens:** as do R423, mais `site-check` no endereço público."
   },
   {
    "id": 425,
    "ts": "2026-12-28T15:36:09.347Z",
    "theme": "11-sistema",
-   "status": "pendente",
+   "status": "feito",
    "text": "Depois que você fizer a limpeza de tudo que é desnecessário dentro do jogo, para reduzir o tamanho, tudo que não for ser utilizado, tudo que o jogo hoje é arquivo, asset, algo do tipo, que não está sendo utilizado, você vai deletar. E eu quero que você reveja durante as gameplays se tem alguma coisa que ela usa assets de terceiro, ou até mesmo que poderia ser substituído por implementação procedural nossa. Quero que tudo seja procedural durante a gameplay.",
    "criteria": [
     "Lista de todo arquivo que o jogo pede durante uma corrida, nas oito pistas, com a origem de cada um (nosso ou de terceiro), medida pela rede",
@@ -5054,6 +5054,53 @@
     "Os arquivos trocados saem do projeto, com créditos e índices atualizados",
     "Aparência e som conferidos por fotos e por medidas de áudio; carregamento, memória e FPS iguais ou melhores",
     "tsc, npm test N/N, build, headless com 0 erros de console e 0 arquivos ausentes, e o site publicado atualizado"
+   ],
+   "note": "**O que mudou:** durante a corrida, nada mais vem de terceiros. Os 26 sons gravados, as vinhetas, a voz do GO! e as músicas agora são gerados por código, numa thread própria. As trilhas são novas: Iron Boost e Redline Riot nas corridas, Night Garage nos menus.\n\n**O que o jogo pede pela rede numa corrida** (medido nas oito pistas):\n\n| Arquivo | Origem |\n| --- | --- |\n| Sons de motor dos carros e o índice deles | Nossos: saída dos sintetizadores de cada carro, gravada em arquivo |\n| Foto da tela de carregamento e ícone da aba | Nossos: capturas do próprio jogo |\n| Três fontes de letra (DSEG7 e Barlow Condensed) | De terceiros, licença livre OFL |\n\nAntes eram também 26 sons de terceiros e um arquivo de música a cada 12 s.\n\n**O que saiu do projeto:** 518 arquivos versionados, 56,7 MB: gravações e efeitos (30 MB), trechos de música, modelos e texturas externos, decodificador Draco, ferramentas e documentos que só serviam a eles. Tudo recuperável no commit `27d2732`. Créditos, licenças, manifesto e índices refeitos.\n\n| Medida | Antes | Agora |\n| --- | ---: | ---: |\n| Som na memória, na corrida | 42,2 MB | 33,7 MB |\n| Som na memória, nos menus depois da corrida | 66 a 74 MB | 44 a 47 MB |\n| FPS médio (corridas alternadas de 30 s) | 57,3 | 57,2 |\n| Site publicado | 39 MB | 23 MB |\n\n- **Som conferido por medição e espectrograma, não de ouvido:** emendas da música com 137 dB de relação sinal-ruído; volumes de −11,4, −11,3 e −12,4 LUFS.\n- **Continua de terceiros:** as fontes de letra e as bibliotecas Three.js e Rapier.\n- **Travada de carregamento, já existente:** com o cache da placa de vídeo vazio, a primeira corrida às vezes fica de 15 a 30 s na tela de carregamento, compilando shaders. Acontece igual na versão anterior.\n- **Editor de pistas:** a limpeza do R423 tinha tirado uma função que só ele usa; voltou, com um teste que monta o editor.\n- **Testes novos:** `tests/r425-procedural.test.ts`. **Nota técnica:** `.docs/technical/runtime-synthesis.md`.\n\n**Checagens:** `tsc` sem erros, `npm test` 596/596, build, menus, doze carros e oito pistas no headless com 0 arquivos ausentes e 0 erros no console."
+  },
+  {
+   "id": 426,
+   "ts": "2026-12-28T16:40:23.636Z",
+   "theme": "05-iluminacao-e-horario",
+   "status": "feito",
+   "text": "Conceito de GPU Particles. Dependendo da pista, pode estar caindo neve, ou brasas, ou alguma outra coisa. Mas deixe tudo gerado proceduralmente.",
+   "criteria": [
+    "Cada uma das oito pistas tem partículas próprias no ar, escolhidas pelo lugar (neve no gelo, brasas no vulcão e outras nas demais), vistas em fotos da corrida.",
+    "As partículas são simuladas na placa de vídeo: a posição sai do shader, sem atualizar vértices na CPU a cada quadro e em poucas chamadas de desenho por pista.",
+    "Formas, cores e movimento gerados por código, sem imagem nem arquivo.",
+    "Reagem à corrida: passam pelo carro com a velocidade e seguem o vento, sem cobrir a pista nem o HUD e sem atravessar o interior dos carros.",
+    "FPS médio na qualidade alta igual ao de antes, dentro da variação da medição; quantidade menor na qualidade leve; memória devolvida ao trocar de pista.",
+    "tsc, npm test N/N, build, headless nas oito pistas com 0 erros no console e site publicado atualizado."
+   ],
+   "note": "**O que mudou:** cada pista tem algo próprio no ar, que passa pelo carro com a velocidade, contorna a carroceria e gira na esteira dela.\n\n| Pista | No ar |\n| --- | --- |\n| Forja Solar | Fagulhas douradas e poeira ao sol |\n| Reino do Vulcão | Brasas caindo e cinza |\n| Reino da Selva | Folhas e pólen |\n| Reino das Nuvens | Confete, cristais e fiapos de nuvem |\n| Reino do Gelo | Neve no alto; brasas e cinza na garganta de lava |\n| Anel do Âmbar | Folhas cor de âmbar e poeira dourada |\n| Pico Cobalto | Cristais azuis e neve leve |\n| Volta da Caldera | Cinza densa e brasas subindo |\n\n- **Na placa de vídeo:** 3.200 partículas (1.100 na qualidade leve) numa só chamada de desenho. O shader calcula cada uma pelo número dela e pelo tempo; nada é enviado nem guardado por partícula.\n- **Por código:** forma, cor e movimento saem do shader, sem imagem nem arquivo.\n- **FPS:** 57,2 com e 57,1 sem no Reino do Gelo; 57,2 nas duas no Reino do Vulcão.\n- **Saiu:** o sistema antigo de pétalas, movido na CPU, que nenhuma pista usava.\n- **Arquivos:** `src/render/airParticles.ts`, `src/renderer.ts`. **Testes:** `tests/r426-air-particles.test.ts`. **Fotos:** cenário `air-particles`. **Nota técnica:** `.docs/technical/gpu-particles.md`.\n\n**Checagens:** `tsc` sem erros, `npm test` 596/596, build, oito pistas no headless com 0 erros no console."
+  },
+  {
+   "id": 427,
+   "ts": "2026-12-28T16:53:50.276Z",
+   "theme": "10-pistas-e-fases",
+   "status": "pendente",
+   "text": "É que você reveja todas as pistas, e em algumas delas, inclua loopings, que é muito comum em pistas de Hot Wheels, ter aqueles loopings, e o grid do carro tem que ficar certinho, ele tem que ficar grudado ali, mas ele tem que estar em alta velocidade, porque senão ele volta. Igual tem nos desenhos de Hot Wheels, pistas comuns de Hot Wheels.",
+   "criteria": [
+    "As oito pistas foram revistas e há uma lista do que cada uma recebeu e por quê.",
+    "Em algumas pistas há loopings que se percorrem de verdade: a pista sobe, fica de cabeça para baixo e volta, com entrada e saída lado a lado.",
+    "O carro fica colado na superfície o looping inteiro: as quatro rodas na pista, sem vão nem atravessar, medido ao longo da volta e visto em fotos.",
+    "Só completa quem entra rápido: abaixo da velocidade mínima o carro perde força, para e volta de ré pela entrada; medido nas duas situações.",
+    "Rivais, câmera, minimapa, relógio, checkpoints e pontuação funcionam no looping; o jogador é avisado da velocidade necessária antes da entrada.",
+    "tsc, npm test N/N, varredura das pistas (rosso-validate-track), headless com 0 erros e FPS igual ao de antes, site publicado atualizado."
+   ],
+   "note": ""
+  },
+  {
+   "id": 428,
+   "ts": "2026-12-28T16:53:50.363Z",
+   "theme": "10-pistas-e-fases",
+   "status": "pendente",
+   "text": "Outra coisa também é que eu quero que em algumas pistas tenham áreas quebradas. Aquelas pontes lá que ele vai correr, e aí ele vai dar um grande salto dali, né? Aquelas partes quebradas, curvadas para frente, feitas justamente para impulsionar o carro e ele voar por um leve trecho, igual um corrida de Need for speed underground.",
+   "criteria": [
+    "Em algumas pistas há pontes quebradas: a pista termina numa ponta curvada para cima e para a frente, há um vão sem pista e ela recomeça do outro lado, com as bordas partidas à vista.",
+    "A ponta lança o carro num salto grande, maior que os dos relevos de hoje; altura, distância e tempo no ar medidos.",
+    "Em velocidade de corrida o carro atravessa o vão e pousa na pista; devagar demais há uma saída definida (sem travar nem ficar preso).",
+    "Rivais saltam o vão também; câmera e efeitos de salto acompanham.",
+    "Fotos do salto em cada pista que recebeu ponte quebrada; tsc, npm test N/N, varredura das pistas, headless com 0 erros e site publicado atualizado."
    ],
    "note": ""
   }

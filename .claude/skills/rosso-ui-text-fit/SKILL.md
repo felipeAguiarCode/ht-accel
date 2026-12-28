@@ -56,7 +56,7 @@ Teste em **1280 × 720, 1920 × 1080 e 1024 × 768**. Telas de celular recebem o
 - Rode `menus` e `cover` nas três resoluções sempre que mexer em texto de tela. Em 4:3 a tela é mais estreita em unidades `--u`, então o que cabe em 16:9 pode não caber.
 - **R298, nome trocado:** RACE BATTLE virou POINT-TO-POINT, e o nome japonês dobrou (レースバトル → ポイント・トゥ・ポイント). Três coisas apareceram:
   - a faixa japonesa do VS, com fonte fixa de 34px, quebrou em duas linhas em 1024 × 768. O `clippedText` não acusou, porque só mede esquerda e direita. Agora a faixa é `nowrap` com `fitBand` (`src/ui/versusScreen.ts`), e o cenário `duel-screens` confere linhas e topo;
-  - as fontes do jogo são subconjuntos: um caractere japonês novo pode cair numa fonte do sistema. Confira com o cenário `glyphs --text=…`. O subconjunto junta os caracteres de `src/`, e `development/assets/prepare-assets.mjs` o refaz;
+  - as fontes do jogo são subconjuntos: um caractere japonês novo pode cair numa fonte do sistema. Confira com o cenário `glyphs --text=…`. O subconjunto junta os caracteres de `src/`, e `development/assets/prepare-fonts.mjs` o refaz;
   - sobreposição não é corte: o card da tela GAME ficava embaixo do cartão do carro em telas mais estreitas que 16:9 (só ficava livre a partir de 178u de largura), e o título aparecia como "-TO-POINT". Nenhuma medida pega isso; só a captura.
 - **Folha de contato:** até o R298, `sheet.mjs` cortava as capturas 4:3 para 16:9, e o topo parecia cortado sem estar. Agora ela encaixa a imagem inteira.
 - **R300, nome de carro na caixa do rival:** `MAZDA RX-7 TYPE R (FD3S)` passava 20 px da caixa (184 em 164) e saía com reticências; o mais longo do elenco, `TOYOTA SPRINTER TRUENO GT-APEX`, tem 30 letras. Três lições:

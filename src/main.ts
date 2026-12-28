@@ -16,7 +16,9 @@ import { CAMERA_PRESETS, CORNER_ROLL, DEFAULT_CAMERA } from './render/camera';
 import { RUMBLE, createRumble } from './rumble';
 import { instability, leanAmount, twoWheelImpact } from './twoWheel';
 import { createRaceAudio, type MusicTrackInfo, type RivalSound, type Volumes } from './audio';
-import { createEurobeatRadio, type MusicManifestTrack } from './audio/music';
+import { createEurobeatRadio } from './audio/music';
+import { synthesizeBuffer } from './audio/synth/client';
+import { RACE_TRACKS } from './audio/synth/songs';
 import { DEFAULT_VOLUMES, VOLUMES_VERSION, migrateVolumes } from './audio/mixer';
 import { PAD, PAD_BINDABLE, assignPadButton, createInput, keyLabel, loadBindings, loadInputDevice, loadPadBindings, padButtonLabel, padButtonPair, saveBindings, saveInputDevice, savePadBindings, type Action, type GearAction, type TouchControl } from './input';
 import { browserGamepads, isWheelDevice, loadRacingWheel } from './racingWheel';
@@ -2569,11 +2571,10 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
    * its loop or the next song included when long enough). Returns the signal-to-noise ratio of the render against
    * the ideal, overall and within 0.2 s of each piece boundary, the largest error, and the pieces and bytes held.
    */
-  async radioRender(seconds = 40, manifestUrl = 'assets/audio/music/rock.json') {
+  async radioRender(seconds = 40) {
     const rate = 48000;
     const context = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
-    const radio = createEurobeatRadio(context as unknown as AudioContext, context.destination, manifestUrl);
-    const manifest = await (await fetch(manifestUrl)).json() as { tracks: MusicManifestTrack[] };
+    const radio = createEurobeatRadio(context as unknown as AudioContext, context.destination, RACE_TRACKS);
     const settle = async () => {
       for (let i = 0; i < 400 && radio.debug().pending.length; i++) await new Promise(resolve => setTimeout(resolve, 10));
     };
@@ -2599,7 +2600,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
     const rendered = await context.startRendering();
     radio.dispose();
     // The ideal: song 0 from `start`, its pieces decoded again and added with the linear crossfades.
-    const track = manifest.tracks[0];
+    const track = RACE_TRACKS[0];
     const chunks = track.chunks;
     const songRate = track.sampleRate ?? 44100;
     const ideal = [new Float32Array(rendered.length), new Float32Array(rendered.length)];
@@ -2611,8 +2612,11 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
       const fade = chunks.fade;
       const end = Math.min(seconds - start, (track.samples ?? 0) / songRate);
       for (let piece = 0; piece * step < end; piece++) {
-        const file = chunks.pattern.replace('{n}', String(piece).padStart(2, '0'));
-        const buffer = await decoder.decodeAudioData(await (await fetch(`assets/audio/music/${file}`)).arrayBuffer());
+        // The piece at the context's rate, as the radio's sources play it.
+        const made = await synthesizeBuffer(decoder, { kind: 'piece', name: track.id, piece });
+        const resampler = new OfflineAudioContext(2, Math.ceil(made.duration * rate), rate), source = resampler.createBufferSource();
+        source.buffer = made; source.connect(resampler.destination); source.start();
+        const buffer = await resampler.startRendering();
         const pieceStart = Math.max(0, piece * step - pad);
         if (piece > 0) boundaries.push(start + piece * step);
         for (let channel = 0; channel < 2; channel++) {

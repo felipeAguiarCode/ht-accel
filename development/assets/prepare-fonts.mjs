@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+// Builds the runtime fonts from source-assets/fonts as described by assets.manifest.json, then rewrites the generated
+// block at the end of dist/assets/fonts/fonts.css.
+//
+//   node development/assets/prepare-fonts.mjs [--only=id,id]
+//
+// Subsetting needs a Python with fontTools and brotli; set ROSSO_FONT_PYTHON to its interpreter. Sounds, music,
+// textures and scenery have no files to prepare: the game makes them (src/audio/synth/, src/procedural/).
+
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const DIST = join(ROOT, 'dist', 'assets');
+const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+const manifest = JSON.parse(readFileSync(join(ROOT, 'assets.manifest.json'), 'utf8'));
+const byId = new Map(manifest.map((e) => [e.id, e]));
+const abs = (p) => join(ROOT, ...p.split('/'));
+const TMP = mkdtempSync(join(tmpdir(), 'rosso-fonts-'));
+process.on('exit', () => rmSync(TMP, { recursive: true, force: true }));
+
+function run(cmd, argv) {
+  const r = spawnSync(cmd, argv, { encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true });
+  if (r.error) throw r.error;
+  if (r.status !== 0) throw new Error(`${cmd} failed (${r.status}):\n${(r.stderr || '').split('\n').slice(-15).join('\n')}`);
+}
+function sourcePathOf(entry) {
+  if (entry.from) return join(ROOT, 'source-assets', 'fonts', byId.get(entry.from.archive).id, ...entry.from.member.split('/'));
+  const ext = entry.ext || posix.extname(new URL(entry.url).pathname).slice(1).toLowerCase();
+  return join(ROOT, 'source-assets', 'fonts', `${entry.id}.${ext}`);
+}
+
+const LATIN_UNICODES = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,' +
+  'U+2074,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD';
+// Japanese subset: a fixed base list plus every kana/kanji/full-width character found in src/ (menus, HUD,
+// stage names, onomatopoeia), so new UI text never falls back to a system font.
+const UI_JA_BASE = 'ロッソ・コースト車両選択免許証入力名前設定操作音量画質決定戻る開始一時停止再挑戦結果順位記録時間得点区間漂移角度連続警告' +
+  '右左曲線直線全開挑戦完了点検通過到着終了新記録昇格級ドリフトタイムアップゴールチェックポイントセレクトスタートランキングオプションキキーッ！ー';
+function collectJapanese(dir = join(ROOT, 'src')) {
+  const found = new Set();
+  const walk = (folder) => {
+    for (const item of readdirSync(folder, { withFileTypes: true })) {
+      const path = join(folder, item.name);
+      if (item.isDirectory()) walk(path);
+      else if (/\.(ts|html|css)$/.test(item.name)) {
+        for (const char of readFileSync(path, 'utf8').match(/[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/gu) ?? []) found.add(char);
+      }
+    }
+  };
+  walk(dir);
+  return [...found].sort().join('');
+}
+const UI_JA_TEXT = [...new Set(UI_JA_BASE + collectJapanese())].join('');
+// Latin too (accented PT-BR text, arrows, ★☆ ◀▶ ␣) so mixed lines render in one face.
+const JA_EXTRA_UNICODES = `${LATIN_UNICODES},U+2190-2193,U+2605-2606,U+25B2,U+25B6,U+25BC,U+25C0,U+2423,U+3000-3002,U+300C-300D,U+30FB-30FC,U+FF01,U+FF1F`;
+
+let fontPython;
+function getFontPython() {
+  if (fontPython !== undefined) return fontPython;
+  const candidates = [process.env.ROSSO_FONT_PYTHON, 'python', 'python3'].filter(Boolean);
+  fontPython = null;
+  for (const py of candidates) {
+    const r = spawnSync(py, ['-I', '-c', 'import fontTools, brotli; print(fontTools.version)'], { encoding: 'utf8', windowsHide: true });
+    if (r.status === 0) { fontPython = py; console.log(`  fontTools ${r.stdout.trim()} via ${py}`); break; }
+  }
+  return fontPython;
+}
+
+function renderFont(entry, src, out) {
+  const p = entry.process;
+  if (p.type === 'copy') { copyFileSync(src, out); return; }
+  const py = getFontPython();
+  if (!py) throw new Error('no Python with fontTools+brotli (set ROSSO_FONT_PYTHON)');
+  const argv = ['-I', '-m', 'fontTools.subset', src, `--output-file=${out}`, '--flavor=woff2', '--layout-features=*',
+    '--no-hinting', '--desubroutinize', '--name-IDs=*', '--drop-tables+=DSIG'];
+  if (p.subset === 'latin') argv.push(`--unicodes=${LATIN_UNICODES}`);
+  else if (p.subset === 'latin+ui-ja') {
+    const tf = join(TMP, `${entry.id}-text.txt`);
+    writeFileSync(tf, UI_JA_TEXT, 'utf8');
+    argv.push(`--unicodes=${JA_EXTRA_UNICODES}`, `--text-file=${tf}`);
+  } else throw new Error(`unknown subset ${p.subset}`);
+  run(py, argv);
+}
+
+for (const entry of manifest) {
+  if (!entry.output || ONLY.length && !ONLY.includes(entry.id)) continue;
+  renderFont(entry, sourcePathOf(entry), abs(entry.output));
+  console.log(`${entry.id} -> ${entry.output} ${(statSync(abs(entry.output)).size / 1024).toFixed(1)} KiB`);
+}
+
+const CSS_BEGIN = '/* BEGIN generated by development/assets/prepare-fonts.mjs (Saira, Dela Gothic One, DSEG7) */';
+const CSS_END = '/* END generated by development/assets/prepare-fonts.mjs */';
+const fontFaces = manifest.filter((e) => e.kind === 'font' && e.css && e.output && existsSync(abs(e.output)));
+const cssBlock = [CSS_BEGIN, ...fontFaces.map((e) => {
+  const f = e.css;
+  const lines = [`  font-family: '${f.family}';`, `  font-style: ${f.style};`, `  font-weight: ${f.weight};`];
+  if (f.stretch) lines.push(`  font-stretch: ${f.stretch};`);
+  lines.push('  font-display: swap;', `  src: url(./${posix.basename(e.output)}) format('woff2');`);
+  return `@font-face {\n${lines.join('\n')}\n}`;
+}), CSS_END].join('\n');
+const cssPath = join(DIST, 'fonts', 'fonts.css');
+let css = readFileSync(cssPath, 'utf8');
+const bi = css.indexOf(CSS_BEGIN), ei = css.indexOf(CSS_END);
+if (bi >= 0 && ei > bi) css = css.slice(0, bi) + cssBlock + css.slice(ei + CSS_END.length);
+else css = css.replace(/\s*$/, '\n') + cssBlock + '\n';
+writeFileSync(cssPath, css);

@@ -3,6 +3,7 @@ import { createAtmosphere } from '../../src/render/atmosphere.ts';
 import { createRaceAudio } from '../../src/audio.ts';
 import { createGame } from '../../src/game.ts';
 import { content } from '../../src/content/catalog.ts';
+import { synthesizeBuffer } from '../../src/audio/synth/client.ts';
 
 const pairs = (items) => items.map((x) => [x.id, x.name ?? x.label ?? x.id]);
 const numberList = (text) => text.split(/[,;]/).map((v) => Number(v.trim()));
@@ -628,11 +629,27 @@ function audio(n, x) {
     },
     { choices: songs.map((s, i) => [i, i + 1 + ' · ' + s.title]) },
   );
-  const player = element('audio');
-  player.controls = true;
-  player.preload = 'none';
-  player.src = '/' + (song.file.startsWith('assets/') ? song.file : 'assets/audio/music/' + song.file);
-  p.append(player);
+  if (song.synth) {
+    // A song of the game is notes, not a file: play the piece its loop starts in.
+    p.append(button('Ouvir trecho', () => {
+      stopAudio();
+      const context = new AudioContext(), session = (audition = { dispose: () => context.close() });
+      const piece = Math.floor((song.loopStart * song.sampleRate) / song.chunks.step);
+      synthesizeBuffer(context, { kind: 'piece', name: song.synth, piece }).then((buffer) => {
+        if (session !== audition) return;
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(context.destination);
+        source.start();
+      }, x.errors);
+    }));
+  } else {
+    const player = element('audio');
+    player.controls = true;
+    player.preload = 'none';
+    player.src = '/' + (song.file.startsWith('assets/') ? song.file : 'assets/audio/music/' + song.file);
+    p.append(player);
+  }
   const change = (k, v) =>
     x.mutate((d) => {
       const s = (d.audio.playlist ??= structuredClone(songs));

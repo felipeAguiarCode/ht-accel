@@ -5,8 +5,6 @@
  */
 import * as THREE from 'three';
 import { addMaterial, collectResources, disposeResources } from './render/dispose';
-import { createRoadsideDetails } from './procedural/roadsideDetails';
-import { createStageDetails } from './procedural/stageDetails/placement';
 import { directionSign } from './procedural/roadSigns';
 import { createVegetation, vegetationSpecies } from './procedural/vegetation';
 import { createMountainDepth, registerMountainTerrain, type MountainDepth } from './procedural/mountainDepth';
@@ -14,7 +12,6 @@ import { createProceduralScenery, usesProceduralScenery } from './procedural/pro
 import { placeVegetation } from './procedural/vegetationPlacement';
 import { EDGE_LINE_OFFSET, RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint, type RoadSample } from './track';
 import { indexSceneryLights, type FixtureIndex } from './render/sceneryLights';
-import { applyCourseSurfaces } from './procedural/surfaceTextures';
 import type { Atmosphere } from './render/atmosphere';
 import { STAGES } from './stages';
 import { LANES } from './traffic';
@@ -28,7 +25,7 @@ import { volcanoTheme } from './world/reinoVulcao';
 import { REINO_GELO_THEME } from './world/reinoGelo';
 import { REINO_NUVENS_THEME } from './world/reinoNuvens';
 import { REINO_SELVA_THEME } from './world/reinoSelva';
-import { sceneryLoader } from './world/sceneryLoader';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { addStreetLampBeams, streetLampBeamMaterial } from './world/streetLamps';
 import { createGalvanizedRail, createRailRetroreflection } from './procedural/galvanizedRail';
 import { createJumpScenery } from './procedural/orangeTrack/jumps';
@@ -76,17 +73,8 @@ export interface RaceWorld {
   setRoadBeams?(player: THREE.SpotLight, rival: THREE.SpotLight): void;
   /** The theme's city light at night (R198), applied by the renderer on top of the atmosphere; null for none. */
   readonly cityLight: CityLight | null;
-  /** Cherry petals fall through the air on this circuit (R268). */
-  readonly petals: boolean;
   /** The haze inside this circuit's tunnels (R305), applied by the renderer; null for the shared look. */
   readonly tunnelAir: TunnelAir | null;
-  /** How thick fallen petals lie on the road at a course distance (R274); null on circuits without them. */
-  readonly petalCarpet: ((s: number) => number) | null;
-  /**
-   * The blossom crowns (R273) of the chunks around course distance `distance` (from `behind` m back to `ahead` m
-   * on), appended to `out` (cleared first), CANOPY_STRIDE numbers per tree: x, y, z, radius, ground y, distance.
-   */
-  canopies(distance: number, behind: number, ahead: number, out: number[]): number[];
   /** Everything the world added to the scene (for cel conversion after a rebuild). */
   readonly root: THREE.Group;
   readonly mountainDepth?: MountainDepth;
@@ -314,7 +302,7 @@ async function loadScenery(circuit: CircuitConfig, clearance: RoadClearance | nu
   disposed: () => boolean, glowing: Map<THREE.MeshStandardMaterial, THREE.Mesh>): Promise<void> {
   const inspect = typeof location !== 'undefined' && location.pathname.startsWith('/preview/');
   const { models, modelTints: tints = {}, modelGlow: glows = {}, onRoad = [] } = theme;
-  const loader = sceneryLoader();
+  const loader = new GLTFLoader();
   const usedModels = models.filter(file => !vegetationSpecies(file) && !usesProceduralScenery(file) &&
     chunks.some(chunk => chunk.placements[file]?.length));
   const results = await Promise.allSettled(usedModels.map(async (file) => {
@@ -457,10 +445,8 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   const ringLength = circuit.lapLength ?? circuit.track().lapLength;
   const multilevel = circuit.track().multilevel;
   const clearance = createRoadClearance(SHOULDER_HALF_WIDTH, circuit.track(), ringLength ? 0 : -320, ringLength ?? TOTAL_LENGTH + 720);
-  const roadside = createRoadsideDetails(circuit, materials, clearance, theme.roofAt);
   setRoadClearance(clearance);
   const background: BackgroundHooks = theme.background(root, materials);
-  const stageDetails = createStageDetails(circuit, themeId as CircuitId, root, clearance);
   const timingGates: Pick<RaceGate, 'distance' | 'kind' | 'title' | 'subtitle' | 'lineDistance'>[] = [
     // Leave the starting gantry ahead of the grid camera, with the illuminated stripe at the grid itself.
     {
@@ -536,18 +522,14 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     (theme.tunnels ?? addTunnels)(chunk, circuit, materials);
     drawGates(chunk);
     drawJumps?.(chunk, (x, z, radius, minY, maxY) => !clearance.blocksAtHeight(x, z, radius, minY, maxY, ROAD_HALF_WIDTH));
-    roadside.draw(chunk);
-    stageDetails.draw(chunk);
     group.visible = start < 1500 && end > -150;
     root.add(group);
     chunks.push(chunk);
   }
-  roadside.dispose();
-  stageDetails.finish();
   // Meshes with lit windows (R281): their (toon-converted) material's glow follows the street lamps.
   if (useImportedScenery) {
     placedProps(chunks, edit, inspect);
-    placeVegetation(circuit, themeId, chunks, clearance, theme.canopies, edit, inspect);
+    placeVegetation(circuit, themeId, chunks, clearance, edit, inspect);
   }
   const vegetation = createVegetation(root, quality === 'low', inspect, mountainDepth);
   const proceduralScenery = createProceduralScenery(root, circuit, chunks, clearance, useImportedScenery ? edit : undefined, inspect);
@@ -555,14 +537,16 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   const fixtures = indexSceneryLights(root, materials, mountainLamps);
   const airLights = collectAirLights(root);
   root.userData.cutsBeams = true;
-  const surfaces = applyCourseSurfaces(root, materials, circuit, themeId, useImportedScenery);
+  // The moulded plastic of the toy tracks (R402) has its own surface: no asphalt wear.
+  const moulded = !!materials.road.userData.mouldedTrack;
+  materials.road.userData.dryPavement = !moulded;
+  materials.road.userData.raceWear = !!circuit.lapLength && !moulded;
   const glowing = new Map<THREE.MeshStandardMaterial, THREE.Mesh>();
   let lastVisibility = NaN;
   const ready = Promise.all([
     useImportedScenery && loadScenery(circuit, clearance, theme, chunks, () => disposed, glowing),
     // R357: what the background loads itself (the trains of the elevated line).
     background.ready ?? Promise.resolve(),
-    surfaces.ready,
   ]).then(() => undefined);
   const world: RaceWorld = {
     circuit: circuit.id,
@@ -571,17 +555,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     asphalt: materials.road.userData.surfaceFinish === 'asphalt',
     setRoadBeams: retroreflection.update,
     cityLight: theme.cityLight ?? null,
-    petals: !!theme.petals,
     tunnelAir: theme.tunnelAir ?? null,
-    petalCarpet: theme.petalCarpet ?? null,
-    canopies(distance, behind, ahead, out) {
-      out.length = 0;
-      for (const chunk of chunks) {
-        if (!chunk.canopies || chunk.end < distance - behind || chunk.start > distance + ahead) continue;
-        for (const value of chunk.canopies) out.push(value);
-      }
-      return out;
-    },
     root,
     mountainDepth,
     ready,
@@ -624,7 +598,6 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
       vegetation.setAtmosphere(atmosphere);
       proceduralScenery.atmosphere?.(atmosphere, glitterDirection);
       const lamps = atmosphere.lamps;
-      stageDetails.light(lamps);
       (materials.lampHead as THREE.MeshBasicMaterial).color.copy(LAMP_STYLE.off).lerp(LAMP_STYLE.on, THREE.MathUtils.smoothstep(lamps, 0.15, 0.6));
       const pool = materials.lampPool as THREE.MeshBasicMaterial;
       pool.opacity = (theme.cityLight?.pool ?? (mountainLamps ? 0.35 : 0.42)) * THREE.MathUtils.smoothstep(lamps, 0.2, 0.8);

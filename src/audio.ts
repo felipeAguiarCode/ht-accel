@@ -1,22 +1,22 @@
 /**
  * Race audio façade (the interface main.ts uses). Built from src/audio/*:
  * - mixer: engine / sfx / music / ui buses into a compressor;
- * - engine: recorded samples matched to each car and crossfaded by engine speed;
+ * - engine: the loops each car's pack synthesized, crossfaded by engine speed;
  * - sfx: tire squeal, wind rush, guardrail hits and scrape, crashes, backfires, Doppler pass-bys, bass rumble,
- *   nitro whoosh (CC0/CC-BY samples, synth layers and fallbacks);
+ *   nitro whoosh, all synthesized by the game (R425, src/audio/synth/);
  * - tunnel reverb on the engine and effects while the car is in a tunnel (mixer.setTunnel, circuits.tunnelAt);
  * - arcade: original synthesized cabinet blips, countdown, checkpoint / GOAL / TIME UP fanfares, skill stingers, and
- *   the short recorded engine blips of the main menus;
- * - music: the eurobeat radio, original songs composed in the project (development/audio-studio/eurobeat/eurobeat.ts) and pre-rendered to
- *   MP3 by `npm run music` (dist/assets/audio/music/); nothing is synthesized while the game runs;
- * - menu music (R347): the menus' own song (the generator's select style), streamed by a radio of its own on the music
+ *   the short engine blips of the main menus;
+ * - music: the radio, the game's own songs written as patterns (src/audio/synth/songs.ts) and synthesized a piece at a
+ *   time on a thread of their own while they play (R425);
+ * - menu music (R347): the menus' own song, streamed by a radio of its own on the music
  *   bus from the title to the setup, cut when a race loads and let go during races (src/audio/menuMusic.ts).
  * The AudioContext is created only by start() (a user gesture).
  */
 import type { GameEvent, GameState } from './game';
 import { createAmbientZones } from './audio/zones';
 import { CIRCUIT, tunnelAt } from './circuits';
-import { createAudioLibrary, PROCEDURAL_ENGINE_INDEX, RECORDED_ENGINE_INDEX, type AudioLibrary } from './audio/assets';
+import { createAudioLibrary, type AudioLibrary } from './audio/assets';
 import { createArcadeSounds, ARCADE_SAMPLE_IDS, GO_VOICE, type ArcadeSounds, type BattleCue, type ResultCue, type UiCue } from './audio/arcade';
 import { createNoise, setSmooth, VoicePool, type SynthKit } from './audio/core';
 import { createEngineSound, engineRevId, type EngineSound } from './audio/engine';
@@ -72,16 +72,16 @@ export interface RaceAudio {
   /** Crash slow motion (R199) 0..1: the mix goes muffled. */
   /** `traffic`: the cars around the player, for the Doppler pass-bys; `rival`: the duel rival's engine (R207). */
   update(state: GameState, active: boolean, dt: number, input?: AudioInput, traffic?: readonly PassingCar[], rival?: RivalSound | null): void;
-  /** Build the rival's engine and decode its car's recordings (null: drop it). */
+  /** Build the rival's engine and decode its loops (null: drop it). */
   prepareRival(carId: string | null, skin?: string): Promise<void>;
   /** Rival race cues (relay click, arrival screech, license card, VS impact, win/lose, lead). */
   playBattle(cue: BattleCue): void;
   playEvent(event: GameEvent): void;
   playUi(cue: UiCue): void;
   playCurveWarning(tone: WarningTone): void;
-  /** Car select: a short throttle blip of the chosen car (real CC0 recording: idle, rev up, fall, rev again). */
+  /** Car select: a short throttle blip of the chosen car (idle, rev up, fall). */
   playRev(carId: string): void;
-  /** Loading screen: decode this car's engine recordings now (resolves at once without audio). */
+  /** Loading screen: decode this car's engine loops now (resolves at once without audio). */
   prepareCar(carId: string): Promise<void>;
   updateSoundstage(skin: string | null): number;
   /** GOAL / NEW RECORD / TIME UP fanfare (and a quiet CC0 jingle after it). */
@@ -250,7 +250,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES, playe
 
   function build(context: AudioContext): Graph {
     const kit: SynthKit = { context, pool: new VoicePool(56), noise: createNoise(context) };
-    const library = createAudioLibrary(context, undefined, [RECORDED_ENGINE_INDEX, PROCEDURAL_ENGINE_INDEX]);
+    const library = createAudioLibrary(context);
     const mixer = createMixer(context, volumes);
     mixer.setCameraMode(cameraMode);
     const engine = createEngineSound(context, library, mixer.engineEq.low);

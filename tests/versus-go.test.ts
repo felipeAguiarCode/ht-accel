@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { VERSUS_ROLL, versusRoll } from '../src/battle/arrival.ts';
 import { rivalById, rivalPaint, ALL_RIVALS } from '../src/battle/rivals.ts';
 import { RIVAL_LINES } from '../src/battle/lines.ts';
 import { VERSUS } from '../src/ui/versusScreen.ts';
 import { GO_VOICE } from '../src/audio/arcade.ts';
+import { EFFECTS } from '../src/audio/synth/effects.ts';
 import { START_LIGHTS } from '../src/ui/startLights.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -39,21 +40,14 @@ test('VS roll-in (R220): both cars come up together from behind and stop at thei
   assert.doesNotMatch(css, /\.vs-mark::(?:before|after)/);
 });
 
-test('GO! (R227): the big word at the green and the announcer\'s voice, CC0 and credited', () => {
+test('GO! (R227): the big word at the green and the announcer\'s voice, made by the game', () => {
   const lights = readFileSync(resolve(root, 'src', 'ui', 'startLights.ts'), 'utf8');
   const hud = readFileSync(resolve(root, 'src', 'styles', 'hud.css'), 'utf8');
   assert.match(lights, />GO!<\/text>/);
   assert.match(hud, /\.rh-go\.on \{ animation: rh-go/);
   assert.ok(START_LIGHTS.goTime >= 1 && START_LIGHTS.goTime <= 1.6);
-  // The voice: a Kenney Voiceover Pack line (CC0), processed into dist, listed in the audio index and the credits.
-  const manifest = JSON.parse(readFileSync(resolve(root, 'assets.manifest.json'), 'utf8')) as { id: string; license: string; output: string | null; from?: { archive: string; member: string } }[];
-  const voice = manifest.find(entry => entry.id === GO_VOICE.id)!;
-  assert.ok(voice);
-  assert.equal(voice.license, 'CC0-1.0');
-  assert.deepEqual(voice.from, { archive: 'kenney-voiceover-pack', member: 'Male/go.ogg' });
-  assert.ok(existsSync(resolve(root, voice.output!)));
-  assert.match(readFileSync(resolve(root, 'dist', 'assets', 'audio', 'audio-index.json'), 'utf8'), /"voice-go"/);
-  assert.match(readFileSync(resolve(root, 'dist', 'assets', 'CREDITS.txt'), 'utf8'), /audio\/sfx\/voice-go\.mp3\s+"Voiceover Pack: Male\/go\.ogg" by Kenney/);
+  // The voice is sung by the synthesizer (R425).
+  assert.ok(Object.hasOwn(EFFECTS, GO_VOICE.id));
   // Played with the GO of the countdown, with its slap echo.
   const arcade = readFileSync(resolve(root, 'src', 'audio', 'arcade.ts'), 'utf8');
   assert.match(arcade, /layer\(GO_VOICE\.id, GO_VOICE\.volume, 0, jingles\)/);

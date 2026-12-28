@@ -5,6 +5,8 @@ description: Compor, gerar em lote, ajustar ou renderizar as músicas eurobeat o
 
 # Música eurobeat
 
+> **As músicas do jogo não saem deste gerador (R425).** Elas são escritas em notas em `src/audio/synth/songs.ts` e viram som durante a corrida, numa thread própria: Iron Boost e Redline Riot nas corridas, Night Garage nos menus. Para mudar ou criar uma música do jogo, edite `songs.ts` (partes, ordem, BPM), `instruments.ts` (timbres) e `RACE_SONGS`/`MENU_SONGS`. Confira o volume de cada bloco (cerca de −11 LUFS nas corridas, −14 nos menus) e rode `tests/r425-procedural.test.ts` e o cenário `radio`. [Nota técnica](../../../.docs/technical/runtime-synthesis.md). O resto desta página trata do gerador de eurobeat em lote, que grava em `development/output/music/`.
+
 > **Jazz neo noir** (as músicas calmas para os menus futuros, R290) é outro gerador, em `development/audio-studio/noir-jazz`, com a skill `rosso-noir-jazz`. Ele importa os filtros e o medidor de loudness daqui, mas não muda nada no eurobeat.
 
 Todas as músicas são compostas e sintetizadas pelo próprio projeto, sem samples, sem melodias, letras ou títulos de terceiros. São pré-renderizadas em arquivo: **nada é gerado durante o jogo**.

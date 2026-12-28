@@ -173,3 +173,36 @@ Números (RTX 3060, 2400 × 1350): Forja Solar 3,7 → 5,0 ms de GPU por quadro 
 Arquivos: `src/render/pbr.ts`, `src/render/volumetric.ts`, `src/render/airLights.ts`. Cenário `light-shots`. Testes em `tests/r416-pbr-volumetric.test.ts`; `npm test` 578/578 no fim deste pedido.
 
 Largada: 0 programas e 0 efeitos estreando em `challenge`, `race` e `race4`. No `grid`, uma de três rodadas mostrou um programa novo 9,35 s depois da tela de carregamento, sem congelar quadro; a causa não foi encontrada.
+
+## R426 · 2026-12-28 16:40 · ✅ Feito
+
+> Conceito de GPU Particles. Dependendo da pista, pode estar caindo neve, ou brasas, ou alguma outra coisa. Mas deixe tudo gerado proceduralmente.
+
+**Critérios de aceite:**
+- [x] Cada uma das oito pistas tem partículas próprias no ar, escolhidas pelo lugar (neve no gelo, brasas no vulcão e outras nas demais), vistas em fotos da corrida.
+- [x] As partículas são simuladas na placa de vídeo: a posição sai do shader, sem atualizar vértices na CPU a cada quadro e em poucas chamadas de desenho por pista.
+- [x] Formas, cores e movimento gerados por código, sem imagem nem arquivo.
+- [x] Reagem à corrida: passam pelo carro com a velocidade e seguem o vento, sem cobrir a pista nem o HUD e sem atravessar o interior dos carros.
+- [x] FPS médio na qualidade alta igual ao de antes, dentro da variação da medição; quantidade menor na qualidade leve; memória devolvida ao trocar de pista.
+- [x] tsc, npm test N/N, build, headless nas oito pistas com 0 erros no console e site publicado atualizado.
+
+**Como ficou:** **O que mudou:** cada pista tem algo próprio no ar, que passa pelo carro com a velocidade, contorna a carroceria e gira na esteira dela.
+
+| Pista | No ar |
+| --- | --- |
+| Forja Solar | Fagulhas douradas e poeira ao sol |
+| Reino do Vulcão | Brasas caindo e cinza |
+| Reino da Selva | Folhas e pólen |
+| Reino das Nuvens | Confete, cristais e fiapos de nuvem |
+| Reino do Gelo | Neve no alto; brasas e cinza na garganta de lava |
+| Anel do Âmbar | Folhas cor de âmbar e poeira dourada |
+| Pico Cobalto | Cristais azuis e neve leve |
+| Volta da Caldera | Cinza densa e brasas subindo |
+
+- **Na placa de vídeo:** 3.200 partículas (1.100 na qualidade leve) numa só chamada de desenho. O shader calcula cada uma pelo número dela e pelo tempo; nada é enviado nem guardado por partícula.
+- **Por código:** forma, cor e movimento saem do shader, sem imagem nem arquivo.
+- **FPS:** 57,2 com e 57,1 sem no Reino do Gelo; 57,2 nas duas no Reino do Vulcão.
+- **Saiu:** o sistema antigo de pétalas, movido na CPU, que nenhuma pista usava.
+- **Arquivos:** `src/render/airParticles.ts`, `src/renderer.ts`. **Testes:** `tests/r426-air-particles.test.ts`. **Fotos:** cenário `air-particles`. **Nota técnica:** `.docs/technical/gpu-particles.md`.
+
+**Checagens:** `tsc` sem erros, `npm test` 596/596, build, oito pistas no headless com 0 erros no console.

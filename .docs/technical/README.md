@@ -41,9 +41,9 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | [Luz volumétrica](volumetric-light.md) | R416 | Feixes de sol e brilho da lava na neblina: 20 passos em meia resolução, dois mapas de sombra e lâmpadas por conta exata |
 | [Cor no tone mapping e bloom que não estoura](film-look-bloom.md) | R406, R407, R408 | Correção e gradação numa matriz no lugar da exposição, sem passe extra; brilho por mistura que não passa do branco |
 | [Cenário em blocos com alcance](scenery-chunks.md) | anterior às specs; alcance pelo governador no R293 | Blocos de 300 m visíveis só perto, com o detalhe escondido antes |
-| [Partículas em pools de capacidade fixa](particle-pools.md) | R10, R122, R123, R268, R338 | Fumaça, faíscas, fogo, estilhaços, marcas de pneu, pétalas e os efeitos dos destroços reaproveitados em anel |
+| [Partículas em pools de capacidade fixa](particle-pools.md) | R10, R122, R123, R338 | Fumaça, faíscas, fogo, estilhaços, marcas de pneu e os efeitos dos destroços reaproveitados em anel |
+| [Partículas calculadas na placa de vídeo](gpu-particles.md) | R426 | Neve, brasas, folhas e confete de cada pista: 3.200 partículas numa chamada, sem enviar nada por partícula |
 | [Título sobre uma print](title-print-backdrop.md) | R341 | O fundo 2D da carga para quando a print opaca o cobre; sem os raios girando, o título roda mais rápido com a print do que sem ela |
-| [Trens do elevado numa janela de instâncias](windowed-train-instances.md) | R357 | 47 vagões de trem, só os de 260 m atrás a 1.300 m à frente nas instâncias: 5 por quadro em média (máximo 22); o pátio com os modelos leves |
 | [Título em vídeo sem o 3D embaixo](title-video-cover.md) | R342 | O 3D não é desenhado enquanto a print e o vídeo cobrem o título: o vídeo passa de 0,22–0,49× a 1,00× no headless e o título a 60 FPS |
 
 ## Memória
@@ -54,7 +54,7 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | [Liberar o que sai de uso](release-on-unload.md) | R120, R294 | Circuitos, carros e rivais descartados inteiros; o R294 fechou os vazamentos das `InstancedMesh` e da sombra do rival |
 | [Modelo detalhado sob demanda](hires-on-demand.md) | R120, R411 | O detalhado só enquanto pode ser visto: a frota inteira nos menus, só os carros da corrida na pista |
 | [Cache de materiais convertidos](toon-material-cache.md) | R120 | Uma conversão por material, esquecida quando o material sai |
-| [Música em streaming por blocos](music-streaming.md) | R294 | Blocos de 12 s em vez da música inteira: de 61–66 MB para 14–21 MB |
+| [Música em streaming por blocos](music-streaming.md) | R294, R425 | Blocos de 10 s em vez da música inteira: de cerca de 54 MB para 11–18 MB. Desde o R425 os blocos são sintetizados, não baixados |
 | [Música dos menus solta fora dos menus](menu-music-release.md) | R347 | Um rádio de streaming só dos menus, montado sob demanda e solto 0,55 s depois do LET'S RACE: 0 blocos na corrida |
 | [Gravações de motor só do carro atual](engine-audio-release.md) | R120, R294 | As outras gravações são soltas; reivindicações impedem o rival de soltar as do jogador |
 
@@ -63,6 +63,7 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | Técnica | Pedido | Em uma linha |
 | --- | --- | --- |
 | [Pool de vozes](audio-voice-pool.md) | anterior às specs | Número máximo de sons simultâneos por grupo; um som novo com o pool cheio é descartado |
+| [Sons e músicas sintetizados numa thread própria](runtime-synthesis.md) | R425 | Efeitos, vinhetas e músicas saem do código, sem arquivo; os blocos da música são iguais na amostra onde se encontram |
 | [Música em streaming por blocos](music-streaming.md) | R294 | (também em Memória) |
 
 ## Carregamento
@@ -70,7 +71,6 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | Técnica | Pedido | Em uma linha |
 | --- | --- | --- |
 | [Pré-carga e aquecimento](preload-and-warmup.md) | R196, R293, R299, R411, R412, R413 | Carregamento antes do título com imagens e carros prontos, e a largada inteira ensaiada, em 3D e no painel, durante o NOW LOADING |
-| [Pipeline dos modelos dos carros](car-model-pipeline.md) | R70, R112 | Malha simplificada, Draco, texturas WebP e um LOD de 9 mil triângulos por carro |
 
 ## Qualidade de imagem
 

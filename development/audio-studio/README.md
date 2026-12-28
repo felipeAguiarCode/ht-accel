@@ -2,11 +2,13 @@
 
 O estúdio de áudio do Rosso Coast reúne os geradores de música e de sons de motor do projeto. Cada gerador tem um comando e documentação própria.
 
+As músicas e os efeitos que tocam no jogo não saem daqui: são sintetizados durante a corrida por [`src/audio/synth/`](../../src/audio/synth/songs.ts) (R425).
+
 | Subpasta | Gerador | Comando | Onde sai | Skill |
 | --- | --- | --- | --- | --- |
 | [`eurobeat/`](eurobeat/README.md) | Eurobeat no estilo Initial D (R288) e as músicas da rádio do jogo (R289) | `npm run music` | músicas do jogo em `dist/assets/audio/music/` (WAV em `source-assets/audio/music/`); lotes em `development/output/music/batch-<seed>/` | `rosso-music` |
 | [`noir-jazz/`](noir-jazz/README.md) | Jazz neo noir calmo, para os menus no futuro (R290) | `npm run noir` | só `development/output/noir-jazz/` (vitrine em `showcase/`, lotes em `batch-<seed>/`) | `rosso-noir-jazz` |
-| [`engines/`](engines/README.md) | Sons de motor por veículo, com mapa de RPM | `npm run engines` | `dist/assets/audio/engine/generated/` (prévia individual em `development/output/engines/`) | |
+| [`engines/`](engines/README.md) | Trechos de motor dos doze carros | `npm run engines` | `dist/assets/audio/engine/procedural/` | |
 
 Os geradores usam o `tsx` do projeto e precisam do FFmpeg no PATH. O jogo carrega os arquivos publicados em `dist/assets/audio/`.
 
@@ -18,8 +20,8 @@ npm run music -- --generate=12                  # lote novo de eurobeat
 npm run music -- --legacy --out=<pasta>         # as quatro músicas de antes do R289, idênticas
 npm run noir                                    # vitrine do noir: uma música de cada clima
 npm run noir -- --generate=8 --mood=rain        # lote novo de noir, num clima só
-npm run engines                                # sons de motor para todos os veículos
-npm run engines -- --car=f40                    # prévia do F40
+npm run engines                                 # trechos de motor dos doze carros
+npm run engines -- --only=bassline              # só um carro
 ```
 
 A lista completa de opções está no README de cada gerador.

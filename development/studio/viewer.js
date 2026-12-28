@@ -5,7 +5,6 @@ import { rearSurface } from '../../src/render/vehicleOptics.ts';
 import { assignWheelNodes, wheelCandidates, paintMaterialOf } from '../../src/content/vehicleRig.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createSourceCar, loadSourceCar, sourceCarOf } from '../../src/render/proceduralCar';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -70,8 +69,7 @@ export function createViewer(host, onPosition, onLoad) {
     fill.intensity = simulating ? 0.5 : 1.9;
     scene.environmentIntensity = simulating ? 0.38 : 1;
   }
-  const draco = new DRACOLoader().setDecoderPath('/assets/draco/'),
-    loader = new GLTFLoader().setDRACOLoader(draco);
+  const loader = new GLTFLoader();
   const pivot = new THREE.Object3D();
   scene.add(pivot);
   const gizmo = new TransformControls(camera, renderer.domElement);

@@ -285,11 +285,11 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
     playTone(kit, target, 95, now, 0.21, 0.24 * severity, 'sine', 38);
   }
 
-  /** One recorded drive-by, timed and panned to the traffic crossing. */
+  /** One drive-by, timed and panned to the traffic crossing. */
   function passBy(delay: number, closing: number, gap: number, side: number): void {
     const [approach] = dopplerRatios(closing);
     const volume = clamp(0.56 / (1 + gap * 0.32), 0.07, 0.36) * clamp(closing / 30, 0.45, 1);
-    playSample('sfx-car-passby', { offset: 0.9, duration: 1.4, volume, rate: approach, delay: Math.max(0, delay - 0.43), pan: side * 0.8, panTo: -side * 0.5 });
+    playSample('sfx-car-passby', { duration: 1.4, volume, rate: approach, delay: Math.max(0, delay - 0.43), pan: side * 0.8, panTo: -side * 0.5 });
   }
 
   /** R338: how loud a wreck is at `metres` from the player along the course (1 alongside, 0 from 150 m on). */
@@ -398,7 +398,7 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
       if (lastThrottle > 0.8 && input.throttle < 0.2 && rpmRatio > 0.62 && now > nextPop) {
         const profile = state.car.engineSound ?? state.car.id;
         const turbo = profile === 'i4t' || profile === 'i6t' || profile === 'f40' || profile === 'rotary' || state.car.id === 'subaru-impreza-gdb';
-        if (turbo && state.speed > 40) playSample('sfx-turbo-spool-bov', { offset: 2.54, duration: 0.94, volume: 0.38 });
+        if (turbo && state.speed > 40) playSample('sfx-turbo-spool-bov', { volume: 0.38 });
         else backfire(0.55);
         nextPop = now + 0.5;
       }
@@ -425,7 +425,7 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
             playTone(kit, target, 112, now, .16, .18 * severity, 'sine', 49);
             break;
           }
-          const played = playSample('sfx-crash-1', { offset: 0.3, duration: 1.6, volume: 0.45 + severity * 0.35, rate: 1.05 - severity * 0.1 });
+          const played = playSample('sfx-crash-1', { duration: 1.6, volume: 0.45 + severity * 0.35, rate: 1.05 - severity * 0.1 });
           if (severity > 0.9) playSample('sfx-crash-glass', { volume: 0.35 + (severity - 0.9) * 0.5, delay: 0.04 });
           if (!played) {
             playNoise(kit, out, now, 0.25, 0.3 * severity, 460, 'lowpass');
@@ -470,14 +470,14 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
           const near = earshot(event.value);
           if (near <= 0) break;
           const severity = clamp(event.severity ?? 0.5, 0.2, 1.4);
-          playSample('sfx-crash-1', { offset: 0.3, duration: 1.2, volume: (0.22 + 0.3 * severity) * near, rate: 1.1 - severity * 0.08 })
+          playSample('sfx-crash-1', { duration: 1.2, volume: (0.22 + 0.3 * severity) * near, rate: 1.1 - severity * 0.08 })
             || playNoise(kit, out, now, 0.25, 0.25 * severity * near, 520, 'lowpass');
           playTone(kit, out, 74, now, 0.28, 0.14 * severity * near, 'sine', 34);
           break;
         }
         case 'shift': {
           if (event.message === 'VAI!' || /^[123]$/.test(event.message ?? '')) break;
-          playSample('sfx-gear-shift', { offset: 0.28, duration: 0.32, volume: 0.35, rate: 1.1 }) || playNoise(kit, out, now, 0.045, 0.06, 700);
+          playSample('sfx-gear-shift', { volume: 0.35, rate: 1.1 }) || playNoise(kit, out, now, 0.045, 0.06, 700);
           const up = gear > lastGear;
           playFm(kit, out, { frequency: up ? 396 : 285, start: now + .012, duration: .072, volume: .064,
             ratio: 2.8, index: 2.9, indexEnd: .34, attack: .001, scoop: up ? -4 : 8 });

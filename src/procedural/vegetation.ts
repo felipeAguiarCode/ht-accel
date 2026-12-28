@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { InspectablePlacement } from '../content/scene';
 import { SKY_SUN, type Atmosphere } from '../render/atmosphere';
 import { LEAF_LAYER, leafPicture } from '../render/volumetric';
-import { getRoadSample, sceneryPoint } from '../track';
 import { hash } from '../world/common';
 import { plantAtlas, type Species } from './vegetationAtlas';
 import { MOUNTAIN_BANKS, MOUNTAIN_SCENERY, type MountainDepth } from './mountainDepth';
@@ -76,11 +75,6 @@ export function createPlantPreview(species: Species): THREE.Group {
   return preview;
 }
 
-export function winterTree(seed: number): Species {
-  const pick = hash(seed + 171);
-  return pick < .53 ? 'snowFir' : pick < .82 ? 'snowPine' : 'winterBirch';
-}
-
 export interface Plant {
   x: number;
   y: number;
@@ -102,12 +96,6 @@ export function plant(parent: THREE.Object3D, entry: Plant): void {
   let entries = pending.get(parent);
   if (!entries) { entries = []; pending.set(parent, entries); }
   if (Number.isFinite(entry.y) && entry.height > 0) entries.push(entry);
-}
-
-export function roadsidePlant(parent: THREE.Object3D, kind: Species, distance: number, lateral: number, height: number, size: number, salt = 0): void {
-  const sample = getRoadSample(distance);
-  const point = sceneryPoint(sample, lateral);
-  plant(parent, { x: point.x, y: point.y + height, z: point.z, height: size, kind, seed: plantSeed(point.x, point.z, salt) });
 }
 
 interface Tile {

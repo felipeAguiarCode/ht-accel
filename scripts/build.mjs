@@ -12,7 +12,7 @@ const catalogLoader = `try {
 } catch (error) { console.warn('Midnight Studio: catálogo indisponível', error); }`;
 const entries = proceduralEntries();
 const bundle = await build({
-  entryPoints: { game: 'src/main.ts', ...entries },
+  entryPoints: { game: 'src/main.ts', 'audio-worker': 'src/audio/synth/worker.ts', ...entries },
   bundle: true, splitting: true, format: 'esm', target: 'es2022', outdir: 'dist', chunkNames: 'chunks/[name]-[hash]',
   minify: !profile, sourcemap: false, legalComments: 'eof',
   plugins: [proceduralCars], metafile: true,

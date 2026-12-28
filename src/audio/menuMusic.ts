@@ -1,13 +1,12 @@
 /**
- * The music from the title to the transmission menu uses its own rock playlist and the shared music bus.
+ * The music from the title to the transmission menu: its own song (src/audio/synth/songs.ts) on the shared music bus.
  * Its decoded pieces are released when the player enters a race.
  *
  * Starting a race fades the menu song through a lowpass before releasing its radio.
  * Returning to the menus restarts the song.
  */
 import { createEurobeatRadio, type EurobeatRadio } from './music';
-
-export const MENU_MANIFEST_URL = 'assets/audio/music/rock-menu.json';
+import { MENU_TRACKS } from './synth/songs';
 
 /**
  * The start-of-race cut: `dive` s from full to silence, the lowpass falling from
@@ -29,7 +28,7 @@ export interface MenuMusic {
 
 interface Chain { radio: EurobeatRadio; filter: BiquadFilterNode; gain: GainNode }
 
-export function createMenuMusic(context: AudioContext, bus: AudioNode, makeRadio: (out: AudioNode) => EurobeatRadio = out => createEurobeatRadio(context, out, MENU_MANIFEST_URL)): MenuMusic {
+export function createMenuMusic(context: AudioContext, bus: AudioNode, makeRadio: (out: AudioNode) => EurobeatRadio = out => createEurobeatRadio(context, out, MENU_TRACKS)): MenuMusic {
   let chain: Chain | null = null;
   /** After a cut: no song until update(false) has been seen (the menus were left). */
   let latched = false;

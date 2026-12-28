@@ -4,7 +4,7 @@
  */
 import { createFlatSample, type Track } from '../../src/track.ts';
 import { DEG } from '../../src/trackPieces.ts';
-import { CLOCK_REFERENCE, LEAD_IN, STYLES, UNDERGROUND_RAMP, type CourseLevel, type TrackPlan, type TrackStats } from './generator.ts';
+import { LEAD_IN, STYLES, UNDERGROUND_RAMP, type CourseLevel, type TrackPlan, type TrackStats } from './generator.ts';
 
 const STAGE_COLOURS = ['#ff8fc8', '#29e7ff', '#ffe14d', '#7dff9a', '#ff8a1e', '#b48cff', '#ff5d5d', '#5db8ff'];
 const LEVELS: CourseLevel[] = ['free', 'easy', 'normal', 'hard', 'expert'];
@@ -337,7 +337,7 @@ export function circuitSnippet(plan: TrackPlan, stats: TrackStats, options: { mo
     out.push('}');
   }
   out.push('');
-  out.push(`/** The five runs, from a speed-envelope run of the course (${fmt(stats.estimate.total, 1)} s: ${stats.estimate.stages.map(t => fmt(t, 1)).join(' / ')} s a stage) with the margins of ${CLOCK_REFERENCE[plan.style] === 'sakura' ? 'the Hanafubuki pass' : 'its reference circuit'}. */`);
+  out.push(`/** The five runs, from a speed-envelope run of the course (${fmt(stats.estimate.total, 1)} s: ${stats.estimate.stages.map(t => fmt(t, 1)).join(' / ')} s a stage) with the margins of the reference circuit. */`);
   out.push(`const ${C}_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {`);
   for (const level of LEVELS) {
     const clock = stats.clocks[level];

@@ -104,14 +104,13 @@ test('R311: the car selector displays the chosen paint and keeps its carousel co
   assert.match(menu, /host\.setView\(\{ shot: 'turntable', paint: \{ color: choice\?\.color \?\? null \}, configuring: true \}\)/);
   const renderer = read('src', 'renderer.ts');
   assert.match(renderer, /shot: 'title' \| 'scenery' \| 'battle' \| 'showroom' \| 'course' \| 'rival' \| 'turntable';/);
-  // The car parks in the middle and turns (about 21 s a turn); the world, the sky and the petals leave the studio.
+  // The car parks in the middle and turns (about 21 s a turn); the world, the sky and the air particles leave the studio.
   assert.match(renderer, /const TURNTABLE = \{ speed: 0\.3,/);
   assert.match(renderer, /turntableSpin = garageView\.paint \|\| garageView\.inspect \? 0 : \(turntableSpin \+ TURNTABLE\.speed \* dt\) % \(Math\.PI \* 2\);/);
   // R332: the RIVAL SELECT's parking bay hides them too (studioOn = the turntable or the bay).
   assert.match(renderer, /const studioOn = garage \|\| parked;/);
   assert.match(renderer, /if \(world\) world\.root\.visible = !studioOn;/);
-  assert.match(renderer, /active: !studioOn && world\.petals, camera,/);
-  assert.match(renderer, /density: studioOn \? null : world\.petalCarpet,/);
+  assert.match(renderer, /if \(studioOn\) airParticles\.hide\(\);/);
   // The stage lights stay put while their parent (the car) turns.
   assert.match(renderer, /const spin = garage \? turntableSpin : 0;/);
   assert.match(renderer, /showroomKey\.position\.copy\(STUDIO_KEY\)\.applyAxisAngle\(UP, -spin\);/);

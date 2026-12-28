@@ -3,13 +3,13 @@
 // the setup. The music fades to silence when loading starts.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { composeSong, planSong } from '../development/audio-studio/eurobeat/compose.ts';
 import { ALL_STYLE_IDS, STYLES, STYLE_IDS } from '../development/audio-studio/eurobeat/styles.ts';
 import { GAME_PLAYLIST, MENU_SONG } from '../development/audio-studio/eurobeat/playlist.ts';
 import { titleIsFree } from '../development/audio-studio/eurobeat/titles.ts';
-import { MENU_CUT, MENU_MANIFEST_URL, createMenuMusic } from '../src/audio/menuMusic.ts';
+import { MENU_CUT, createMenuMusic } from '../src/audio/menuMusic.ts';
 import type { EurobeatRadio } from '../src/audio/music.ts';
 
 const project = resolve(import.meta.dirname, '..');
@@ -85,21 +85,6 @@ test('R347: the radio\'s songs keep their triads and their piano only in the ver
       assert.ok(section.name === 'verse' || section.name === 'bridge', `${request.title}: piano in the ${section.name}`);
     }
     assert.ok(!song.events.some(event => event.part === 'bass') || planSong(request).bass !== 'funk');
-  }
-});
-
-test('the rock soundtrack ships chunks for the menu and race playlists', () => {
-  assert.equal(MENU_MANIFEST_URL, 'assets/audio/music/rock-menu.json');
-  const root = resolve(project, 'dist', 'assets', 'audio', 'music');
-  for (const playlist of ['rock.json', 'rock-menu.json']) {
-    const { tracks } = JSON.parse(readFileSync(resolve(root, playlist), 'utf8'));
-    assert.ok(tracks.length >= 2);
-    for (const { chunks } of tracks) {
-      for (let index = 0; index < chunks.count; index++) {
-        const file = resolve(root, chunks.pattern.replace('{n}', String(index).padStart(2, '0')));
-        assert.equal(readFileSync(file).subarray(0, 4).toString('ascii'), 'OggS');
-      }
-    }
   }
 });
 

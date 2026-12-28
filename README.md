@@ -42,6 +42,23 @@ Valem em todos os circuitos.
 - **Cor de filme:** cada circuito tem a sua correção, que muda ao longo da pista, e uma gradação com sombras frias e luzes quentes. HUD e menus mantêm as cores próprias.
 - **Bloom:** halo largo e suave em volta do sol, da lava, da água e das lâmpadas, que nunca passa do branco. A qualidade leve não tem bloom. [Nota técnica](.docs/technical/film-look-bloom.md)
 
+### O que cai em cada pista (R426)
+
+Cada pista tem algo próprio no ar, que passa pelo carro com a velocidade, contorna a carroceria e gira na esteira dela:
+
+| Pista | No ar |
+| --- | --- |
+| Forja Solar | Fagulhas douradas e poeira ao sol |
+| Reino do Vulcão | Brasas caindo e cinza |
+| Reino da Selva | Folhas e pólen |
+| Reino das Nuvens | Confete, cristais e fiapos de nuvem |
+| Reino do Gelo | Neve no alto; brasas e cinza na garganta de lava |
+| Anel do Âmbar | Folhas cor de âmbar e poeira dourada |
+| Pico Cobalto | Cristais azuis e neve leve |
+| Volta da Caldera | Cinza densa e brasas subindo |
+
+São 3.200 partículas na qualidade alta e 1.100 na leve, calculadas e desenhadas pela placa de vídeo, sem imagem nem arquivo ([gpu-particles.md](.docs/technical/gpu-particles.md)).
+
 ## Pista, guard-rails e checkpoints (R402)
 
 Os oito circuitos usam a mesma pista de brinquedo, gerada por código em `src/procedural/orangeTrack/`, sem imagem nem modelo de terceiros:
@@ -74,7 +91,7 @@ npm start
 
 **Só para computador (R279):** o jogo não é compatível com celular. Numa tela do tamanho de um celular (o lado menor até 540 px e o maior até 1024 px, ou um aparelho de toque com a tela pequena), aparece um aviso de compatibilidade, FEITO PARA COMPUTADOR, com um desenho em linhas (celular riscado → monitor com controle) e o botão **CONTINUAR MESMO ASSIM**, que vale até fechar a aba. Tablets e janelas de computador estreitas, mas não do tamanho de um celular, não mostram o aviso. Ele some se a janela for alargada (`src/ui/mobileWarning.ts`).
 
-Também é possível servir a pasta `dist/` com qualquer servidor de arquivos estáticos. O jogo não precisa de um servidor de aplicação. Bibliotecas, física (WASM embutido), decodificador Draco, modelos, sons e fontes são servidos localmente; nada é baixado de terceiros durante uma partida.
+Também é possível servir a pasta `dist/` com qualquer servidor de arquivos estáticos. O jogo não precisa de um servidor de aplicação. Bibliotecas, física (WASM embutido), imagens e fontes são servidos localmente; nada é baixado de terceiros durante uma partida.
 
 ## Controles
 
@@ -157,7 +174,7 @@ Os efeitos de troca de tela são estes:
 
 A tela de título tem o visual próprio do R341, com as faixas recortadas (R345), o vídeo âmbar e a indicação da série (`src/styles/cabinet.css`, `buildTitle` em `src/ui/arcadeMenu.ts`). As outras telas usam o visual R309 (`src/styles/wangan.css`, `src/styles/cabinet.css`, `src/ui/arcadeMenu.ts`, `src/ui/credits.ts`).
 
-Nos menus principais, mover a seleção dá uma **acelerada curta e leve de motor**, e confirmar dá uma acelerada um pouco mais cheia. São cinco cortes de menos de um segundo tirados das gravações CC0 de motor do jogo (V8 da AMG, Lamborghini, Ferrari 360, superesportivo), sorteados para não repetir o mesmo, um de cada vez (`development/assets/make-menu-revs.mjs` gera `dist/assets/audio/ui/ui-rev-*.mp3`). A pausa não usa esses sons.
+Nos menus principais, mover a seleção dá uma **acelerada curta e leve de motor**, e confirmar dá uma acelerada um pouco mais cheia. São trechos curtos dos motores do jogo, sorteados para não repetir o mesmo, um de cada vez. A pausa não usa esses sons.
 
 A **pausa** (R331) segue a pausa dos jogos de corrida de console (só o tipo de layout; desenho e textos próprios): a corrida fica **congelada** atrás de uma **película preta**, sem o HUD, com PAUSE 一時停止 numa pílula vermelha, o **nome do circuito** grande, o nome em japonês, o percurso e o jogo embaixo, e **quatro botões grandes lado a lado** no meio (RESUME RACE, RESTART RACE, OPTIONS, QUIT RACE, cada um com o ícone, o nome e a legenda em japonês; o escolhido em vermelho). Embaixo, uma linha de ajuda e os **dados da corrida até agora**: CARRO, TEMPO DE PROVA, PERCURSO (km feitos / total), RIVAL e DIFERENÇA num duelo ou TEMPO RESTANTE e PONTOS no TIME ATTACK, e MELHOR DRIFT. **OPTIONS** é uma tela de configurações de console: os cinco grupos viram **abas** no alto (Q/E, LB/RB ou clique, com a legenda japonesa da aba embaixo) e cada grupo é uma **grade de cartões escuros** (4 colunas em 16:9, 3 em 4:3) com o ícone, o título, a legenda em japonês, uma descrição curta e o valor atual numa pílula amarela. ENTER abre o cartão: as escolhas aparecem num cartão por cima (as setas mudam ao vivo, a barra de volume tem dez células; ENTER ou ESC fecha); um cartão de tecla ou de botão espera a nova tecla ali mesmo (PRESSIONE UMA TECLA…); RESTAURAR PADRÃO age na hora. ESC fecha o cartão, depois volta das abas para os botões e, nos botões, volta à corrida. Teclado, controle e mouse em tudo (inclusive as teclas da pílula de rodapé). Uma aba longa num 4:3 rola com o cursor e esmaece embaixo. O **resultado** mantém a paleta quente (laranja, carvão e dourado), com o painel de mangá esmaecido atrás das placas de carvão. (`src/ui/pauseMenu.ts`, `src/styles/wangan.css`, `.pz-`; os dados vêm de `pauseInfo()` em `src/main.ts`.)
 
@@ -236,216 +253,7 @@ No **STRADA LIBERA** a pista fica vazia: serve para treinar o traçado e os drif
 
 ## Circuitos
 
-| Circuito | Extensão | Pista | Cenário |
-| --- | --- | --- | --- |
-| **C1 INNER** · 都心環状線・内回り | 13,64 km, 5 setores | Point-to-Point, 2 faixas de sentido único | Anel interno de Tóquio, com largada e chegada em Shiba-kōen, viadutos sobre o Nihonbashi e túneis sob Chiyoda. [Traçado e fontes](docs/c1-inner.md) |
-| **KASUMI EXPRESSWAY** · 霞線 | 11,64 km, 4 setores | Time Attack, OutRun e Point-to-Point, 3 faixas de sentido único | Expressa fictícia de Tóquio, com torres no bairro comercial, túneis, cruzamentos em desnível e pátio de cargas. [Cenário e assets](docs/environment-assets.md#kasumi-expressway) |
-| **AONAMI CROSSWAY** · 青波連絡線 | 16,54 km, 5 setores | Point-to-Point, 3 faixas de sentido único | Via portuária fictícia que passa do cais a túneis abaixo do nível do mar e cruza por cima do próprio traçado. Barreiras digitais sinalizam as curvas, rampas e junções. [Cenário e assets](docs/environment-assets.md#aonami-crossway) |
-| **WANGAN WEST** · 湾岸線・西行き | 22,94 km, 5 setores | Point-to-Point, 3 faixas de sentido único | De Oi a Daikoku pela baía de Tóquio, passando pelos túneis de Haneda e pela ponte estaiada Tsurumi Tsubasa. |
-| **YOKOHANE DOWN** · 横羽線・下り | 16,03 km, 5 setores | Point-to-Point, 2 faixas de sentido único | De Heiwajima a Namamugi, pelo túnel de Haneda, o pedágio de Daishi e as zonas industriais de Kawasaki. |
-| **HANSHIN OSAKA** · 阪神高速・環状線 | 7,37 km, 5 setores | Point-to-Point, 2 faixas de sentido único | Trecho aberto do anel de Osaka, de Utsubo a Minatomachi pelas curvas de Nakanoshima e o elevado de Honmachi. |
-| **COSTA ROSSA** · コスタ・ロッサ | 17,5 km, 5 trechos | 4 faixas, 16 m | Costa italiana: mar, ilhas, palmeiras e falésias. Ciprestes, vilas mediterrâneas, vilarejos de sobrados coloridos com janelas acesas, muro de pedra seca, barcos ancorados nas baías e mirantes. |
-| **TSUKIMI TOUGE** · 月見峠ダウンヒル | 8 km, 4 trechos, 324 m de descida | 2 faixas, 11 m, faixa dupla amarela | Serra japonesa, um visual por trecho: concreto projetado e susuki no cume, grade de concreto (crib) nos cortes altos dos grampos, floresta de bétulas brancas com tela contra pedras, muro de pedra baixo e taboas no lago. Espelhos de curva, refletores, postes de neve, holofotes nos grampos, marcas de pneu, placas de velocidade e de animais, santuários com bordos, estacionamento e marco do passo no cume, cedros no alto, samambaias nas bordas, píer com barcos, vila de janelas acesas e uma pequena estação de trem no lago antes da chegada. Sequência de cinco grampos numerados no trecho 2. |
-| **HANAFUBUKI TOUGE** · 花吹雪峠ダウンヒル | 12,9 km, 4 trechos longos (3 a 3,4 km), 616 m de descida | 4 faixas (2 por sentido), 14,4 m, faixa dupla amarela, **muito acidentada** | Descida de montanha entre cerejeiras em flor, com **pétalas caindo das copas** e espalhadas no asfalto, que **voam com a passagem dos carros**. Cumeeira com cerejeiras e linha de lanternas de papel vermelhas, cinco grampos em ziguezague entre paredões de rocha, o túnel de cerejeiras iluminadas do Yozakura e o vale com o pagode, a vila e o rio. |
-| **KUROTAKE DOWNHILL** · 黒竹峠ダウンヒル | 19 km, 5 trechos de 3,8 km, 840 m de descida | 2 faixas, 13,2 m de asfalto, faixa dupla amarela, sem trânsito | Descida entre cedros, samambaias e cortes de rocha com musgo. Curvas em S de raio médio permitem ligar drifts entre as duas sequências de grampos. A ravina tem neblina mais densa, drenagem à beira da estrada e um dos dois túneis. Disponível nos modos regulares, fora do Taxi Rush. |
-| **PASSO VALBRUME** · ヴァルブリュム峠 | 12 km, 4 trechos de 3 km | 3 faixas, 12,4 m de pista coberta por neve compactada, sem trânsito | Passagem alpina procedural com aurora boreal à noite. A estrada passa pela represa, por quatro grampos entre coníferas, pela crista com galeria e túnel e pela vila de chalés. Time Attack, Outrun e Point-to-Point, inclusive com quatro carros. |
-| **SHIOSAI SKYWAY** · 潮騒スカイウェイ | 13 km, 4 trechos longos (3,1 a 3,4 km), **11 laços circulares** | 4 faixas, 14,4 m, **pontes a 25–50 m sobre o mar** | Pontes japonesas altas sobre o mar (R287). Viadutos sobre pilares, dois vãos pênseis e dois estaiados com torres iluminadas, laços circulares e grampos para drift, duas ilhas atravessadas por túneis e, ao redor, barcos de pesca acesos, ilhotas, as luzes da costa e uma ponte ao longe no horizonte. |
-| **MIDNIGHT MIAMI** · ミッドナイト・マイアミ | 15 km, 5 trechos | 4 faixas, 16 m | Ocean Drive com hotéis art déco e néon, a ponte MacArthur, os arranha-céus de Brickell, a ponte Rickenbacker e Key Biscayne. |
-| **NEON HIGHWAY** · ネオン・ハイウェイ | 11 km, 5 trechos, **só reta** | 6 faixas, 24 m | Arrancada numa highway de seis faixas na cidade de Akari: arranha-céus acesos, outdoors, passarelas, a ponte estaiada do porto, o elevado de neon e a passagem subterrânea. |
-| **INFINITA UNDERGROUND EXPRESSWAY** · 無限地下高速 | 13,8 km, 4 trechos longos (3,4 a 3,5 km), **um túnel de 13,4 km** | 3 faixas de mão única, 12 m | Via expressa subterrânea sob Akari City (R305): retas longas sob as luzes de sódio, um S curto e acidentado por trecho, mergulhos sob o rio e o canal, quatro níveis de trânsito. |
-| **GHOST LINE** · ゴースト・ライン | 13,1 km, 4 trechos longos (3,2 a 3,3 km), **quase reta e plana** | 4 faixas, 16,4 m, **o chão é ferrovia** (uma via por faixa, R358) e **vagões parados na pista** | Avenida de uma cidade americana inventada (Brickport) sob uma **linha de trem elevada estilo Nova York** (R357): prédios de tijolo com escadas de incêndio, lojas e caixas d'água, trens passando no elevado, o pátio de cargas com vagões e passagens de nível e a **estação abandonada** da Vesper Street, com vagões no caminho. |
-
-Trechos da serra: Tsukimi Summit, Hairpin Alley, Shirakaba Forest e Mizuumi Finish. A serra não tem trânsito em nenhum percurso, então os cinco percursos são **descidas próprias**, cada uma com seu relógio: **MOONLIGHT PRACTICE** (月夜の練習走行, treino com tempo folgado), **FIRST DESCENT** (はじめての下り, iniciante), **TOUGE ATTACK** (峠アタック, intermediário), **NIGHT DOWNHILL** (夜のダウンヒル, avançado) e **GENKAI DOWNHILL** (限界ダウンヒル, no limite). O tempo inicial cai de 98 s para 69 s e o bônus por checkpoint de 86 s para 58 s. No menu, a linha SENTIDO mostra DESCIDA e o trânsito, ZERO.
-
-Na serra:
-- **Tsukimi Summit:** paredes de concreto projetado com drenos, susuki na beira, placa de 40 km/h, estacionamento com vagas, máquina de bebidas e o marco de madeira 月見峠 (altitude 1.032 m).
-- **Hairpin Alley:** cortes altos com grade de concreto e musgo, placa azul ヘアピン numerada de 1/5 a 5/5 antes de cada grampo, espelho de curva convexo e holofote em cada curva fechada, e marcas de pneu de quem já desceu de lado.
-- **Shirakaba Forest:** bétulas brancas (com a casca clareada na carga), tela contra queda de pedras sobre a rocha e placas de veado.
-- **Mizuumi Finish:** muro de pedra baixo, bordos de outono, vila na encosta com janelas acesas, uma pequena estação de trem com as placas verdes acesas na beira do lago (depois do túnel Kohan), taboas e capim na margem, e um píer com barcos no lago antes da chegada.
-- **Refinamento (R281):**
-  - cedros altos entre os pinheiros no cume e nos grampos;
-  - samambaias nas bordas e no alto dos cortes dos trechos de baixo;
-  - nada reage à passagem dos carros: as pétalas no ar, as pétalas levantadas do asfalto e as cerejeiras continuam exclusivas da Hanafubuki.
-- **Ao longo da descida:** postes de neve com seta no lado do vale, sarjeta, placas de pedras e santuários com torii, lanternas e bordos.
-
-### Hanafubuki Touge (descida das cerejeiras)
-
-Uma pista nova e completa (R268): uma descida de montanha **do cume ao vale**, 12,9 km em quatro trechos longos (3,0, 3,3, 3,2 e 3,4 km, para encadear drifts, R276) com checkpoint entre eles, em `src/circuits.ts` (traçado e relevo) e `src/world/sakura.ts` (cenário). As curvas seguem o **ritmo** de um mapa de descida de serra dado como referência, mas o traçado, os nomes e os lugares são **originais**: nenhum nome, lugar ou loja de outras obras.
-
-- **Pista larga (R275):** quatro faixas, duas em cada sentido (14,4 m de asfalto), com espaço para **dois carros lado a lado** em qualquer sentido e já pronta para uma versão com trânsito.
-- **Relevo acidentado:** 616 m de descida, rampas de até 14%, 27 lombadas e quedas, 18 cristas cegas e trechos em que a estrada **volta a subir** um pouco. As ondulações curtas do asfalto se somam à inclinação média de cada trecho (suave na cumeeira, forte nos grampos, média no laço, forte na última encosta).
-- **Kasumi Ridge** (霞の尾根): curvas em S pela cumeeira, barrancos com cerejeiras e uma **linha de lanternas de papel vermelhas** desde a largada, com torii e lanternas de pedra no terraço da largada e um santuário na beira; termina num grampo (raio de 54 m) que vira a travessia da encosta.
-- **Tsuzura Switchbacks** (つづら折り): **cinco grampos em ziguezague** (raio de 46 a 50 m) descendo a encosta, entre paredões de rocha escura e irregular com pedras soltas no pé. Em cada grampo há placa de aviso, a placa azul numerada de 1/5 a 5/5, holofote e marcas de pneu de quem desceu de lado. Depois vêm curvas de alta e o **Kasumi Tunnel**.
-- **Yozakura Sweep** (夜桜スイープ): o laço longo, a sequência ondulada e o **grampo duplo**. As cerejeiras se fecham dos dois lados, com as copas sobre a pista, cada uma **iluminada de baixo**, e lanternas nos dois lados. Há pétalas espalhadas por todo o asfalto.
-- **Hanami Valley** (花見谷ゴール): a última encosta, o laço no pé da montanha e o **Sakurazaka Tunnel**. O **pagode** fica num terraço próprio no vale, cercado de lanternas, e há a vila na encosta, o rio com juncos e as luzes da cidade ao longe. Chega-se à GOAL.
-- **Árvores variadas (R273):** seis formatos de cerejeira misturados nas fileiras, **cerejeiras-choronas** (shidarezakura, com fios de flor pendentes quase até o chão) no terraço da largada, dos dois lados de cada santuário, em volta do pagode e de vez em quando na cumeeira e no vale, **bordos japoneses vermelhos** entre as cerejeiras e os pinheiros, e **cedros altos** com os pinheiros nos grampos e no alto da encosta.
-- **Pétalas no ar:** uma nuvem de pétalas em volta da câmera cai devagar com a brisa, balançando e girando (`src/render/petals.ts`). Elas ficam no mundo, então o carro passa por elas e, em velocidade, elas passam rápido. À noite brilham mais onde **o farol pega**. A nuvem fica mais rala onde há poucas cerejeiras (nos grampos, entre os pinheiros). Somem dentro dos túneis e aparecem também no menu (seleção de carro, RIVAL SELECT) quando este circuito está escolhido.
-- **Pétalas caindo das copas (R273):** cada cerejeira perto da câmera solta algumas pétalas por segundo de algum ponto da copa, mais nas rajadas de vento. Elas descem esvoaçando com a brisa e ficam um instante onde caem, no asfalto ou ao pé da árvore (`src/render/petalShed.ts`).
-- **Pétalas no chão que reagem aos carros (R274):** em alguns trechos o asfalto fica coberto de pétalas: o Yozakura inteiro, faixas de 60 a 150 m na cumeeira e no vale, algumas ralas nos grampos e nenhuma nos túneis. Quando um carro passa por cima, ele as **levanta conforme a velocidade**: quanto mais rápido, mais alto, mais longe e mais para os lados elas voam, e mais ainda no drift. Elas seguem o vácuo do carro por um instante, giram, descem esvoaçando e voltam a pousar, prontas para o próximo carro. Vale para o seu carro e para o rival (`src/render/petalCarpet.ts`). Na beira da pista e no acostamento continuam as faixas de pétalas caídas, mais finas nos grampos.
-- **Montanha:** a mesma técnica da Tsukimi (um cone de montanha sob cada ponto da estrada), com **bosques de cerejeira em manchas cor-de-rosa** nas encostas, pinheiros escuros, rocha nua e um lago no vale.
-- **Percursos** (sem trânsito, como na outra serra): **PETAL PRACTICE** (花びらの練習走行), **FIRST BLOSSOM** (はじめての桜), **SAKURA ATTACK** (桜アタック), **YOZAKURA DOWNHILL** (夜桜ダウンヒル) e **HANAFUBUKI LIMIT** (花吹雪リミット). O tempo inicial cai de 143 s para 100 s e o bônus de 131 s para 88 s. Os relógios foram calibrados por uma volta de envelope de velocidade (cerca de 311 s; trechos de 77, 90, 74 e 71 s), com folgas de 1,7× no mais fácil a 1,17× no mais difícil.
-- **Assets baixados** (R269/R273): quatro variações da “Twisted Tree” e duas da “Tree” de Quaternius (CC0), convertidas em cerejeiras; o “Willow” (CC0), refeito como cerejeira-chorona (miolo rosa e fios de flor desenhados para o jogo); dois dos “Maple Trees” (CC0), em bordos vermelhos; o “Pine” (CC0), como cedro; a lanterna de papel “red lantern” de Sophie Kim e o “Pagoda” de Poly by Google (CC BY 3.0). A conversão está em [docs/credits.md](docs/credits.md). Cerejeiras inclinadas ficam presas pelo **tronco** (`modelAnchors` do tema), não pelo meio da copa.
-
-### Shiosai Skyway (pontes sobre o mar)
-
-Pista nova gerada pelo gerador de traçados (R287), com o estilo novo **bridge**: `npm run track -- --style=bridge --seed=10 --name=shiosai`. O traçado está em `src/circuits.ts` (peças, relevo e relógios exatamente como o gerador escreveu) e o cenário em `src/world/shiosai.ts`. Os nomes e lugares são **originais**.
-
-- **Tamanho:** 13 km em quatro trechos longos, com checkpoint entre eles: Shiokaze Viaduct (潮風高架橋, 3,3 km), Kamome Loops (かもめループ, 3,1 km), Tsukinami Ohashi (月波大橋, 3,2 km) e Isaribi Bay (漁火湾, 3,4 km). É mais ou menos o tamanho da Hanafubuki (12,9 km).
-- **Feita para drift:**
-  - **onze laços circulares**: a pista abre para o outro lado e então contorna um círculo de raio constante (57 a 65 m) por 200 a 230 graus, antes de voltar. É como uma rotatória que obriga a segurar o drift do começo ao fim;
-  - seis grampos e curvas em S fechadas entre eles. Mais de um terço da pista é curva com raio menor que 120 m;
-  - nos laços, a faixa de LED da lateral da ponte fica verde-água, e antes de cada laço há uma placa amarela ループ LOOP e uma de 40 km/h.
-- **Pontes altas:**
-  - o tabuleiro fica a cerca de 30 m do mar, sobre pilares de coluna única a cada 40 m, com mureta de concreto, corrimão e guard-rail. Assim o mar fica sempre à vista;
-  - quatro **grandes vãos**: o SHIOSAI OHASHI (潮騒大橋, pênsil, torres de 62 m), o KAMOME OHASHI (かもめ大橋, estaiado), o TSUKINAMI OHASHI (月波大橋, pênsil, 68 m) e o ISARIBI OHASHI (漁火大橋, estaiado);
-  - nos vãos, a pista sobe até 50 m. As torres ficam acesas, com cabos iluminados, luzes peroladas e luzes vermelhas de aviação piscando. Cada ponte tem a placa com o nome antes de entrar;
-  - há três pórticos verdes de sinalização de via expressa;
-  - a pista desce para as **duas ilhas**, Hotaru-jima e Uomi, atravessadas pelo HOTARU-JIMA TUNNEL (蛍島トンネル) e pelo UOMI TUNNEL (魚見トンネル). Nas ilhas há pinheiros, rochas, uma vila de pescadores de janelas acesas com píer e barcos, um torii na água rasa e um farol com dois fachos girando.
-- **A vista:**
-  - luzes de navegação verdes piscando no meio de cada laço;
-  - barcos de pesca com lâmpadas fortes (isaribi) e o brilho delas na água;
-  - ilhotas de pedra e a costa à direita, com montanhas escuras, as luzes das cidades e um porto;
-  - uma ponte pênsil iluminada no horizonte, ao norte.
-- **Sem trânsito e sem pétalas:** os cinco percursos são **SEA BREEZE PRACTICE** (潮風の練習走行), **FIRST CROSSING** (はじめての渡橋), **LOOP ATTACK** (ループアタック), **MIDNIGHT SPANS** (真夜中の大橋) e **GENKAI SKYWAY** (限界スカイウェイ). O tempo inicial cai de 177 s para 124 s e o bônus de 158 s para 106 s. São os relógios sugeridos pelo gerador, com as margens da Hanafubuki. Pétalas e cerejeiras continuam exclusivas da Hanafubuki.
-- **Rivais:** no OUTRUN e no POINT-TO-POINT os rivais entram de lado nos laços. Numa volta completa da IA, os dois rivais de teste levaram 327 s e passaram 64% do tempo em drift, sem bater na mureta.
-
-Trechos de Miami: Ocean Drive, MacArthur Causeway, Brickell Skyline, Rickenbacker Bridge e Key Biscayne. Na descida, a gravidade acelera o carro; freie antes dos grampos e contorne de lado.
-
-Cada circuito tem **dois túneis** (`src/world/tunnels.ts`), menos a Infinita Underground, que é **um túnel só** do começo ao fim, e a Ghost Line, cuja única parte coberta é o galpão da estação abandonada da Vesper Street (desenhado pelo tema `src/world/ghostline.ts`): na costa, a Galleria San Rocco (trecho 2) e a Galleria del Capo (trecho 4); na serra, o Shirakaba Tunnel e o Kohan Tunnel; na descida das cerejeiras, o Kasumi Tunnel e o Sakurazaka Tunnel; na Shiosai, os túneis das ilhas Hotaru-jima e Uomi; em Miami, o Bayfront Tunnel e o Brickell Underpass; na Neon Highway, o Canyon Cover (entre as torres de vidro) e o Akari Underpass; na Infinita Underground, o INFINITA TUNNEL (無限トンネル, 13,4 km, desenhado pelo tema `src/world/underground.ts`).
-
-**Nada de árvore ou objeto na pista:** o cenário é posicionado com a distância exata até o eixo de toda a estrada (`src/world/clearance.ts`). Na serra, os pinheiros respeitam a largura da pista mais a copa e uma folga, e nenhum fica sobre outro trecho da estrada (nas curvas fechadas e nos grampos) nem perto das bocas e do interior dos túneis; em todos os circuitos, os modelos de cenário cuja base alcançaria o asfalto de qualquer trecho são descartados. Era o caso do trecho da Shirakaba Forest perto do Shirakaba Tunnel, onde uma árvore ficava no caminho e escondia a entrada.
-
-### Neon Highway (arrancada)
-
-Um circuito **puramente em linha reta**, focado em aceleração e câmbio: 11 km em 5 trechos (Akari Gate, Glass Canyon, Harbor Span, Neon Elevated e Final Mile), sem uma curva. A largada é na praça de pedágio (a cobertura AKARI GATE), e a pista corre entre torres com janelas acesas, faixas de LED e outdoors inventados (AKARI MOTORS, NIGHT LINE FM, TURBO SODA, NEON CUP), sob passarelas iluminadas e pórticos de placas verdes, sobe a ponte estaiada do porto (pilares em H iluminados, cabos e o mar escuro com as luzes da cidade), segue no elevado entre paredes de neon e letreiros, mergulha no Akari Underpass e termina na reta final com torres de luz até a chegada. Os desafios são de velocidade e câmbio (velocidade máxima, troca perfeita, corrida limpa, ultrapassagens e near miss), sem desafios de drift.
-
-Os cinco percursos são variações do trânsito:
-
-| | Percurso | Trânsito | Sentido | Tempo inicial · por checkpoint |
-| --- | --- | --- | --- | --- |
-| F | OPEN ROAD | **Zero** | — | 60 s · +42 s |
-| A | LATE NIGHT | Pouco | Mão única | 50 s · +36 s |
-| B | WRONG WAY | Pouco | **Contramão**: todos os carros vêm de frente | 52 s · +37 s |
-| C | RUSH HOUR | Muito | Mão única | 54 s · +38 s |
-| D | WRONG WAY RUSH | Muito | **Contramão**: todos os carros vêm de frente | 56 s · +39 s |
-
-**Luz da cidade:** a Neon Highway é mais iluminada que os outros circuitos à noite. A luz de milhares de janelas e letreiros enche a cena, não só as poças sob os postes:
-- um preenchimento de luz urbana lilás no céu e no chão (hemisfério);
-- fachadas mais claras e uma névoa de cidade mais acesa;
-- **reflexos coloridos dos prédios e letreiros no asfalto**, nas bordas da pista e mais fracos nas faixas do meio, na cor dos neons de cada trecho (branco-azulado e âmbar das janelas no Glass Canyon);
-- poças dos postes mais fortes.
-
-As **janelas, letreiros, outdoors e faixas de LED** brilham sem estourar: as janelas variam de intensidade (algumas mais fortes, outras mais fracas) e os neons ficaram abaixo do ponto em que o bloom os transformava em manchas brancas. Os ajustes ficam em `HIGHWAY_LIGHT` (`src/world/highway.ts`), e a luz da cidade é aplicada pelo `cityLight` do tema; os outros circuitos não mudaram.
-
-Em **Midnight Miami**, as janelas dos prédios de Brickell e dos hotéis art déco receberam o mesmo cuidado: brilham abaixo do limiar do bloom, cada uma com sua intensidade, e os letreiros de néon ficaram um pouco mais suaves. Antes, a parede de janelas de Brickell estourava em branco e chegava a apagar o painel de missão. Os valores ficam em `MIAMI_LIGHT` (`src/world/miami.ts`).
-
-Na contramão, as seis faixas vêm na sua direção (sem faixa amarela no meio), passar raspando vale HEAD-ON DODGE e a skill WRONG WAY conta o tempo todo acima de 150 km/h; o desafio de ultrapassagem não aparece. A boca tem moldura de concreto e placa com o nome e a extensão; nas estradas de montanha, um morro cobre o túnel. Lá dentro: paredes de azulejo com uma faixa na cor do circuito, abóbada escura, **duas fileiras de luz de sódio a cada 4 m** que passam em sequência sobre o carro, poças de luz laranja na pista e nas paredes, olhos-de-gato âmbar, a luz da lua cortada e **reverberação** no motor e nos efeitos.
-
-### Infinita Underground Expressway (túnel sem fim)
-
-Pista nova (R305), gerada com o estilo novo **underground** do gerador de traçados: `npm run track -- --style=underground --seed=2 --name=underground`. O traçado e os percursos estão em `src/circuits.ts` e o cenário em `src/world/underground.ts`, todo desenhado em código (nenhum asset baixado). O foco é um **túnel que não acaba** e a sensação de velocidade, no clima de uma foto de túnel rodoviário de luz de sódio dada como referência. Os nomes e lugares são **originais**.
-
-- **Tamanho:** 13,8 km em quatro trechos longos, com checkpoint entre eles: Sodium Portal (ナトリウム坑口, 3,5 km), Kawazoko Dive (川底ダイブ, 3,4 km), Unga Crossing (運河横断, 3,5 km) e Last Light (出口の光, 3,4 km). Três faixas de 3,6 m, todas no mesmo sentido.
-- **Um túnel só:** o INFINITA TUNNEL vai de 200 m depois da largada até 180 m antes da chegada (13,42 km). A largada e a chegada ficam em **trincheiras abertas** entre muros de arrimo, com postes e as torres de Akari City por cima da borda, e a boca do túnel tem testa de concreto com a placa do nome e da extensão.
-- **Retas longas, poucas curvas:**
-  - cinco retas de 1,27 a 2,87 km no talo, e mais de 75% da pista quase reta;
-  - em cada trecho, **um S curto e acidentado** (raios de 172 a 239 m, cerca de meio quilômetro) que afunda, dá um tranco para cima e afunda de novo, 2 a 2,5 m cada vez;
-  - no meio do trecho 2 a pista **mergulha sob o rio** (9 m, no km 5,4) e no meio do trecho 3 **sob o canal** (8 m, no km 8,6). No ponto mais fundo, fica 23 m abaixo da rua, e a ficha do circuito mostra PROFUNDIDADE · ATÉ 23 M SOB A RUA.
-- **Dentro do túnel:**
-  - **as paredes:** painéis creme em faixas horizontais sobre um rodapé escuro, uma faixa luminosa ao longo de cada parede e uma passarela elevada atrás do meio-fio;
-  - **o teto:** escuro, com cantos chanfrados e **duas fileiras de luminárias de sódio a cada 3 m**, que viram linhas em velocidade; há poças de luz na pista e reflexo nas paredes;
-  - **os equipamentos:** pares de jato-ventiladores no teto a cada 200 m, saídas de emergência verdes a cada 150 m, nichos SOS vermelhos a cada 100 m e olhos-de-gato âmbar a cada 8 m.
-- **A luz de cada trecho:**
-  - **Sodium Portal:** o laranja clássico do sódio;
-  - **Kawazoko Dive:** um laranja mais fundo e painéis mais escuros, no túnel antigo sob o rio;
-  - **Unga Crossing:** luz branco-âmbar e painéis claros, no túnel novo sob o canal;
-  - **Last Light:** sódio com a faixa vermelha, rumo à saída.
-- **A névoa do túnel:** tem a cor de cada trecho, começa a 30 m e fecha tudo a 560 m. A luz do céu fica âmbar, e o túnel desenha só até onde a névoa deixa ver.
-- **Velocidade:** dentro do túnel o blur radial ganha 30% (`TUNNEL_RUSH`) e as speed lines, 25% (`tunnelRush` do circuito). Isso se soma às luzes e paredes passando a 8,6 m do eixo.
-- **Sem guard-rail:** o meio-fio da passarela é a parede que o carro raspa (7,6 m, a mesma da física), e a batida na lateral aparece como NA PAREDE. Os portões dos checkpoints ficam **pendurados no teto**, com a placa a 3,6 m do chão.
-- **Céu próprio:** visto das trincheiras, o brilho âmbar da cidade sob nuvens baixas e uma lua baixa, um pouco diferente em cada trecho.
-
-Os quatro percursos são os **níveis de trânsito**. Não há quinto percurso: uma escolha D salva vira C.
-
-| | Percurso | Trânsito | Tempo inicial · por checkpoint |
-| --- | --- | --- | --- |
-| F | EMPTY TUBE (無人のチューブ) | **Zero** | 94 s · +80 s |
-| A | LAST TRAIN GONE (終電のあと) | Pouco (10 carros), mão única | 80 s · +70 s |
-| B | NIGHT FREIGHT (夜間物流) | Intermediário (20), mão única | 82 s · +71 s |
-| C | GRIDLOCK RUSH (渋滞ラッシュ) | Muito (34), as três faixas cheias | 84 s · +72 s |
-
-Os relógios foram conferidos com uma volta inteira da IA no Node (`development/tracks/clock.ts`):
-- **Sem trânsito:** 204,5 s (58, 50, 48,5 e 48 s por trecho), sem bater na parede.
-- **Com o trânsito de cada percurso:** 275, 314 e 313 s.
-- **Os relógios dão:** 1,63, 1,42, 1,44 e 1,47 vezes a volta vazia. Na Neon Highway, com seis faixas, a mesma conta dá 1,49 a 1,34.
-
-### Ghost Line (linha de trem elevada)
-
-Pista nova (R357), gerada com o estilo novo **elevated** do gerador de traçados: `npm run track -- --style=elevated --seed=1 --name=ghostline`. O traçado, os percursos, os trilhos e os vagões estão em `src/circuits.ts`, os vagões como obstáculos em `src/obstacles.ts` e o cenário em `src/world/ghostline.ts`. É uma avenida de uma cidade americana à noite sob um elevado de aço, no espírito das linhas elevadas de Nova York e das retas de cidade de corrida de rua. Brickport, Vesper Street, as lojas e os anúncios são **inventados**.
-
-- **Tamanho:** 13,1 km em quatro trechos longos, com checkpoint entre eles: Rivet Avenue (リベット・アベニュー, 3,3 km), Boxcar Yard (貨車ヤード, 3,3 km), Vesper St. Station (ヴェスパー駅跡, 3,2 km) e Last Stop (終点, 3,3 km). Quatro faixas de 4,1 m.
-- **Reta e plana:** 87,9% da pista quase reta, cinco retas de 1,36 a 3,27 km, uma curva longa e suave por trecho para o drift (a mais fechada com raio de 323 m) e só 0,6 m de desnível do começo ao fim.
-- **O elevado:**
-  - viga de aço sobre pórticos a cada 15 m, com contraventamento em X, ao lado da avenida a 14,5 m do eixo;
-  - cruza por cima da pista duas vezes (km 1,0–1,3 e km 10,5–10,8), com pórticos que passam por cima das faixas, e dá a volta por fora do galpão da estação;
-  - **nove trens** de 4 a 6 vagões correm nos dois sentidos, com as janelas acesas, faróis na frente e lanternas atrás;
-  - a última estação do elevado, LAST STOP, fica perto da chegada.
-- **A cidade:**
-  - prédios de tijolo de 3 a 7 andares (textura do ambientCG, tingida por prédio) com janelas de guilhotina, verga e peitoril de pedra, cornija e, no térreo, lojas acesas (luz quente, fria ou fluorescente) ou fechadas com porta de enrolar;
-  - escadas de incêndio com plataformas, gradis e escadas entre os andares; caixas d'água nos telhados mais altos;
-  - letreiros de néon (DELI, PIZZA, DINER, PAWN, HOTEL, BAR, LAUNDRY, BODEGA) e outdoors inventados nos telhados;
-  - postes de sódio dos dois lados, a luz das lojas derramada no asfalto, gradil verde na calçada (o guard-rail da avenida) e os arranha-céus do centro no fim da avenida.
-- **O pátio de cargas** (trecho 2, à esquerda): sete linhas sobre brita, filas de vagões de carga, tanques e metrô, torres de holofote, armazéns de tijolo e **três passagens de nível** que cruzam a avenida na diagonal, com a cruz RAILROAD CROSSING e as luzes vermelhas piscando alternadas.
-- **A estação abandonada** (km 7,35 a 8,05): um galpão de tijolo que a pista atravessa, com:
-  - plataformas dos dois lados, com a faixa amarela na borda (a face da plataforma é a parede que o carro raspa);
-  - colunas de ferro, treliças em arco e o telhado com claraboia;
-  - janelas em arco com vidros quebrados, placas VESPER ST., pichações, bancos e entulho;
-  - lâmpadas fluorescentes que **piscam fora de compasso**, algumas apagadas, e uma névoa verde-acinzentada;
-  - pórticos de sinal mortos na entrada e na saída, com uma luz vermelha ainda acesa.
-- **Vagões na pista:** 24 vagões em 16 composições (`GHOSTLINE_WAGONS`): dois de carga na avenida (km 2,7), quatro no trilho de rua do pátio, quinze na entrada e dentro da estação e três no último trecho.
-  - Cada composição ocupa **uma faixa**, nunca duas ao mesmo tempo (três sempre livres), com pelo menos 100 m entre uma e outra.
-  - **São sólidos:** cada composição é uma caixa fixa na física (Rapier). A batida custa velocidade como a parede, aparece como NO VAGÃO e, no TIME ATTACK, tira 1 s (VAGÃO · −1s). Na ponta, de frente, o carro ainda gira e é empurrado para o lado.
-  - **Os rivais desviam:** o planejador da IA vê os vagões como obstáculos parados.
-  - **O trânsito desvia:** troca de faixa ou para antes do vagão, e nunca aparece dentro de um.
-  - O respawn não devolve o carro numa faixa com vagão logo à frente.
-- **O chão é ferrovia, não asfalto (R358):** a pista inteira, do começo ao fim e nas quatro faixas, é um leito de trem.
-  - **Uma via por faixa:** dormentes de madeira escura sobre brita, com placas de apoio, pregos, manchas de óleo entre os trilhos e ferrugem junto deles. Faixas vizinhas têm dormentes diferentes.
-  - **Os trilhos em 3D:** a alma enferrujada e o boleto de aço polido, 5,5 cm acima do chão. Os vagões parados ficam sobre eles, e os trilhos da passagem de nível cruzam as vias.
-  - **Sem pintura:** nenhum tracejado, linha de borda ou linha amarela; são as vias que marcam as faixas.
-  - **A física não muda:** o carro anda no mesmo chão plano de antes (a direção, a aderência e os relógios são os mesmos).
-  - **A textura:** `dist/assets/environment/ghost_railbed.webp`, montada por `development/assets/make-railbed.mjs` a partir de duas fotos CC0 do ambientCG (a brita Rocks006 e a madeira Wood035), 4 mm por pixel.
-- **Céu próprio:** nuvens baixas acesas de laranja pelo sódio e lua baixa à frente; no pátio, mais limpo e estrelado; na estação, a névoa verde das lâmpadas de mercúrio; no Last Stop, o teto mais claro e relâmpagos ao longe.
-- **Assets:** três vagões do Sketchfab sob CC BY 4.0 (“Subway Car (R62A)”, de Subin; “Railroad Car”, de Alana G; “Graffiti Railway Tank”, de Yaroslav Dubovikov), baixados pelo Objaverse e otimizados por `development/models/optimize-props.mjs`, dois tijolos do ambientCG (CC0) e, no leito da ferrovia (R358), a brita Rocks006 e a madeira Wood035, também do ambientCG (CC0). Créditos e alterações em [docs/credits.md](docs/credits.md).
-
-| | Percurso | Trânsito | Tempo inicial · por checkpoint |
-| --- | --- | --- | --- |
-| F | EMPTY LINE (無人の線路) | **Zero**, só os vagões | 115 s · +75 s |
-| A | SUNDAY SERVICE (日曜ダイヤ) | Pouco (12 carros), mão única | 98 s · +63 s |
-| B | RUSH HOUR LOCAL (ラッシュの各停) | Intermediário (26), mão única | 96 s · +62 s |
-| C | CROSSTOWN (クロスタウン) | Muito (28), mão dupla | 96 s · +62 s |
-| D | LAST TRAIN EXPRESS (終電急行) | Expert (36), mão dupla | 94 s · +60 s |
-
-Os relógios foram conferidos com uma volta inteira da IA no Node (`development/tracks/clock.ts`):
-- **Sem trânsito:** 183,4 s (50,1, 45,8, 43,5 e 44 s por trecho), sem encostar em nenhum vagão.
-- **Os relógios dão:** 1,85, 1,57, 1,54, 1,54 e 1,49 vezes a volta vazia (na costa, 1,92 a 1,50).
-- **Com o trânsito de cada percurso:** 198,8, 201,2, 257,7 e 330,9 s, que os relógios cobrem 1,44, 1,40, 1,09 e 0,83 vezes (na costa, 1,44, 1,44, 1,18 e 0,82).
-
-### Costa Rossa
-
-| Trecho | Distância | Paisagem |
-| --- | --- | --- |
-| 1 · Riviera Azzurra | 0–3,5 km | Costa de palmeiras |
-| 2 · Passo del Sole | 3,5–7 km | Serra com pinheiros, até 60 m de altitude |
-| 3 · Costa Dorata | 7–10,5 km | Costa dourada |
-| 4 · Scogliera del Vento | 10,5–14 km | Estrada nas falésias, curvas mais fechadas |
-| 5 · Capo Rosso | 14–17,5 km | Curvas longas e rápidas até a chegada no cabo |
-
-**Cenário refinado (R281)**, só com modelos que já tinham sido baixados (créditos em [docs/credits.md](docs/credits.md)). O traçado, as faixas, os relógios, o trânsito e a dirigibilidade não mudaram.
-- **Árvores:** ciprestes italianos em fila na beira, em pares nas vilas e em grupos nas colinas; palmeiras-rainha na orla.
-- **Construções:** vilas mediterrâneas de telhado de terracota pelas colinas. Vilarejos (*borghi*) de sobrados coloridos sobem a encosta em terraços, de frente para a estrada. A cidade do Capo Rosso tem casas dos dois lados e uma fileira junto ao mar. À noite, a maioria das janelas acende.
-- **Beira da estrada:** muro de pedra seca com falhas, arbustos e buganvílias no lado da terra, agaves na areia do lado do mar, e marcos de quilômetro brancos com topo vermelho.
-- **Mar:** barcos de pesca ancorados em três baías, visíveis da estrada. Dois mirantes têm recuo asfaltado e uma fileira de barreiras de concreto na beira da falésia, e as falésias têm pedras pequenas que não tapam a vista.
-- **Nada reativo:** nada reage à passagem dos carros. As pétalas e as cerejeiras são só da Hanafubuki.
+São oito: os cinco percursos descritos em [Os reinos](#os-reinos-r403) e no início desta página, e três em circuito fechado, **Anel do Âmbar**, **Pico Cobalto** e **Volta da Caldera**, corridos em voltas. As pistas de estrada das versões anteriores saíram do jogo (R423, R425). Seus textos e códigos estão no commit `27d2732`.
 
 **Condições de corrida.** As pistas são sempre secas. O Reino do Gelo corre à noite e os outros circuitos, de dia. A escolha do circuito leva à seleção do câmbio.
 
@@ -465,47 +273,12 @@ Cada desafio concluído vale **4 segundos** e pontos. Bater no trânsito descont
 - **Linhas de velocidade no estilo anime:** agulhas brancas longas e finas entram pelas bordas da tela e afinam em direção ao ponto de fuga. Começam a 90 km/h e ficam cheias a 300 km/h; são mais densas nas laterais e no céu, raras sobre a pista, e deixam o centro e o carro livres. Muitas vêm em feixes de duas ou três, cintilam saindo para as bordas e aumentam no drift e um pouco no duas rodas (`src/render/speedLines.ts`).
 - **Inclinação da câmera nas curvas** (*camera roll*): a câmera inclina alguns graus para dentro da curva, pela aceleração lateral e um pouco pelo volante; o HUD não inclina. A opção **INCLINAÇÃO NAS CURVAS** (Desligada, Leve, Forte) fica no grupo **CAMERA** das OPTIONS, no menu principal e na pausa.
 - **Câmeras** (C ou Y): toda corrida, em qualquer modo, começa na **ALTA** (R399). A troca vale até o fim da prova; reiniciar volta à ALTA. Desde o R409 a ALTA segue o enquadramento medido na referência: carro com cerca de um terço da largura, na parte de baixo, horizonte um pouco acima do meio. No drift a câmera segue o caminho do carro, não o nariz, e inclina para dentro até uns 12°. O enquadramento antigo continua como **ALTA AFASTADA**. As outras: OUTRUN, **WANGAN** (a câmera principal das máquinas de rodovia: atrás e um pouco acima do carro, que fica centrado e inteiro no terço de baixo, FOV estreito de 52° a 64°, rígida, quase sem rolagem, com o horizonte alto e a pista à frente bem visível), MODELLISTA, ALTA, **CHASE W** (mais alta e afastada, pista aberta e carro pequeno), **CHASE FOV Y** (baixa e próxima, FOV de 74° a 96° com a velocidade, carro grande no terço inferior) e CAPÔ.
-- **Efeitos sonoros:** vento proporcional à velocidade (gravação mais um sopro sintetizado com rajadas), **Doppler** ao passar pelos carros do trânsito (o ronco e o rolar dos pneus deles descem de tom na passagem), **assobio progressivo do turbo** (enche com atraso e esvazia ao aliviar), **turbo flutter** (o "tu-tu-tu" da descarga de pressão ao soltar o acelerador com pressão alta), **whine da transmissão** em giro alto, **reverberação nos túneis**, **grave** acima de cerca de 270 km/h e **whoosh** com chiado de ar no impulso da troca perfeita.
-- **Músicas (R423):** os menus e as corridas tocam **Lost Souls**, de Portrayal, e **Gazapo**, de Belafonte Sensacional. As 30 faixas de eurobeat descritas abaixo não tocam mais no jogo e saíram do repositório; o gerador delas continua em `development/audio-studio/eurobeat/`.
-- **Música eurobeat** — A rádio da corrida toca 30 faixas originais entre 149 e 167 BPM. A seleção alterna eurobeat de metais dos anos 90, faixas melódicas com supersaw, hyper eurobeat e refrões em tom maior. [Catálogo completo da rádio](development/audio-studio/eurobeat/README.md#as-músicas-do-jogo)
-
-  - **Origem:** compostas e sintetizadas pelo próprio projeto, sem samples, sem letras e sem músicas de terceiros. As faixas já vêm **prontas em arquivo**: nada é gerado durante o jogo.
-  - **Forma:** cada uma tem cerca de 3 minutos, com intro, riff, A-melo, B-melo, refrão, segunda volta, ponte e o último refrão um tom acima. Uma voz sintetizada canta a melodia em vogais.
-  - **Rádio:**
-    - a música toca inteira e passa para a próxima no compasso;
-    - cada corrida começa na música seguinte, e a pausa retoma do mesmo ponto;
-    - ao começar uma música aparece **NOW PLAYING** com o nome e o katakana. Se ela começou embaixo da tela NOW LOADING, o aviso aparece quando a tela sai;
-    - a música chega **em streaming** (R294), como as trilhas que Burnout 3 e Need for Speed liam do disco. Cada música está também em blocos de 12 s que se sobrepõem 0,5 s de cada lado (`dist/assets/audio/music/chunks/`). A rádio mantém decodificados só o bloco que toca e os dois seguintes, entrega cada um ao relógio de áudio na amostra certa e funde dois blocos em 0,1 s no meio da sobreposição, onde os dois têm a mesma música. Perto do fim, ela busca também os blocos do loop ou da próxima música. Assim, a rádio ocupa de 14 a 21 MB, contra 61–66 MB de uma música inteira decodificada (e o dobro nos últimos 45 s, quando a próxima já era carregada).
-  - **Volume:** a rádio vem ligada (RÁDIO EUROBEAT nas Opções) e usa o volume de **MÚSICA** (nas Opções e em PAUSA → SONS). Por padrão a música fica **um pouco acima dos carros** (cerca de 1 dB acima do motor e dos pneus somados, medido numa corrida em alta), sem deixar o jogo mais alto no total; antes ela ficava uns 8 dB abaixo e quase sumia. As músicas novas saem no mesmo loudness das anteriores (−11,3 LUFS no MP3). Quem já tinha mexido nos volumes mantém a proporção da escolha (`migrateVolumes` em `src/audio/mixer.ts`).
-  - **Histórico:** até o R289 a rádio tocava NEON APEX, COUNTER STEER, COASTLINE RUSH e MIDNIGHT REDLINE, que continuam reproduzíveis com `npm run music -- --legacy --out=<pasta>`.
-  - **Onde fica:** a ferramenta e a documentação própria estão em [`development/audio-studio/eurobeat/`](development/audio-studio/eurobeat/README.md), no estúdio de áudio (R291). `npm run music` renderiza as músicas de `development/audio-studio/eurobeat/playlist.ts` em `dist/assets/audio/music/*.mp3`, com o manifesto `eurobeat.json` (duração, ponto de loop e quantas vezes cada uma toca); `src/audio/music.ts` baixa e toca esses arquivos. O MP3 tem cabeçalho gapless, então o loop cai exato no compasso.
-- **Música dos menus (R347):** do título ao setup toca **RISING DREAM AGAIN** (ライジング・ドリーム・アゲイン), um eurobeat novo, original, do gerador do projeto, num estilo próprio, **`select`**: o clima animado de uma tela de seleção de personagens dos jogos de luta de fliperama, como eurobeat. A referência pedida, a tela de seleção de Marvel vs. Capcom 2, é só o clima: nenhuma melodia, letra, título ou som dela.
-  - **A música:** 156 BPM, dó maior (o último refrão sobe um semitom), riff de metais, **baixo funk** em semicolcheias, **acordes com sétima**, **piano de jazz-funk** marcando contratempos do riff ao refrão (na rádio, o piano só aparece nas estrofes), orchestra hits, sinos, pandeiro e um breakdown na ponte. Tem 3:11, com o loop no riff. O refrão tem 10 notas diferentes e 18% de notas repetidas. Saiu em −11,4 LUFS no MP3, o nível das músicas da rádio.
-  - **Como toca:** um segundo rádio, só dela, faz o streaming dos blocos de 12 s, como a rádio da corrida, no barramento de música (SOM e o volume de MÚSICA valem; a chave RÁDIO EUROBEAT é só da corrida). Começa no primeiro toque do título, quando o navegador libera o áudio, segue pelos menus sem recomeçar e, fora dos menus, é desligada: a corrida não guarda os blocos dela. O início do carregamento a corta, e de volta aos menus ela recomeça do começo.
-  - **Onde fica:** `MENU_SONG` em `development/audio-studio/eurobeat/playlist.ts`; `npm run music -- --menu` renderiza a música em `dist/assets/audio/music/rising-dream-again.mp3`, com os blocos e o manifesto próprio `menu.json`, e o WAV master em `source-assets/audio/music/`. O jogo toca com `src/audio/menuMusic.ts`. O manifesto da música dos menus é independente da rádio da corrida.
-- **Gerador de eurobeat (R288):** a mesma ferramenta gera quantas músicas novas se pedir, no estilo dos Super Eurobeat de Initial D, cada uma a partir de uma seed (`npm run music -- --generate=12`). Cada música sai com:
-  - **nome original** em inglês e em katakana, conferido contra uma lista de títulos conhecidos de Initial D e Super Eurobeat, sem marcas de carro nem lugares do anime;
-  - **estilo, BPM e tom próprios**:
-
-    | Estilo | BPM | Som |
-    | --- | --- | --- |
-    | `classic` | 146–154 | anos 90: metais e pulso no riff, harpa, orchestra hit, piano house |
-    | `millennium` | 154–160 | a era de Initial D, metade das músicas: supersaw, arpejos densos, VI–VII–i |
-    | `hyper` | 160–168 | baixo galopando, melodias em semicolcheias |
-    | `uplift` | 152–160 | tom maior (J-Euro), royal road IV–V–iii–vi no refrão |
-
-    Num lote, cerca de 84% das músicas ficam entre 150 e 165 BPM, com pico em 154–160 BPM.
-  - **forma completa**, com cerca de 3 minutos: intro com o riff abrindo o filtro, riff, A-melo, B-melo subindo com virada de caixa e parada, refrão de 16 compassos, riff, segunda volta, ponte (breakdown ou solo de sintetizador "guitarra"), **último refrão um ou dois semitons acima** e outro. O loop volta ao primeiro compasso do riff, e o fim tem virada e prato invertido para a volta soar como uma seção nova.
-  - **arranjo do gênero:**
-    - bumbo em todos os tempos, palmas no 2 e no 4, chimbal aberto no contratempo, caixa em rulo de fusas antes do refrão, viradas de tom, pandeiro, crash, orchestra hit e prato invertido;
-    - baixo em oitavas (também empurrado, galopando ou no contratempo);
-    - stabs e pads de supersaw, cordas, piano house, harpa (Karplus-Strong), sinos FM e arpejo;
-    - riff de semicolcheias em grupos 3-3-2;
-    - metais respondendo nas respirações do refrão.
-  - **voz sintetizada** por formantes cantando a melodia em vogais (a, o, e, i, u), com portamento, vibrato e voz dobrada. Não há letra nem sample; as notas fortes caem sempre em notas do acorde.
-  - **mixagem e master:** sidechain do bumbo, eco ping-pong de colcheia pontuada, reverb (Freeverb), compressor, ganho até **−11 LUFS** no WAV (medido pelo próprio gerador segundo a BS.1770 e conferido com o `ebur128` do ffmpeg) e limitador em −1 dBFS que também vigia os picos entre amostras. O MP3 perde cerca de 0,3 LU e fica em −11,3 LUFS, o nível das músicas anteriores.
-
-  O lote sai em `development/output/music/batch-<seed>/`: WAV e MP3 de cada música, um MP3 de 30 s do primeiro refrão e o catálogo (`catalog.md`/`catalog.json`) com título, estilo, BPM, tom, duração, loop e seed. Para trocar as músicas do jogo, copie as linhas escolhidas do catálogo para `development/audio-studio/eurobeat/playlist.ts` e rode `npm run music` (R289). Tudo está explicado em [`development/audio-studio/eurobeat/README.md`](development/audio-studio/eurobeat/README.md).
+- **Efeitos sonoros:** vento proporcional à velocidade, com rajadas, **Doppler** ao passar pelos carros do trânsito (o ronco e o rolar dos pneus deles descem de tom na passagem), **assobio progressivo do turbo** (enche com atraso e esvazia ao aliviar), **turbo flutter** (o "tu-tu-tu" da descarga de pressão ao soltar o acelerador com pressão alta), **whine da transmissão** em giro alto, **reverberação nos túneis**, **grave** acima de cerca de 270 km/h e **whoosh** com chiado de ar no impulso da troca perfeita.
+- **Sons e músicas feitos na hora (R425):** pneus, vento, batidas, estouros, turbo, câmbio, a voz do GO!, os sons dos menus e as vinhetas do resultado são sintetizados pelo código do jogo, sem gravação nenhuma. [Nota técnica](.docs/technical/runtime-synthesis.md)
+  - **Nas corridas** tocam **Iron Boost** (148 BPM) e **Redline Riot** (160 BPM), de guitarra, baixo e bateria. **Nos menus**, **Night Garage** (112 BPM).
+  - **Como tocam:** cada música está escrita em notas (`src/audio/synth/songs.ts`). Uma thread separada a transforma em som, 10 s de cada vez, enquanto a corrida roda. A pausa retoma do mesmo ponto, e cada corrida começa na música seguinte.
+  - **Volume:** a rádio vem ligada (RÁDIO EUROBEAT nas Opções) e usa o volume de **MÚSICA**. Quem já tinha mexido nos volumes mantém a escolha.
+- **Gerador de eurobeat (R288):** ferramenta à parte, em [`development/audio-studio/eurobeat/`](development/audio-studio/eurobeat/README.md). Compõe músicas originais a partir de uma seed (`npm run music -- --generate=12`) e as grava em `development/output/music/`. Nenhuma vai no jogo.
 - **Gerador de jazz neo noir (R290):** um segundo gerador, separado do eurobeat, em [`development/audio-studio/noir-jazz/`](development/audio-studio/noir-jazz/README.md). Faz músicas calmas de jazz de madrugada para outros menus, **no futuro**: por enquanto nada entra no jogo, e tudo sai em `development/output/noir-jazz/`. Cada música nasce de uma seed (`npm run noir -- --generate=8`; sem opções, `npm run noir` faz a vitrine com uma de cada clima) e sai com:
   - **um de quatro climas:**
 
@@ -531,22 +304,6 @@ Cada desafio concluído vale **4 segundos** e pontos. Bater no trânsito descont
   - **cidade ao fundo:** chuva, chiado de vinil, trânsito e, às vezes, uma sirene distante, um trovão ou um carro no asfalto molhado;
   - **master de fita:** saturação, wow e flutter, sala longa e escura, **−16 LUFS** (bem abaixo dos −11 do eurobeat) e loop sem emenda no primeiro tema;
   - **título noir original** em inglês e katakana, conferido contra uma lista de standards de jazz e de temas e filmes noir.
-
-### Céus noturnos (R283)
-
-Registro dos circuitos antigos. Os circuitos atuais usam o [céu HDRI](#céu-luz-e-cor-r404-a-r408) (R404).
-
-
-| Circuito | Caráter | Por trecho |
-| --- | --- | --- |
-| **COSTA ROSSA** | Noite limpa do Mediterrâneo: Lua prateada sobre o mar (com o reflexo nas ondas), o brilho magenta de sempre no horizonte, Via Láctea suave e nuvens esparsas. | Passo del Sole: mais estrelas e horizonte mais escuro. Costa Dorata: brilho e nuvens dourados. Scogliera del Vento: mais nuvens, passando rápido. Capo Rosso: a cidade do cabo avermelha a névoa. |
-| **TSUKIMI TOUGE** | Passo de ver a lua (tsukimi): Lua cheia grande e dourada, ar limpo de montanha, muitas estrelas e a Via Láctea mais forte do jogo. | Tsukimi Summit: o céu mais limpo. Shirakaba Forest: névoa de vale no horizonte. Mizuumi Finish: o brilho fraco da vila do lago e um halo maior na Lua. |
-| **HANAFUBUKI TOUGE** | Noite de primavera enevoada (oborozuki): Lua velada com coroa rosada, névoa lilás no horizonte e poucas estrelas. | Kasumi Ridge: a névoa mais grossa. Tsuzura Switchbacks: no alto, a névoa afina. Yozakura Sweep: as lanternas aquecem a névoa e as nuvens por baixo. Hanami Valley: a coroa mais larga. |
-| **SHIOSAI SKYWAY** | Noite de vento do mar sobre as pontes: céu azul fundo e limpo, brilho verde-água no horizonte, Lua prateada baixa quase sempre à frente e nuvens rápidas. | Shiokaze Viaduct: o trecho mais limpo. Kamome Loops: o vento aperta e as nuvens correm sobre os laços. Tsukinami Ohashi: a Lua mais clara, com halo largo sobre a água. Isaribi Bay: as lâmpadas dos barcos de pesca acendem a névoa de verde-claro por baixo. |
-| **MIDNIGHT MIAMI** | Noite úmida de cidade: céu claro de poluição luminosa rosa e laranja, nuvens baixas acesas por baixo e relâmpagos de calor bem ao longe, sem Via Láctea. | Brickell: o céu mais claro, quase sem estrelas. Rickenbacker: o mar aberto e mais relâmpagos. Key Biscayne: o céu mais escuro da cidade, com um traço da Via Láctea. |
-| **NEON HIGHWAY** | Megacidade sob névoa: teto de nuvens acesas de laranja e magenta, quase sem estrelas e a Lua velada pela fumaça. | Glass Canyon: o teto mais baixo e claro. Harbor Span: a brisa do porto abre o céu, com um tom ciano. Neon Elevated: magenta sob as nuvens. Final Mile: as nuvens se abrem. |
-
-A Lua fica entre 10° e 17° acima do horizonte, abaixo da faixa do topo do HUD, numa direção em que aparece com frequência à frente na estrada. O brilho do disco fica abaixo do limiar do bloom, para que os mares e as crateras apareçam; o halo dá o brilho em volta. Nada no céu reage aos carros, e o céu não usa pétalas. As antigas nuvens em sprite saíram.
 
 ## Largada: farol e arrancada
 
@@ -603,7 +360,7 @@ A tela tem três jogos: **TIME ATTACK** (o jogo contra o relógio, chamado CHALL
 - Acelera em pulsos no vermelho e, a partir do amarelo, segura o giro que escolheu.
 - A dificuldade define a precisão: um novato D quase nunca acerta a faixa perfeita, um C mais ou menos uma vez em cada cinco, um S uma em cada duas. Os rivais de estilo **LARGADOR** acertam bem mais que a dificuldade deles sugere.
 - A largada dele é anunciada pelos gritos do duelo: RIVAL PERFECT START! ou RIVAL BOGGED DOWN!
-- **GO!:** no verde, um GO! grande, itálico e dourado bate no meio da tela, com raios e um estouro de luz, e sai em pouco mais de um segundo. Vem com a voz de um locutor gritando “GO!” (Kenney Voiceover Pack, CC0), com um eco curto, por cima do acorde de metais do semáforo. Os gritos do duelo esperam o GO! sair. Vale também no CHALLENGE, que usa o mesmo semáforo.
+- **GO!:** no verde, um GO! grande, itálico e dourado bate no meio da tela, com raios e um estouro de luz, e sai em pouco mais de um segundo. Vem com uma voz sintetizada gritando “GO!”, com um eco curto, por cima do acorde de metais do semáforo. Os gritos do duelo esperam o GO! sair. Vale também no CHALLENGE, que usa o mesmo semáforo.
 
 A tecla H liga e desliga os faróis em todos os modos.
 
@@ -1097,67 +854,22 @@ A música da contagem é original e sintetizada na hora (`src/audio/continueMusi
 
 Os valores abaixo são os **alvos implementados no jogo**, em km/h. As velocidades de troca e a resposta dos carros foram ajustadas para a mecânica arcade; não são recomendações para dirigir os veículos reais.
 
-| Carro | Marchas | Limite no jogo | 1ª → 2ª | 2ª → 3ª | 3ª → 4ª | 4ª → 5ª | 5ª → 6ª | 6ª → 7ª | 7ª → 8ª |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Ferrari F40 | 5 | 324 | 78 | 126 | 179 | 239 | — | — | — |
-| Ferrari Testarossa | 5 | 302 | 84 | 134 | 188 | 246 | — | — | — |
-| Ferrari 512 TR | 5 | 308 | 86 | 138 | 192 | 250 | — | — | — |
-| Ferrari 288 GTO | 5 | 306 | 80 | 128 | 182 | 242 | — | — | — |
-| Ferrari Dino 246 | 5 | 290 | 82 | 130 | 182 | 236 | — | — | — |
-| Ferrari Dino 246 GTS | 5 | 287 | 82 | 129 | 180 | 234 | — | — | — |
-| Ferrari 166 MM Barchetta | 5 | 270 | 70 | 112 | 160 | 214 | — | — | — |
-| Ferrari 458 Italia | 7 | 325 | 74 | 108 | 145 | 189 | 236 | 286 | — |
-| Ferrari F430 | 6 | 315 | 78 | 119 | 166 | 220 | 277 | — | — |
-| Ferrari 488 Pista | 7 | 335 | 76 | 111 | 149 | 195 | 243 | 295 | — |
-| Ferrari 812 Superfast | 7 | 340 | 78 | 113 | 152 | 198 | 247 | 299 | — |
-| Ferrari SF90 XX | 8 | 330 | 70 | 100 | 131 | 166 | 206 | 247 | 290 |
-| Ferrari 12Cilindri | 8 | 340 | 72 | 103 | 135 | 171 | 212 | 254 | 299 |
-| Ferrari Roma | 8 | 320 | 68 | 97 | 127 | 161 | 199 | 239 | 282 |
-| Lamborghini Aventador SVJ | 7 | 350 | 80 | 124 | 171 | 218 | 269 | 312 | — |
-| Lamborghini Countach 25th Anniversary | 5 | 304 | 84 | 134 | 188 | 246 | — | — | — |
-| Lamborghini Countach 5000 QV | 5 | 300 | 84 | 134 | 188 | 246 | — | — | — |
-| Lamborghini Diablo SV | 5 | 318 | 88 | 142 | 198 | 258 | — | — | — |
-| Lamborghini Huracán EVO | 7 | 325 | 74 | 108 | 145 | 189 | 236 | 286 | — |
-| Lamborghini Revuelto | 8 | 350 | 74 | 106 | 139 | 176 | 218 | 262 | 308 |
-| Lamborghini Temerario | 8 | 343 | 73 | 104 | 136 | 173 | 214 | 257 | 302 |
-| McLaren F1 LM | 6 | 355 | 88 | 134 | 187 | 248 | 312 | — | — |
-| McLaren 570S | 7 | 328 | 75 | 109 | 146 | 191 | 238 | 289 | — |
-| McLaren Elva | 7 | 326 | 74 | 108 | 145 | 190 | 237 | 287 | — |
-| Toyota Sprinter Trueno GT-APEX (AE86) | 5 | 292 | 72 | 116 | 165 | 222 | — | — | — |
-| Toyota Supra RZ | 6 | 318 | 80 | 126 | 176 | 232 | 284 | — | — |
-| Mazda Savanna RX-7 (FC3S) | 5 | 296 | 74 | 120 | 170 | 226 | — | — | — |
-| Mazda RX-7 Type R (FD3S) | 5 | 306 | 78 | 124 | 174 | 232 | — | — | — |
-| Mazda RX-7 Street (FD3S) | 5 | 310 | 80 | 127 | 178 | 236 | — | — | — |
-| Mazda MX-5 Miata (NA) | 5 | 282 | 70 | 112 | 160 | 214 | — | — | — |
-| Nissan Fairlady Z (S30) | 5 | 286 | 72 | 116 | 164 | 220 | — | — | — |
-| Nissan Skyline GT-R (R32) | 5 | 308 | 80 | 126 | 176 | 234 | — | — | — |
-| Nissan Skyline GT-R (R34) | 6 | 312 | 78 | 122 | 170 | 224 | 276 | — | — |
-| Nissan Silvia K's (S13) | 5 | 298 | 74 | 120 | 170 | 228 | — | — | — |
-| Nissan Silvia K's (S14) | 5 | 300 | 76 | 122 | 172 | 230 | — | — | — |
-| Nissan 180SX Type X | 5 | 296 | 74 | 120 | 170 | 226 | — | — | — |
-| Nissan Sileighty | 5 | 298 | 74 | 120 | 170 | 228 | — | — | — |
-| Nissan Fairlady Z 300ZX (Z32) | 5 | 310 | 80 | 128 | 180 | 238 | — | — | — |
-| Honda NSX (NA1) | 5 | 310 | 80 | 128 | 180 | 238 | — | — | — |
-| Porsche 911 Carrera RS | 5 | 300 | 76 | 122 | 172 | 232 | — | — | — |
-| Porsche 911 Turbo (930) | 4 | 296 | 86 | 142 | 204 | — | — | — | — |
-| Miami Cab 2001 (táxi) | 4 | 290 | 92 | 158 | 224 | — | — | — | — |
-| Police Fairheaven LT '80 | 4 | 290 | 90 | 156 | 222 | — | — | — | — |
-| Police Negotiator '80 | 4 | 292 | 92 | 158 | 224 | — | — | — | — |
-| Police Phoenix 455 '71 | 4 | 300 | 96 | 160 | 228 | — | — | — | — |
-| Police Crown Victoria '98 | 4 | 294 | 92 | 158 | 224 | — | — | — | — |
-| Police Thunderbolt '96 | 4 | 298 | 94 | 160 | 226 | — | — | — | — |
-| Police Urban '10 Enforcer | 5 | 302 | 82 | 130 | 184 | 244 | — | — | — |
-| Police Saba V12 '95 | 6 | 305 | 76 | 122 | 170 | 222 | 270 | — | — |
+| Carro | Marchas | Limite no jogo | 1ª → 2ª | 2ª → 3ª | 3ª → 4ª | 4ª → 5ª | 5ª → 6ª |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Anthracite | 6 | 321 | 80 | 125 | 170 | 212 | 254 |
+| Bassline | 6 | 320 | 80 | 125 | 170 | 211 | 253 |
+| Bone Shaker | 6 | 321 | 80 | 125 | 170 | 212 | 254 |
+| Deora II | 5 | 320 | 86 | 138 | 186 | 243 | — |
+| RD-02 | 6 | 323 | 81 | 126 | 171 | 213 | 255 |
+| Rivited | 6 | 320 | 80 | 125 | 170 | 211 | 253 |
+| Twin Mill | 6 | 323 | 81 | 126 | 171 | 213 | 255 |
+| Celero GT | 6 | 323 | 81 | 126 | 171 | 213 | 255 |
+| Chicane | 6 | 323 | 81 | 126 | 171 | 213 | 255 |
+| Hollowback | 6 | 322 | 81 | 126 | 171 | 213 | 254 |
+| Porsche 917-RS AI | 6 | 323 | 81 | 126 | 171 | 213 | 255 |
+| Power Rage | 6 | 320 | 80 | 125 | 170 | 211 | 253 |
 
-Os clássicos, os japoneses, o 911, o táxi e as viaturas usam números de "arcade spec": rápidos o bastante para o relógio de todos os circuitos. O AE86 e o Silvia S13 são leves e soltam a traseira com facilidade; o Skyline, de tração integral, segura mais e pede mais força para sair de lado. Entre os clássicos, o 288 GTO (leve e turbo) e a pequena Dino 246 (V6, 1.080 kg) são os mais ariscos, a Testarossa e a 512 TR (largas, boxer de doze) são estáveis, e os dois Countach e o Diablo SV são pesados atrás. A Diablo SV tem a pintura amarela original com os grafismos SV, fixa na garagem. As viaturas são sedãs americanos longos e macios: escorregam muito e seguram drifts longos; a Urban '10 e a Saba V12, mais modernas, seguram mais.
-
-Os japoneses dos anos 70 a 90 seguem o mesmo espírito: os três RX-7 têm motor rotativo (zumbido liso, giro alto, assobio de turbo e flutter), o Fairlady Z S30 é um seis em linha aspirado clássico, o MX-5 NA é um 1.6 de quatro cilindros aspirado, levíssimo e dócil, que pede velocidade carregada nas curvas, o Silvia S14, o 180SX e o Sileighty são turbo de quatro cilindros leves e fáceis de jogar de lado, o Skyline R32 tem tração integral e segura mais, o 300ZX é biturbo e estável, e o NSX (V6 aspirado, central) gira alto e é equilibrado. A 166 MM Barchetta, o spider de 1948, é a mais leve de todas (820 kg) e a mais lenta no fim da reta, e o 911 Turbo (930) tem só quatro marchas e entra de lado com facilidade.
-
-### Polícia · パトカー
-
-A oitava placa da seleção de montadora, **POLICE**, reúne sete viaturas numa categoria própria: Fairheaven LT '80, Negotiator '80, Phoenix 455 '71, Crown Victoria '98, Thunderbolt '96, Urban '10 Enforcer e Saba V12 '95. As pinturas são genéricas ("POLICE", números inventados, selos ilegíveis), sem nenhum órgão policial real; Fairheaven, Negotiator, Phoenix, Thunderbolt, Urban e Saba são marcas fictícias do autor dos modelos. A pintura é fixa (faz parte da textura), como no táxi e no 911. As barras de luz acendem e piscam em vermelho e azul durante a corrida (veja [Velocidade, luz e som](#velocidade-luz-e-som)). O táxi e as viaturas V8 usam um som de V8 americano de virabrequim cruzado, mais grave e irregular.
-
-No **AT**, as trocas seguem o mapa de cada carro. No **MT**, a marcha limita a velocidade, trocas antecipadas reduzem a aceleração e a troca no ponto certo (o painel pisca) dá um pequeno impulso e pontos. As referências dos modelos reais e a origem dos modelos 3D estão em [docs/assets.md](docs/assets.md).
+No **AT**, as trocas seguem o mapa de cada carro. No **MT**, a marcha limita a velocidade, trocas antecipadas reduzem a aceleração e a troca no ponto certo (o painel pisca) dá um pequeno impulso e pontos. A origem dos carros está em [docs/credits.md](docs/credits.md).
 
 ## Desenvolver e verificar
 
@@ -1174,13 +886,11 @@ npm run build
 | `npm test` | Executa os testes com o runner nativo do Node e tsx (regras, pista, entrada, física com Rapier, trânsito, skills). |
 | `npm run build` | Gera o JavaScript de produção e copia HTML, CSS e assets para `dist/`. |
 | `npm start` | Serve a versão compilada em http://localhost:8080. |
-| `npm run music` | Renderiza as 30 músicas eurobeat do projeto, que não vão mais no jogo (R423; a lista em `development/audio-studio/eurobeat/playlist.ts`) em `dist/assets/audio/music/*.mp3` e no manifesto `eurobeat.json`; o WAV fica em `source-assets/audio/music/`. `--only=id,id` renderiza só algumas faixas; `--out=<pasta>` faz uma prévia sem tocar nos arquivos do jogo; `--legacy --out=<pasta>` renderiza as quatro músicas de antes do R289. Precisa do ffmpeg. Só é preciso ao mudar a lista ou a composição: os arquivos já vêm prontos. Documentação em `development/audio-studio/eurobeat/README.md`. |
-| `npm run music -- --menu` | Renderiza só a antiga música dos menus (R347, `MENU_SONG` em `playlist.ts`, estilo `select`) em `dist/assets/audio/music/` com os blocos e o manifesto `menu.json`, e o WAV em `source-assets/audio/music/`. Não mexe na rádio da corrida. |
+| `npm run music` | Renderiza as 30 músicas eurobeat do projeto, que não vão no jogo (a lista está em `development/audio-studio/eurobeat/playlist.ts`). Precisa do `ffmpeg` no PATH. |
+| `npm run engines` | Refaz os trechos de motor dos doze carros a partir do programa de som de cada um. Precisa do Chrome e do `ffmpeg`. |
 | `npm run music -- --generate=N` | Gera N músicas eurobeat novas (R288) em `development/output/music/batch-<seed>/`, com catálogo e prévias do refrão. `--seed=` refaz um lote, `--seeds=a,b` escolhe músicas, `--style=` força um estilo (`--list-styles`), `--form=radio` faz cortes de 2 minutos, `--jobs=` define quantas renderizam ao mesmo tempo e `--dry` só planeja (títulos, BPMs, tons). Não mexe nos arquivos do jogo. |
 | `npm run noir` | Gerador de jazz neo noir (R290), para os menus no futuro. Sem opções, renderiza a vitrine (uma música de cada clima) em `development/output/noir-jazz/showcase/`. `--generate=N` faz um lote novo, `--seed=`/`--seeds=` refazem músicas, `--mood=` força um clima (`--list-moods`), `--form=short` faz a forma de 36 compassos e `--dry` só gera o catálogo. Precisa do ffmpeg e não mexe nos arquivos do jogo. Documentação em `development/audio-studio/noir-jazz/README.md`. |
 | `npm run track -- --style=mountain --seed=1` | Gera um **trajeto base** de pista para modelar depois (estilos `touge`, `mountain`, `coast`, `city`, `highway`, `bridge`, de pontes sobre o mar com laços circulares, `underground` e `elevated`, a avenida reta e plana sob um elevado da Ghost Line). Sai em `development/output/tracks/<nome>/`: mapa (`preview.png`/`.svg`) com trechos, km, grampos, túneis, altitude e velocidade estimada; `summary.md` com os números e os relógios sugeridos; `circuit.ts` com o código para `src/circuits.ts`. Segue as regras do projeto: sempre noite, trechos de 3 km ou mais, sem passagens perto demais. `--batch=8` gera várias opções; `--list` mostra os estilos. |
-| `node development/models/optimize-props.mjs <pastaDownloads> development/output/props [id,...]` | Otimiza modelos de cenário baixados (R357, os vagões da Ghost Line), com os ajustes de `development/models/props.config.mjs`: gira para +Z, escala pelo comprimento real (ou pela largura, esticando até o comprimento), tira materiais (o interior do metrô), simplifica mais rodas e chassi, borra marcas em retângulos da textura, grava `<id>.glb` e uma versão leve `<id>-lod.glb` com texturas WebP e Draco, e `props-stats.json` com triângulos e tamanhos. Copie os GLB para `dist/assets/environment/`. |
-| `node development/models/upgrade-textures.mjs dist/assets/models source-assets/models development/output/cars-hd` | Texturas dos carros mais nítidas a partir das fontes (R329/R334): acha cada textura pela imagem, sobe o jogador até 1024 px (`--hi`) e o LOD até 256 px (`--lod`), recodifica o resto da fonte em WebP 95 (`--quality`), respeita um teto de GPU por carro (`--budget=64` MB) e deixa como está o que foi editado antes. Não toca na geometria. `--survey` só mostra; `--only=id,id` limita. Copie os arquivos para `dist/assets/models` depois de olhar no jogo. |
 | `node development/headless/run.mjs pause --serve --where=pause` | A pausa (R331): os quatro botões lado a lado sobre a corrida com os dados, as cinco abas com E, Q e clique, cada cartão com ícone, título, descrição e valor, um cartão aberto (valor mudado com as setas e devolvido), a tecla esperando o novo valor (ESC cancela), ESC de volta aos botões e o clique em RESUME. Falha com texto cortado pela tela ou pelo próprio cartão. Sem `--where`, também as OPTIONS do menu principal. |
 | `node development/headless/run.mjs smoke --serve` | Roda o jogo no Chrome **headless** (sem janela), com capturas, FPS e erros de console. Desde o R350 o teste **toca o som do jogo** no PC; `--mute` o silencia. Cenários: `smoke`, `tour`, `sky`, `menus`, `cover`, `goal-cover` e `battle`. |
 | `node --import tsx development/perf/traffic.ts` | Benchmark e equivalência do pool de trânsito (R295), no Node com o Rapier de verdade: 13 situações (cruzeiro, pé no fundo, devagar, parado, drift, zigue-zague no trânsito denso, batidas, contramão, serra, meia-volta, duelo, recomeços e trocas de circuito), com o pool ligado e desligado. Compara o tempo do passo, corpos e colliders e a assinatura de tudo o que o jogador sente; falha se a corrida mudar. `--seconds=60 --repeat=3 --runs=nome,nome --pool=on\|off --label=`. |
@@ -1203,11 +913,9 @@ npm run build
 | `node development/headless/run.mjs garage --serve` | A garagem giratória da seleção de carro (R311): o carro girando, a troca de carro e de montadora, FPS, chamadas de desenho, texto cortado no quadro e rolagem lateral do menu; mede o nome curto em cima de cada um dos carros da fileira (R313: falha se passar da largura do cartão ou ganhar fundo). Antes, o loop da fileira (R320): os cartões chegam às duas bordas numa barra de largura total, o último carro fica à esquerda do primeiro, ← no primeiro vai ao último sem cartão cruzando a tela e ≫ volta; e o FPS com a fileira escondida e de novo à mostra. `--makers=3` (o padrão cabe nos 30 s do relógio). |
 | `node development/headless/run.mjs timer --serve` | O relógio SELECT TIME (R317) na MODE SELECT até zerar (~50 s): o giro de entrada, o arco, o soco do número, o rastro, a luz, a pressa dos últimos 10 s, o vermelho e o tremor dos últimos, o piscar no zero e a escolha decidida; capturas de cada momento e o FPS na pressa. |
 | `node development/headless/run.mjs wheel --serve` | O volante da MODE SELECT (R318), da ARCADE MODE (R303, R312) e da MAKER SELECT (R324): toque (R333: o ângulo quadro a quadro, sem tranco e sem passar do centro), segurar, cartões e medalhões parados (R321), arrastar, setas, roda do mouse e os pedais. |
-| `node development/audio-studio/eurobeat/chunk-music.mjs --verify` | Refaz e confere os blocos de streaming da rádio (R294); `npm run music` já os gera. |
-| `npm run bench` | Benchmark de FPS (R293) no Chrome headless e sem som, em 1920×1080: passa por todos os circuitos e pelos momentos mais pesados (trânsito, drift com fumaça, faíscas e fogo, vácuo, batida, pétalas, Miami, duelo) e falha se alguma cena ficar abaixo de 30 FPS (média ou 1% low). Grava `bench.md` e `bench.json` na pasta de saída. Rode depois de `npm run build`; leva uns quatro minutos. Opções em `development/headless/scenarios/bench.mjs` (`--scenes=`, `--governor=off --step=N`, `--quality=low`…). |
+| `npm run bench` | Benchmark de FPS (R293) no Chrome headless e sem som, em 1920×1080: passa por todos os circuitos e pelos momentos mais pesados (trânsito, drift com fumaça, faíscas e fogo, vácuo, batida, duelo) e falha se alguma cena ficar abaixo de 30 FPS (média ou 1% low). Grava `bench.md` e `bench.json` na pasta de saída. Rode depois de `npm run build`; leva uns quatro minutos. Opções em `development/headless/scenarios/bench.mjs` (`--scenes=`, `--governor=off --step=N`, `--quality=low`…). |
 | `node development/specs/specs.mjs pending` | Lista os pedidos em aberto. `add`, `done`, `set`, `show` e `build` registram e fecham pedidos e regeneram `specs/`. |
 | `npm install --prefix development` | Instala as dependências só das ferramentas (otimização de carros e PNG das prévias), sem mexer no `package.json` do jogo. |
-| `node development/assets/make-menu-revs.mjs` | Recorta das gravações de motor as cinco aceleradas curtas dos menus (`dist/assets/audio/ui/ui-rev-*.mp3`) e registra no `audio-index.json`. Precisa do ffmpeg; rode de novo depois de `development/assets/prepare-assets.mjs`, que reescreve o índice. |
 
 Com `?debug` na URL, um painel mostra a telemetria do drift (ângulo, alvo, fase, taxa de guinada) para afinar `src/physics/handling.ts` no navegador, e `window.__rossoDebug.teleport(distância, km/h)` leva o carro a qualquer ponto da pista (túneis, cenário). `?model=legacy` usa o modelo antigo, sem Rapier.
 
@@ -1215,12 +923,12 @@ Com `?debug` na URL, um painel mostra a telemetria do drift (ângulo, alvo, fase
 
 Burnout 3 e os Need for Speed da mesma época rodavam nos 32 MB de memória principal do PS2, com um orçamento fixo para cada coisa. O R294 trouxe as mesmas estratégias para cá, cada uma medida (`docs/verification.md`, R294; cada técnica explicada em [`.docs/technical/`](.docs/technical/README.md)):
 
-- **Música em streaming** (a Crash FM do Burnout 3 e o EA Trax do NFS liam a trilha do disco por um buffer pequeno): a rádio decodifica só o bloco de 12 s que toca e os dois seguintes. A música ocupa de 14 a 21 MB, contra 61 a 66 MB da música inteira decodificada.
+- **Música em blocos** (a Crash FM do Burnout 3 e o EA Trax do NFS liam a trilha do disco por um buffer pequeno): a rádio guarda prontos só o bloco de 10 s que toca e os dois seguintes, de 11 a 18 MB, contra cerca de 54 MB da música inteira.
 - **Descarte por evento** (o Burnout 3 monta cada evento e descarta o anterior inteiro): tudo o que sai de cena é liberado de uma vez, na GPU e na memória do navegador (`src/render/dispose.ts`):
   - **Troca de circuito:** o cenário antigo é descartado inteiro, com os buffers de instância dos objetos (R294; antes ficavam na GPU a cada troca), e o cache de materiais de cel-shading deixa de segurar seus objetos.
   - **Carros e menus.** Antes do título, uma tela de carregamento traz as imagens dos menus e prepara cinco carros, começando pelo salvo (R411). Os outros são preparados com o jogador nos menus, um por vez, e todos ficam prontos até a corrida começar. O jogo monta o cenário ao abrir a primeira vista 3D. Os cartões visíveis usam miniaturas WebP capturadas do jogo. Os modelos próprios do trânsito são preparados na primeira prévia ou corrida que exibe tráfego. O cenário headless `menu-load` verifica as requisições ao navegar pelo título, pela garagem e pela seleção de pistas.
   - **Rival e miniaturas:** os materiais próprios saem do cache quando não são mais usados, e a sombra do rival é liberada com ele (R294).
-  - **Gravações de motor:** ficam decodificadas só as do carro atual e, no duelo, as do rival. Cada voz de motor reivindica as suas, e uma voz nunca solta as da outra (R294). Sons de interface, efeitos e as três gravações das aceleradas da seleção de carro ficam sempre carregados.
+  - **Sons de motor:** ficam decodificados só os do carro atual e, no duelo, as do rival. Cada voz de motor reivindica as suas, e uma voz nunca solta as da outra (R294). Sons de interface, efeitos e as aceleradas dos menus ficam sempre prontos.
 - **Orçamento medido** (os jogos de console mediam a memória de cada tipo contra um orçamento, nas versões de desenvolvimento): com `?debug&meter`, um medidor conta os bytes pedidos ao WebGL por tipo, e um censo lista as geometrias que ficaram na GPU sem uso, pelo nome. Foi assim que apareceram os dois vazamentos do R294.
 - **Sessão longa medida:** o cenário `memory` dá várias voltas por todos os circuitos. Depois das correções, da segunda volta em diante, geometrias, texturas e áudio ficam iguais, os buffers ganham no máximo 4 e param, e o processo da GPU fica entre 1,15 e 1,33 GB (antes subia de 0,9 para 2,0 GB em 18 corridas).
 
@@ -1252,11 +960,6 @@ O jogo garante 30 FPS em corrida de duas formas: deixando cada quadro mais barat
 
 Na qualidade ALTA a imagem parecia comprimida. Eram três causas: as texturas dos carros encolhidas no empacotamento, o filtro das texturas vistas de lado e o governador, que baixava a resolução até 45% e esticava a imagem. A ALTA agora troca algum custo de GPU por nitidez:
 
-- **Texturas dos carros** (`development/models/upgrade-textures.mjs`): cada textura dos carros volta a uma resolução maior a partir da fonte do próprio carro (`source-assets/models/<id>.glb`), sem tocar na geometria, nas rodas nem nos materiais: só as imagens mudam, e a geometria Draco fica byte a byte igual. A textura é achada **pela imagem**, não pelo nome: cada imagem do jogo é comparada com as da fonte em miniatura e depois bloco a bloco (16 px). Uma textura editada antes do empacotamento (letreiro pintado por cima, pintura nova, cartaz apagado) difere em algum bloco e fica como está, então nada removido de propósito volta.
-  - Carro do jogador e da garagem: até **1024 px** (eram 512), com um teto de 64 MB de textura na GPU por carro.
-  - Trânsito, miniaturas e o rival enquanto o modelo grande não chega (LOD): **256 px** (eram 128).
-  - Mapas sem fonte maior são recodificados da fonte no mesmo tamanho, em WebP qualidade 95 (o empacotamento usava 80–82, com blocos visíveis).
-  - Ao todo, 323 mapas ganharam resolução e 350 foram recodificados em 91 dos 98 arquivos; 119 ficaram como estavam, por terem sido editados ou por não terem par na fonte. Os carros cuja fonte já é de 512 px (a primeira leva de Ferraris e Lamborghinis) só ganharam a recodificação. Os arquivos de antes ficam em `development/output/cars-r329-before/`, fora do build.
 - **Filtro anisotrópico** (`src/render/sharpTextures.ts`): o asfalto, as encostas da serra, as paredes do túnel e todos os mapas dos carros usam o melhor filtro da GPU na ALTA (até 16×; era 4×). Na LEVE continua 4×.
 - **Superamostragem:** a ALTA desenha acima da resolução da tela: **1,25×** num monitor comum (2400×1350 numa tela 1920×1080), a própria densidade numa tela HiDPI, até 1,75× (`RENDER_RATIO` em `src/renderer.ts`). A LEVE continua em 1×.
 - **Governador na ALTA** (`HIGH_LOAD_STEPS` em `src/render/frameGovernor.ts`): devolve primeiro a superamostragem, depois tira o vidro fosco do HUD, parte da fumaça, distância de desenho e o multisampling, e só então um pouco de resolução, **nunca abaixo de 80% da tela** (antes ia a 45%). Na LEVE o governador continua como no R293.
@@ -1271,7 +974,6 @@ Uma terceira qualidade, acima da ALTA, em que nada da corrida é comprimido nem 
 - **Resolução:** desenha em 1,5× a tela num monitor comum (2880×1620 numa tela 1920×1080), até 2× numa tela HiDPI.
 - **Governador parado:** nenhum passo tira resolução, multisampling, distância de desenho, vidro fosco ou fumaça.
 - **Multisampling** de até 8× (o que a GPU aceitar) e **sombra** em mapa de 4096 px.
-- **Trânsito, miniaturas e o rival antes do modelo grande** com mapas de **512 px** (`<id>-lod-ultra.glb`, 45 carros, a mesma geometria da versão leve).
 - **Texturas geradas do circuito** (asfalto, encostas, placas, paredes do túnel) com o dobro de pixels, até 2048 px; trocadas no meio de uma corrida, valem na volta aos menus.
 
 **O custo, medido** (Costa Rossa EXPERT, 1920×1080, GPU integrada Intel da máquina de teste, A/B intercalado): ULTRA 16,3 e 15,8 FPS, contra 38,2 e 40,8 FPS da ALTA; 435 chamadas de desenho contra 346, e cerca de 380 mil triângulos contra 315 mil. A ULTRA não promete 30 FPS: é para GPUs mais fortes, ou para quem aceita o custo. Detalhes em `.docs/technical/ultra-quality.md`.
@@ -1307,9 +1009,9 @@ Com `?debug`, o painel mostra os carros lógicos, os corpos presos (com o pico),
 | `src/draftRun.ts` | O contador DRAFTING do vácuo (R292): pontos enquanto o carro fica no vácuo, pagos ao sair. |
 | `src/twoWheel.ts` | Duas rodas: fases, equilíbrio, impactos, largura e penalidades de direção (sem DOM). |
 | `src/input.ts`, `src/rumble.ts` | Teclado, controles e toque; vibração por ação no controle. |
-| `src/world.ts`, `src/world/` | Estrada, portais, túneis (`tunnels.ts`) e um tema por circuito (costa, serra, cerejeiras, pontes da Shiosai, Miami, highway, o túnel da Infinita Underground, a avenida da Ghost Line): terreno, água e cenário. `sceneryLoader.ts` carrega os modelos de cenário com o decodificador Draco. |
+| `src/world.ts`, `src/world/` | Estrada, portais, túneis (`tunnels.ts`) e um tema por circuito: terreno, água e cenário. |
 | `src/renderer.ts`, `src/render/` | Carros, trânsito, câmeras (com o tranco de troca), materiais PBR (`pbr.ts`), luz volumétrica (`volumetric.ts`), pós-processamento (desfoque radial, túnel de vento do vácuo e fisheye), rastro das lanternas, riscos de vento do vácuo (`draftStreaks.ts`), linhas de velocidade estilo anime, pétalas de cerejeira no ar (`petals.ts`), efeitos, sol, atmosfera o céu HDRI de cada circuito (`hdri/`, `skyDome.ts`), a luz por dentro dos materiais (`subsurface.ts`), a cor (`looks.ts`, `colorGrade.ts`), o bloom (`bloom.ts`) e o estúdio da garagem giratória da seleção de carro (`turntableStudio.ts`, R311), o estacionamento do RIVAL SELECT (`parkingStudio.ts`, R332) e o filtro anisotrópico por qualidade (`sharpTextures.ts`, R329/R330) e as três qualidades com a ULTRA (`quality.ts`, R335). A memória e o desempenho do quadro também moram aqui: o descarte do que sai de cena (`dispose.ts`), a sombra em proxy (`shadowProxy.ts`), o governador de quadros (`frameGovernor.ts`, R293) e o medidor da GPU com `?debug&meter` (`gpuMeter.ts`, R294). |
-| `src/audio.ts`, `src/audio/` | Motor híbrido (gravações + síntese, turbo, flutter, whine), efeitos (guard rail, Doppler, vento, grave, nitro), mixer com reverb de túnel, sons de menu (com as aceleradas curtas de motor), a música da contagem do CONTINUE? (`continueMusic.ts`, R337), a rádio eurobeat (músicas compostas no projeto e pré-renderizadas em MP3 por `npm run music`) e a música dos menus (`menuMusic.ts`, R347: um segundo rádio, só dela, desligado ao carregar a corrida). |
+| `src/audio.ts`, `src/audio/` | Motor (trechos de cada carro mais síntese, turbo, flutter, whine), efeitos (guard rail, Doppler, vento, grave, nitro), mixer com reverb de túnel, sons de menu, a música da contagem do CONTINUE? (`continueMusic.ts`), a rádio (`music.ts`) e a música dos menus (`menuMusic.ts`). `synth/` gera os efeitos, as vinhetas e as músicas numa thread própria (R425). |
 | `src/ui/` | Menus arcade, HUD, pausa (`pauseMenu.ts`, R331), o medidor de desempenho (`perfOverlay.ts`, R344), a tela CONTROLS (`controlsSetup.ts`, R336), resultado, capa de revista (`coverShot.ts`), onomatopeias (`onomatopoeia.ts`) e o contador DRAFTING com a vinheta do vácuo (`draftMeter.ts`). |
 | `src/styles/` | CSS legível por tela. |
 | `tests/` | Testes de comportamento. |
@@ -1326,11 +1028,9 @@ A pasta `dist/assets/` faz parte dos arquivos do projeto e o build preserva seu 
 
 Créditos completos: [docs/credits.md](docs/credits.md). Índice de licenças: [LICENSES.md](LICENSES.md). Uma cópia legível acompanha a distribuição em `dist/assets/CREDITS.txt`.
 
-- Carros do jogador e dos rivais: fontes da [Garagem procedural](source-assets/procedural-cars/SOURCE.md). O trânsito usa os modelos próprios documentados nos [créditos](docs/credits.md).
-- Cenário: Kenney e Quaternius, CC0 1.0. Poly Pizza, CC BY 3.0: “Telephone pole” (Poly by Google), “Japanese Stone Lamp” (Flopsi), “Torii Gate” (Hattie Stroud), “Low poly vending machine” (Anastasiia Ku), “Lifeguard Tower” (Daniel Doran) e “Cattail” (Poly by Google). Bétula, bordo de outono, píer, barco, capim alto e susuki da serra: Quaternius, CC0 1.0.
-- Áudio: gravações CC0 (Freesound, OpenGameArt, Kenney). “Car tire squeal skid loop”, por audible-edge (Tom Haigh), loop de qubodup, CC BY 3.0.
-- Three.js: autores do Three.js, MIT. Rapier: Dimforge, Apache 2.0. Draco: Google, Apache 2.0.
-- Retratos dos rivais: folhas de sprites fornecidas pelo dono do projeto, recortadas por `development/assets/crop-rival-sheets.py`.
-- Fontes: Barlow e Barlow Condensed (The Barlow Project Authors), Saira (The Saira Project Authors), Dela Gothic One (artakana), M PLUS 1p (The M+ Project Authors), Yuji Syuku (Kinuta Font Factory), Shippori Mincho B1 (FONTDASU) e DSEG7 (keshikan), todas SIL Open Font License 1.1.
+- Carros do jogador e dos rivais: fontes da [Garagem procedural](source-assets/procedural-cars/SOURCE.md).
+- Pistas, cenários, texturas, efeitos, sons e músicas: gerados pelo código do jogo.
+- Three.js: autores do Three.js, MIT. Rapier: Dimforge, Apache 2.0.
+- Fontes: Barlow e Barlow Condensed (The Barlow Project Authors), Saira (The Saira Project Authors), Dela Gothic One (artakana), M PLUS 1p (The M+ Project Authors), Yuji Syuku (Kinuta Font Factory) e DSEG7 (keshikan), todas SIL Open Font License 1.1.
 
 All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Ferrari, Lamborghini, McLaren, Toyota, Mazda, Nissan, Honda, Porsche, Ford, seus logotipos e os nomes dos veículos (Testarossa, Countach, Skyline, Silvia, RX-7, Fairlady Z, NSX, Crown Victoria e outros) pertencem aos respectivos titulares; não há vínculo com as fabricantes nem com os jogos de arcade usados como referência de estilo.

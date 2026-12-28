@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Downloads third-party audio/font sources listed in assets.manifest.json.
+// Downloads third-party font sources listed in assets.manifest.json.
 //
 //   node development/assets/fetch-assets.mjs [--recheck-licenses] [--update] [--only=id,id]
 //
-// * Each entry with a `url` is downloaded to source-assets/<audio|fonts>/<id>.<ext>.
+// * Each entry with a `url` is downloaded to source-assets/fonts/<id>.<ext>.
 //   A file that is already present and matches the manifest sha256 is skipped.
 // * Entries with `archive: "zip"` are also unpacked (only whitelisted file types,
 //   sanitized paths) into source-assets/<kind>/<id>/.
@@ -29,7 +29,7 @@ const UA = 'rosso-coast-asset-fetch/1.0';
 const MAX_DOWNLOAD = 64 * 1024 * 1024;
 const MAX_MEMBER = 64 * 1024 * 1024;
 const ALLOWED_LICENSES = new Set(['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'OFL-1.1']);
-const KIND_DIR = { audio: 'audio', font: 'fonts' };
+const KIND_DIR = { font: 'fonts' };
 const kindDir = (kind) => KIND_DIR[kind] || kind;
 const EXTRACT_EXT = new Set(['.ogg', '.wav', '.mp3', '.flac', '.woff2', '.woff', '.ttf', '.otf', '.txt']);
 

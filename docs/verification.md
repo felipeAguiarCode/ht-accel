@@ -3719,3 +3719,103 @@ A luz volumétrica responde por 0,9 ms. O tempo de CPU ficou igual. Em 1920 × 1
 **Checagens de R417 a R422:** `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.
 
 **Condições:** outra sessão usou a placa e o processador durante as medições. Contagens de chamadas não dependem disso; tempos foram comparados no mesmo navegador ou alternando as versões.
+
+## R423 · Limpeza dos arquivos sem uso (2026-12-28)
+
+**O que mudou:** saíram do projeto os arquivos que nada usava. Para quem joga, o jogo é o mesmo e o site ficou nove vezes menor.
+
+| Tamanho | Antes | Depois |
+| --- | ---: | ---: |
+| Pasta do projeto | 8,31 GB, 28.564 arquivos | 2,39 GB, 7.508 arquivos |
+| Arquivos versionados | 1.624 MB, 3.636 | 144 MB, 2.694 |
+| Site (`dist`) | 351 MB | 39 MB |
+
+**O que saiu do git** (recuperável no commit `3078b79`):
+
+| Grupo | Arquivos | Tamanho |
+| --- | ---: | ---: |
+| Vídeos e imagens de referência e fotos de divulgação antigas (.inspo, .profs, .store) | 10 | 869,9 MB |
+| Entregas dos carros já integrados (_to_import) | 280 | 85,6 MB |
+| Músicas eurobeat que o jogo não toca (site) | 537 | 294,3 MB |
+| Masters WAV dessas músicas | 5 | 167,7 MB |
+| Pacotes .zip repetidos (a pasta extraída fica) | 4 | 8,1 MB |
+| Gravações cruas de motor que ninguém toca | 8 | 8,2 MB |
+| Jingles sem uso | 3 | 0,4 MB |
+| Modelos e texturas das pistas antigas | 33 | 41,5 MB |
+| Mapas do circuito C1 antigo | 2 | 0,6 MB |
+| Logotipos das montadoras antigas e logo antigo | 38 | 3,5 MB |
+| Código das pistas antigas, fora do jogo | 39 | 0,5 MB |
+| Ferramentas que só faziam esses arquivos | 4 | < 0,1 MB |
+
+- **Fora do git:** 3,6 GB de capturas, filmes, logs e perfis de Chrome dos testes, em `development/output`. Estes não voltam. A pasta `acceleracers-originals` ficou, porque tem a única cópia das entregas originais de cinco carros.
+- **Vídeos de referência:** a cópia local do Git LFS (863 MB) saiu depois de conferida a do GitHub.
+- **Como foi conferido:** o código morto saiu de um mapa de importações a partir de `src/main.ts`; os recursos, da busca de cada nome no código vivo, inclusive nomes montados. O cenário novo `site-check` percorreu menus, doze carros e oito pistas num servidor que imita o GitHub Pages: 0 arquivos ausentes.
+- **Teste novo:** `tests/r423-clean.test.ts` falha se sobrar música que não toca, se um índice citar arquivo que não existe ou se um modelo de cenário não tiver quem o use.
+- **Ficaram de propósito:** `.todo` (planos do projeto), `.prompts`, as fontes completas (para refazer os subconjuntos) e as gravações de origem.
+- **Histórico:** o git ainda ocupa 2,06 GB, porque guarda as versões antigas. Encolher exige reescrever o histórico, o que não foi feito.
+
+**Checagens:** `tsc` sem erros, `npm test` 593/593 (saíram os testes do código removido), build, 0 erros no console.
+
+## R424 · Repositório público e GitHub Pages (2026-12-28)
+
+**O jogo está publicado:** https://felipeaguiarcode.github.io/ht-accel/
+
+- **Repositório público:** github.com/felipeAguiarCode/ht-accel. Antes de abrir, todo o histórico foi varrido atrás de chaves, senhas e arquivos de credencial: nada encontrado. Os e-mails dos autores dos commits ficam visíveis, como em todo repositório público.
+- **Publicação:** `npm run build` e `npm run publish:pages`. O script põe só a pasta `dist` na branch `gh-pages`, sem mexer na branch atual.
+- **Conferido no endereço público**, do título à corrida, nas oito pistas: 0 arquivos ausentes, 0 erros no console, cerca de 12 MB baixados. As corridas abrem em 5,5 a 20 s.
+
+**Checagens:** as do R423, mais `site-check` no endereço público.
+
+## R425 · Tudo gerado por código durante a corrida (2026-12-28)
+
+**O que mudou:** durante a corrida, nada mais vem de terceiros. Os 26 sons gravados, as vinhetas, a voz do GO! e as músicas agora são gerados por código, numa thread própria. As trilhas são novas: Iron Boost e Redline Riot nas corridas, Night Garage nos menus.
+
+**O que o jogo pede pela rede numa corrida** (medido nas oito pistas):
+
+| Arquivo | Origem |
+| --- | --- |
+| Sons de motor dos carros e o índice deles | Nossos: saída dos sintetizadores de cada carro, gravada em arquivo |
+| Foto da tela de carregamento e ícone da aba | Nossos: capturas do próprio jogo |
+| Três fontes de letra (DSEG7 e Barlow Condensed) | De terceiros, licença livre OFL |
+
+Antes eram também 26 sons de terceiros e um arquivo de música a cada 12 s.
+
+**O que saiu do projeto:** 518 arquivos versionados, 56,7 MB: gravações e efeitos (30 MB), trechos de música, modelos e texturas externos, decodificador Draco, ferramentas e documentos que só serviam a eles. Tudo recuperável no commit `27d2732`. Créditos, licenças, manifesto e índices refeitos.
+
+| Medida | Antes | Agora |
+| --- | ---: | ---: |
+| Som na memória, na corrida | 42,2 MB | 33,7 MB |
+| Som na memória, nos menus depois da corrida | 66 a 74 MB | 44 a 47 MB |
+| FPS médio (corridas alternadas de 30 s) | 57,3 | 57,2 |
+| Site publicado | 39 MB | 23 MB |
+
+- **Som conferido por medição e espectrograma, não de ouvido:** emendas da música com 137 dB de relação sinal-ruído; volumes de −11,4, −11,3 e −12,4 LUFS.
+- **Continua de terceiros:** as fontes de letra e as bibliotecas Three.js e Rapier.
+- **Travada de carregamento, já existente:** com o cache da placa de vídeo vazio, a primeira corrida às vezes fica de 15 a 30 s na tela de carregamento, compilando shaders. Acontece igual na versão anterior.
+- **Editor de pistas:** a limpeza do R423 tinha tirado uma função que só ele usa; voltou, com um teste que monta o editor.
+- **Testes novos:** `tests/r425-procedural.test.ts`. **Nota técnica:** `.docs/technical/runtime-synthesis.md`.
+
+**Checagens:** `tsc` sem erros, `npm test` 596/596, build, menus, doze carros e oito pistas no headless com 0 arquivos ausentes e 0 erros no console.
+
+## R426 · Partículas na placa de vídeo, próprias de cada pista (2026-12-28)
+
+**O que mudou:** cada pista tem algo próprio no ar, que passa pelo carro com a velocidade, contorna a carroceria e gira na esteira dela.
+
+| Pista | No ar |
+| --- | --- |
+| Forja Solar | Fagulhas douradas e poeira ao sol |
+| Reino do Vulcão | Brasas caindo e cinza |
+| Reino da Selva | Folhas e pólen |
+| Reino das Nuvens | Confete, cristais e fiapos de nuvem |
+| Reino do Gelo | Neve no alto; brasas e cinza na garganta de lava |
+| Anel do Âmbar | Folhas cor de âmbar e poeira dourada |
+| Pico Cobalto | Cristais azuis e neve leve |
+| Volta da Caldera | Cinza densa e brasas subindo |
+
+- **Na placa de vídeo:** 3.200 partículas (1.100 na qualidade leve) numa só chamada de desenho. O shader calcula cada uma pelo número dela e pelo tempo; nada é enviado nem guardado por partícula.
+- **Por código:** forma, cor e movimento saem do shader, sem imagem nem arquivo.
+- **FPS:** 57,2 com e 57,1 sem no Reino do Gelo; 57,2 nas duas no Reino do Vulcão.
+- **Saiu:** o sistema antigo de pétalas, movido na CPU, que nenhuma pista usava.
+- **Arquivos:** `src/render/airParticles.ts`, `src/renderer.ts`. **Testes:** `tests/r426-air-particles.test.ts`. **Fotos:** cenário `air-particles`. **Nota técnica:** `.docs/technical/gpu-particles.md`.
+
+**Checagens:** `tsc` sem erros, `npm test` 596/596, build, oito pistas no headless com 0 erros no console.

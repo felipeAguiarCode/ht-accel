@@ -10,7 +10,7 @@ description: Criar ou remodelar um circuito/pista do Rosso Coast — traçado ba
 - **Sempre à noite:** todo circuito e todo trecho (`defaultTime: 'night'`).
 - **Trechos longos:** pistas novas têm trechos de cerca de **3 km ou mais**, com espaço para encadear drifts (R276).
 - **Nomes originais:** trechos, túneis, placas e faixas de largada/chegada. Nada de pista, equipe ou personagem de outro jogo.
-- **Pétalas exclusivas:** pétalas, cerejeiras e qualquer coisa reativa às pétalas são **só da Hanafubuki** (R281). Não reuse `petals.ts`, `petalCarpet.ts` nem `petalShed.ts` em outro circuito.
+- **O ar da pista (R426):** toda pista tem partículas próprias em `AIRS` (`src/render/airParticles.ts`): neve, brasas, folhas, confete. Uma pista nova ganha a sua entrada, com pelo menos dois tipos que combinem com o lugar.
 - **Descida de serra sem trânsito:** a descida é drift puro, com `trafficScale: 0`. Os níveis só mudam o relógio (R244).
 - **Céu próprio:** cada circuito, e cada trecho, tem o seu céu noturno (R283, skill `rosso-sky-lighting`).
 

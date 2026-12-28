@@ -48,11 +48,6 @@ async function sourceStamp() {
     .filter((f) => f.endsWith('.ts'))
     .sort()
     .map((f) => resolve('src', f));
-  sources.push(
-    resolve('development/models/cars.config.mjs'),
-    resolve('development/models/props.config.mjs'),
-    resolve('dist/assets/audio/music/rock.json'),
-  );
   const hash = createHash('sha256');
   for (const data of await Promise.all(sources.map((f) => readFile(f)))) hash.update(data);
   return hash.digest('hex');
@@ -343,6 +338,8 @@ async function optimizeModel(bytes) {
   });
   const doc = await io.readBinary(bytes);
   await doc.transform(dedup(), prune({ keepLeaves: true }));
+  // The game reads plain geometry only (R425): a compressed model is stored uncompressed.
+  for (const extension of doc.getRoot().listExtensionsUsed()) if (extension.extensionName === 'KHR_draco_mesh_compression') extension.dispose();
   return Buffer.from(await io.writeBinary(doc));
 }
 server.listen(Number(process.env.MDK_PORT ?? 4317), '127.0.0.1', () => {

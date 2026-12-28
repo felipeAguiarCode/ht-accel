@@ -754,8 +754,8 @@ export interface Clock { start: number; bonus: number }
 /** A course's clock: the values for the circuit's CourseVariant, and what the player gets (× the circuit's timeScale). */
 export interface SuggestedClock extends Clock { play: Clock }
 
-/** The circuit each style takes its clock margins from (the one it is modelled on). */
-export const CLOCK_REFERENCE: Record<TrackStyle, CircuitId> = { touge: 'sakura', mountain: 'sakura', coast: 'coast', city: 'miami', highway: 'highway', bridge: 'sakura', underground: 'highway', elevated: 'coast' };
+/** The circuit whose clock margins a new course starts from. */
+const CLOCK_REFERENCE: CircuitId = 'forja-solar';
 
 const marginCache = new Map<TrackStyle, Record<CourseLevel, { margin: number; startShare: number }>>();
 
@@ -768,7 +768,7 @@ const marginCache = new Map<TrackStyle, Record<CourseLevel, { margin: number; st
 export function clockMargins(style: TrackStyle): Record<CourseLevel, { margin: number; startShare: number }> {
   const cached = marginCache.get(style);
   if (cached) return cached;
-  const circuit = getCircuit(CLOCK_REFERENCE[style]);
+  const circuit = getCircuit(CLOCK_REFERENCE);
   const estimate = speedEnvelope(circuit.track(), circuit.stages, STYLES[style].envelope, circuit.profile.gradeShare ?? 0);
   const out = {} as Record<CourseLevel, { margin: number; startShare: number }>;
   for (const course of circuitCourses(circuit)) {

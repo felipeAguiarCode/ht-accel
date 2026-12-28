@@ -6,7 +6,7 @@ import { createTrackGates } from '../procedural/orangeTrack/trackGates';
 import { stonework } from '../procedural/kingdoms/rock';
 import { RAIL_OFFSET, ROSSO_TRACK, TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../track';
 import { addInstances, ease, getRoadClearance, getTerrainStrip, hash, type Chunk, type Materials, type WorldTheme } from './common';
-import { massifMesh } from './touge';
+import { massifMesh } from './massifMesh';
 
 const basalt = new THREE.Color('#282632');
 const scoria = new THREE.Color('#6d4545');
@@ -173,7 +173,7 @@ export function volcanoTheme(closed = false): WorldTheme {
     background(root, materials) {
       lapLength = closed ? ROSSO_TRACK.lapLength ?? 0 : 0;
       massif = buildMassif({ floor: 3, ridges: 27, alpine: true, roadDepth: 5 });
-      const mountains = massifMesh(massif, materials.terrain, false, (tone, index) => {
+      const mountains = massifMesh(massif, materials.terrain, (tone, index) => {
         const noise = hash(index * .71);
         tone.copy(basalt).lerp(scoria, .18 + noise * .53).lerp(ash, hash(index * .11) * .19);
       });

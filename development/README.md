@@ -6,8 +6,8 @@ As ferramentas servem para:
 - compor a música;
 - desenhar pistas;
 - testar no navegador em segundo plano;
-- otimizar carros;
-- baixar e preparar assets;
+- refazer os motores;
+- baixar e recortar fontes;
 - registrar os pedidos.
 
 Para cada tipo de pedido há uma skill em `.claude/skills/` que diz qual ferramenta usar e o que já se aprendeu em pedidos parecidos.
@@ -18,11 +18,10 @@ Para cada tipo de pedido há uma skill em `.claude/skills/` que diz qual ferrame
 | `tracks/` | Gerador de trajetos base (`npm run track`) | `rosso-new-track` |
 | `audio-studio/eurobeat/` | Compositor, gerador em lote e renderizador do eurobeat (`npm run music`) | `rosso-music` |
 | `audio-studio/noir-jazz/` | Gerador de jazz neo noir calmo, para os menus no futuro (`npm run noir`) | `rosso-noir-jazz` |
-| `audio-studio/engines/` | Preparo de gravações de motor do catálogo (`npm run engines`) | |
+| `audio-studio/engines/` | Trechos de motor dos doze carros, a partir do programa de som de cada um (`npm run engines`) | |
 | `headless/` | Jogo no Chrome headless e mudo: cenários, capturas, FPS, texto cortado, folha de contato | `rosso-headless-test`, `rosso-ui-text-fit` |
-| `models/` | Pipeline dos carros 3D (gltf-transform, Draco, LOD, rodas) e dos modelos de cenário baixados (`optimize-props.mjs`, R357) | `rosso-new-car`, `rosso-assets-licensing` |
 | `perf/` | Medições de desempenho no Node, sem navegador: o pool de trânsito (R295) com o Rapier de verdade | `rosso-finish-request` |
-| `assets/` | Download e preparo de áudio e fontes, aceleradas dos menus, retratos dos rivais | `rosso-assets-licensing` |
+| `assets/` | Download e subconjuntos das fontes | `rosso-assets-licensing` |
 | `rivals/` | `check-voice.ts`: confere a folha de falas de um rival antes de registrá-la (R340) | `rosso-finish-request` |
 | `specs/` | Banco dos pedidos e gerador de `specs/` | `rosso-specs` |
 | `output/` | Saída das ferramentas (ignorada pelo git) | |
@@ -33,7 +32,7 @@ A skill `rosso-sky-lighting` cobre o céu e as luzes, que são código do jogo (
 
 As ferramentas de Node sem dependência rodam direto: specs, headless (Node 22+, Chrome instalado), gerador de pistas e os dois geradores de música (esses três via `tsx`, do projeto; as músicas precisam do ffmpeg no PATH).
 
-`models/` e as capturas em PNG usam pacotes próprios, instalados uma vez nesta pasta. Assim o `package.json` do jogo continua só com o que o jogo usa:
+O Studio e as capturas em PNG usam pacotes próprios, instalados uma vez nesta pasta. Assim o `package.json` do jogo continua só com o que o jogo usa:
 
 ```bash
 npm install --prefix development     # @gltf-transform/*, draco3dgltf, meshoptimizer, sharp
@@ -134,9 +133,9 @@ Os geradores de música e de sons de motor ficam juntos no [estúdio de áudio](
 
 | Subpasta | Gerador | Comando | Saída |
 | --- | --- | --- | --- |
-| `audio-studio/eurobeat/` | Eurobeat no estilo Initial D (R288) e as músicas da rádio do jogo (R289) | `npm run music` | o jogo (`dist/assets/audio/music/`) e os lotes em `development/output/music/` |
+| `audio-studio/eurobeat/` | Eurobeat no estilo Initial D (R288) (as músicas do jogo são outras, em `src/audio/synth/`) | `npm run music` | lotes em `development/output/music/` |
 | `audio-studio/noir-jazz/` | Jazz neo noir calmo para os menus no futuro (R290) | `npm run noir` | só `development/output/noir-jazz/` |
-| [`audio-studio/engines/`](audio-studio/engines/README.md) | Bancos de gravações de motor | `npm run engines` | `dist/assets/audio/engine/recorded/` |
+| [`audio-studio/engines/`](audio-studio/engines/README.md) | Trechos de motor dos doze carros | `npm run engines` | `dist/assets/audio/engine/procedural/` |
 
 O noir importa do eurobeat os filtros, os osciladores e o medidor de loudness (`../eurobeat/eurobeat.ts` e `../eurobeat/synth.ts`). Os dois arquivos não podem mudar o som: o `--legacy` do eurobeat reproduz as quatro músicas antigas byte a byte.
 
@@ -149,10 +148,8 @@ npm run music                                   # as músicas do jogo (playlist.
 npm run music -- --generate=12                  # lote novo em development/output/music/batch-<seed>/
 npm run music -- --generate=8 --style=hyper     # um estilo só (--list-styles)
 npm run music -- --legacy --out=<pasta>         # as quatro músicas de antes do R289, idênticas
-node development/audio-studio/eurobeat/chunk-music.mjs --verify   # só os blocos de streaming (R294), conferidos
 ```
 
-**Blocos de streaming (R294).** A rádio do jogo toca cada música em blocos de 12 s, sobrepostos 0,5 s de cada lado (`dist/assets/audio/music/chunks/<id>-NN.mp3`, com `chunks` no `eurobeat.json`). `chunk-music.mjs` corta os blocos do master WAV na amostra exata e codifica como a música inteira (LAME 192 kbps, com o cabeçalho gapless). `npm run music` já roda o corte depois de renderizar. Rodado sozinho, refaz só os blocos (`--only=id,id`, `--length=`, `--overlap=`, `--fade=`, `--out=`). `--verify` decodifica tudo com o ffmpeg e confere o comprimento de cada bloco e o SNR da música remontada, contra o master e contra o MP3 inteiro, nas fronteiras e fora delas.
 
 ### audio-studio/noir-jazz/
 
@@ -223,6 +220,7 @@ node development/headless/sheet.mjs <saida.jpg> <colunas> <largura> <imagens…>
 | `track-audit --at=jumps` | A vistoria da pista com sondagem fina em cada relevo e ponte, mais fotos da aproximação, do lado e de baixo (R418). |
 | `stunt-film` | Drift, saída, drift de ré ou salto, filmados quadro a quadro (R417 a R421). O relógio da página anda à mão, 1/60 s por quadro, então dois builds recebem o mesmo comando nos mesmos instantes, e a máquina ocupada não muda nada. `--circuit=forja-solar --shots=jump@2100,drift@5650,exit@5650,spin@5650` (o quê e em que metro), `--every=0.25` entre fotos, `--against=<outro build>` para o par. Cada folha traz tempo, velocidade, ângulo, altura e giro em cada foto. |
 | `paint-shots` | Os doze carros na mesa giratória, sempre no mesmo ângulo, para comparar a pintura entre dois builds (R420): `--cars=bassline,rd-02 --angle=48 --against=<outro build>`. `--list` escreve o verniz de cada material. |
+| `air-particles` | O que cai ou flutua em cada pista (R426): fotos em velocidade nas oito, com FPS, chamadas e contagem. `--circuits=`, `--at=0.12,0.62` (partes do percurso), `--slow` (também com o carro devagar, para ver as formas) |
 | `site-check` | O site publicado, como quem joga o encontra (R423, R424): menus, os doze carros da garagem e uma largada em cada circuito, anotando cada arquivo pedido que não veio. Serve para qualquer endereço, inclusive o público (`--url=https://…/?debug`). `--circuits=`, `--cars=false`. Falha se faltar algum arquivo ou se o carro não andar. |
 | `late-programs` | Programas 3D que estreiam com a corrida andando (R422), que é o que congela a tela numa placa sem cache. Leva o carro pela pista inteira e falha se algum aparecer depois da largada. `--circuits=forja-solar,reino-gelo`, `--step=60` (metros entre paradas), `--game=challenge`. |
 | `draw-calls` | Quantas chamadas de desenho cada quadro faz e a quem pertencem: pista, cenário, carro, sombra (R422). `--by=mesh` separa por peça. `--same` redesenha o mesmo quadro com os carros peça por peça e mede a diferença entre as imagens. `--live=anel-ambar` conta a largada com todos os carros. `--garage` inclui a mesa giratória. `--against=<outro build>` repete tudo no outro. |
@@ -244,38 +242,6 @@ O `driver.mjs` fala com o Chrome pelo protocolo DevTools, sem dependências, sem
 
 Cada rodada cria um perfil do Chrome em `<saída>/profile`, com 30 a 50 MB, e o apaga ao terminar (R292: 319 perfis guardados tinham enchido o disco). Use `--keep-profile` para mantê-lo.
 
-## models/: carros 3D
-
-```bash
-node development/models/inspect.mjs <arquivo.glb>
-node development/models/summary.mjs <arquivo.glb> [--all]
-node development/models/optimize-cars.mjs <pastaDownloads> <pastaSaida> [id,…]
-```
-
-Cada carro tem a sua entrada em `cars.config.mjs`: arquivo, rotação, material da pintura e do pneu, textura e ajustes de LOD.
-
-A saída é `<id>.glb` (piloto e showroom) e `<id>-lod.glb` (trânsito e miniaturas):
-- frente em +Z;
-- rodas `rc_wheel_FL/FR/RL/RR` com pivô no cubo;
-- pintura `rc_paint`.
-
-`stats.json` resume triângulos, tamanho e rodas.
-
-### Modelos de cenário (R357)
-
-```bash
-node development/models/optimize-props.mjs <pastaDownloads> development/output/props [id,…]
-```
-
-Para modelos de cenário baixados que não são carros (os vagões da Ghost Line). Cada modelo tem a sua entrada em `props.config.mjs`:
-- `src`: o arquivo dentro da pasta de downloads; `yaw`: graus para o comprimento ficar em +Z;
-- `length` (escala uniforme pelo comprimento real) ou `width` + `length` (escala pela largura e estica até o comprimento);
-- `dropMats`: materiais tirados (o interior e os cartazes do metrô); `sloppy`: materiais simplificados com mais erro (rodas e chassi);
-- `blur`: por material, retângulos do mapa de cor borrados, em frações da textura (marcas e nomes reais);
-- `hiTarget`, `lodTarget`: triângulos das duas versões; `texSize`: os mapas de cor da versão completa (a leve usa 256 px, sem mapa normal).
-
-A saída é `<id>.glb` e `<id>-lod.glb`, de pé em y = 0 e centrados, com texturas WebP e Draco, e `props-stats.json` com triângulos e tamanhos. Copie os GLB para `dist/assets/environment/` e carregue-os com `sceneryLoader()` (`src/world/sceneryLoader.ts`, o decodificador Draco). Os downloads ficam numa pasta nova e vazia, fora do projeto; o script só lê os arquivos.
-
 ## perf/: medições no Node
 
 ```bash
@@ -292,18 +258,16 @@ node --import tsx development/perf/traffic-diverge.ts [--run=nome] [--duel] [--c
   As assinaturas têm de ser iguais. Se diferirem, ele roda um **controle**: o jogo sem o pool, mas com uma caixa a 9 km de qualquer estrada. Se o controle se separa do original no mesmo passo ou antes, a diferença é a ordem em que o Rapier resolve dois contatos que começam no mesmo passo, e essa ordem segue a árvore de todos os colliders do mundo (veredito `ENGINE ORDER`). Caso contrário, a situação falha. O relatório vai para `output/perf-traffic/<data>.json`.
 - **`traffic-diverge.ts`** roda as duas versões em passo travado e mostra o primeiro passo diferente e os contatos de cada uma, com o slot de cada collider decodificado. Foi assim que se achou a única armadilha do pool: um collider criado antes do carro do jogador inverte a orientação dos pares de contato. Por isso o pool é criado depois dos carros pilotados.
 
-## assets/: áudio, fontes e retratos
+## assets/: fontes
 
 ```bash
 node development/assets/fetch-assets.mjs [--only=…] [--recheck-licenses] [--update]
-node development/assets/prepare-assets.mjs [--force] [--only=…]
-node development/assets/make-menu-revs.mjs
-python development/assets/crop-rival-sheets.py [--only=<rival>] [--montage=<arquivo.jpg>]
+node development/assets/prepare-fonts.mjs [--only=…]
 ```
 
-- `fetch-assets.mjs` baixa o que está em `assets.manifest.json` e confere sha256 e licença. **Ele roda ao ser importado:** para checar a sintaxe, use `node --check`.
-- `prepare-assets.mjs` gera os arquivos de execução e regenera índice, `fonts.css`, `CREDITS.txt` e `docs/audio-assets.md`.
-- `crop-rival-sheets.py` corta as folhas de expressões dos rivais (arte do dono do projeto) em retratos webp de 256 px, `dist/assets/faces/index.json` e PNGs numerados em `source-assets/rivals/<Nome>/`. Cada folha tem uma entrada em `SHEET_SPECS` (grade e expressões). Desde o R340, duas opções por folha: `scrub_cap` (uma área onde manchas claras e sem cor, presas no tecido escuro, são preenchidas pelo entorno) e `wisps` (o magenta fraco ligado ao fundo vira translúcido em vez de opaco, para fumaça e fiapos).
+- `fetch-assets.mjs` baixa as fontes de `assets.manifest.json` e confere sha256 e licença. **Ele roda ao ser importado:** para checar a sintaxe, use `node --check`.
+- `prepare-fonts.mjs` faz os subconjuntos e reescreve o bloco gerado de `fonts.css`. Precisa de um Python com fontTools e brotli (`ROSSO_FONT_PYTHON`).
+- Sons, músicas, texturas e cenários não têm arquivo de origem: são código do jogo.
 
 ## rivals/: falas dos rivais
 

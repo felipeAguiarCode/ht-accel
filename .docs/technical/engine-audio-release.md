@@ -2,6 +2,8 @@
 
 > **Área:** memória · áudio · **Pedidos:** R120, R294 (reivindicações) · **Código:** `src/audio/assets.ts` (`createAudioLibrary`: `load`, `release`, `pin`, `claim`, `stats`), `src/audio/engine.ts` (`setCar`, `ENGINE_SAMPLE_IDS`), `src/audio.ts` (`build`, `prepareCar`)
 
+> **Desde o R425** os perfis são só os trechos sintetizados dos doze carros, e as gravações citadas aqui saíram do projeto. A soltura e as reivindicações continuam iguais.
+
 ## O problema
 
 - O motor toca gravações reais em grãos. Para isso, cada gravação precisa estar decodificada: PCM em float32 na memória da página, 4 bytes por amostra e canal.

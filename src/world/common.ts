@@ -10,7 +10,6 @@ import type { RoadClearance } from './clearance';
 import type { RaceGate } from './raceGates';
 import type { CircuitConfig } from '../circuits';
 import { geometryForInstances } from '../render/instanceGeometry';
-import { sharpTexture } from '../render/sharpTextures';
 
 export const UP = new THREE.Vector3(0, 1, 0);
 export const clamp = THREE.MathUtils.clamp;
@@ -37,16 +36,7 @@ export interface Chunk {
   centreLines?: THREE.Object3D[];
   /** Guardrail posts, rails and their reflectors (hidden in the car select so nothing stands in front of the car). */
   guardrails?: THREE.Object3D[];
-  /**
-   * Blossom crowns of the trees that shed petals (R273): per tree its crown's
-   * middle x, y, z, its radius, the height of the ground at its trunk and the course distance it stands at
-   * (CANOPY_STRIDE numbers each).
-   */
-  canopies?: number[];
 }
-
-/** Numbers per tree in `Chunk.canopies`: x, y, z, radius, ground y, course distance. */
-export const CANOPY_STRIDE = 6;
 
 /** Registers a chunk's guardrail meshes (null-safe, for addInstances results). */
 export function markGuardrails(chunk: Chunk, ...meshes: (THREE.Object3D | null)[]): void {
@@ -95,15 +85,6 @@ export interface WorldTheme {
   reflectors?: boolean;
   /** A lit city at night (R198): fill light from its windows and signs over the whole scene. */
   cityLight?: CityLight;
-  /** Cherry petals falling through the air around the camera (R268, render/petals.ts). */
-  petals?: boolean;
-  /**
-   * Trees that shed petals from their crowns (R273): per model, how high up the tree (share of its height) the
-   * middle of the crown is.
-   */
-  canopies?: Readonly<Record<string, number>>;
-  /** Fallen petals lying on the road (R274): how thick they lie at a course distance, 0 none … 1 a carpet. */
-  petalCarpet?: (s: number) => number;
   /** Guardrail posts and rails on both edges (false: the theme draws the wall the cars scrape itself, R305). */
   guardrails?: boolean;
   /** Moulded toy track (R402): the theme draws walls and hull, and the bend signs are blinking boards on the wall. */
@@ -152,9 +133,6 @@ export interface ModelGlow {
   color?: number;
   intensity?: number;
 }
-
-/** Window panes of the Kenney suburban houses (one cell of their colormap), most of them lit at night. */
-export const KENNEY_HOUSE_WINDOWS: ModelGlow = { cells: [[[11 / 16, 1 / 4, 12 / 16, 2 / 4]]], lit: 0.72 };
 
 /** Which glow variant a placement takes (−1: dark), stable for a given spot. */
 export function glowVariant(glow: ModelGlow, distance: number, lateral: number): number {
@@ -304,7 +282,6 @@ export function isCleared(distance: number, lateral: number, height: number): bo
 
 /** The road clearance of the world being built (R188): props never stand on any stretch of the road. */
 let roadClearance: RoadClearance | null = null;
-const clearancePoint = new THREE.Vector3();
 
 export function setRoadClearance(clearance: RoadClearance | null): void {
   roadClearance = clearance;
@@ -312,16 +289,6 @@ export function setRoadClearance(clearance: RoadClearance | null): void {
 
 export function getRoadClearance(): RoadClearance | null {
   return roadClearance;
-}
-
-/**
- * Whether a prop of footprint `radius` placed at a course distance and scenery lateral would stand on the road: on
- * the paved road anywhere, or with its footprint over another stretch of it (see `RoadClearance.blocksPlacement`).
- */
-export function blocksRoad(distance: number, lateral: number, radius: number): boolean {
-  if (!roadClearance) return false;
-  const point = sceneryPoint(getRoadSample(distance), lateral, clearancePoint);
-  return roadClearance.blocksPlacement(point.x, point.z, distance, lateral, radius);
 }
 
 /** Run a theme's prop placement with the clear zones enforced by `getMatrix`. */
@@ -397,22 +364,6 @@ export function canvasTexture(width: number, height: number, draw: (ctx: CanvasR
   return texture;
 }
 
-export function getAsphaltTexture(base = 83, spread = 32): THREE.CanvasTexture {
-  const texture = canvasTexture(256, 256, context => {
-    const pixels = context.createImageData(256, 256);
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      const v = base + Math.floor(hash(i) * spread);
-      pixels.data[i] = v;
-      pixels.data[i + 1] = v + 5;
-      pixels.data[i + 2] = v + 7;
-      pixels.data[i + 3] = 255;
-    }
-    context.putImageData(pixels, 0, 0);
-  }, true);
-  // R330: 16× on the high quality, 4× on the light one (the road runs away from the camera at a grazing angle).
-  return sharpTexture(texture);
-}
-
 /** Fit a centred label using its glyph bounds, including overhangs from italic letters. */
 export function fitSignFont(ctx: CanvasRenderingContext2D, lines: readonly string[], style: string, size: number, maxWidth: number): number {
   const setFont = () => { ctx.font = `${style} ${size}px Arial, sans-serif`; };
@@ -485,24 +436,4 @@ export function raceCentre(length: number): THREE.Vector3 {
   const first = getRoadSample(0).position;
   const last = getRoadSample(length).position;
   return first.add(last).multiplyScalar(0.5);
-}
-
-/**
- * Night-lit window grid for towers and houses: dark glass with a share of warm and cool lit windows.
- * Used as `map` and `emissiveMap`, so lit windows glow (and bloom) at night.
- */
-export function getWindowTexture(seed: number, columns = 8, rows = 16, lit = 0.45, glass = '#0f1a2c'): THREE.CanvasTexture {
-  const texture = canvasTexture(256, 512, ctx => {
-    ctx.fillStyle = glass;
-    ctx.fillRect(0, 0, 256, 512);
-    const cw = 256 / columns, rh = 512 / rows;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
-      const n = hash(seed * 31 + r * 17.3 + c * 3.1);
-      if (n > lit) { ctx.fillStyle = 'rgba(40,60,90,.55)'; }
-      else ctx.fillStyle = n < lit * 0.25 ? '#9fe8ff' : n < lit * 0.7 ? '#ffd98a' : '#fff1c9';
-      ctx.fillRect(c * cw + cw * 0.16, r * rh + rh * 0.2, cw * 0.68, rh * 0.6);
-    }
-  }, true);
-  texture.magFilter = THREE.NearestFilter;
-  return texture;
 }

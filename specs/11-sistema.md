@@ -645,33 +645,104 @@ O repositório antigo `acceleracers` não foi alterado e ainda tem os dois commi
 
 Checagens: `tsc` sem erros, `npm test` 595/595, build, e 0 erros no console em todas as rodadas headless. O drift de ré foi testado pelo comando de freio, que teclado, controle e volante compartilham; não houve teste com um controle ou volante de verdade.
 
-## R423 · 2026-12-28 14:59 · ⏳ Pendente
+## R423 · 2026-12-28 14:59 · ✅ Feito
 
 > Quando finalizar aqui tudo pendente aqui,
 > Limpe todos arquivos que não estão em uso no projeto e coisas desnecessárias que estão pesando o projeto
 
 **Critérios de aceite:**
-- [ ] Lista do que saiu, com tamanho e o motivo de cada grupo, conferindo antes que nada no jogo, nos testes, no build ou nas ferramentas usa o arquivo
-- [ ] Tamanho do projeto, do repositório e do site publicado antes e depois
-- [ ] Nada que não possa ser refeito ou recuperado do git é apagado sem estar na lista do relatório
-- [ ] Jogo igual para o jogador: tsc, npm test N/N, build e o jogo no headless com 0 erros de console e 0 arquivos faltando
+- [x] Lista do que saiu, com tamanho e o motivo de cada grupo, conferindo antes que nada no jogo, nos testes, no build ou nas ferramentas usa o arquivo
+- [x] Tamanho do projeto, do repositório e do site publicado antes e depois
+- [x] Nada que não possa ser refeito ou recuperado do git é apagado sem estar na lista do relatório
+- [x] Jogo igual para o jogador: tsc, npm test N/N, build e o jogo no headless com 0 erros de console e 0 arquivos faltando
 
-## R424 · 2026-12-28 14:59 · ⏳ Pendente
+**Como ficou:** **O que mudou:** saíram do projeto os arquivos que nada usava. Para quem joga, o jogo é o mesmo e o site ficou nove vezes menor.
+
+| Tamanho | Antes | Depois |
+| --- | ---: | ---: |
+| Pasta do projeto | 8,31 GB, 28.564 arquivos | 2,39 GB, 7.508 arquivos |
+| Arquivos versionados | 1.624 MB, 3.636 | 144 MB, 2.694 |
+| Site (`dist`) | 351 MB | 39 MB |
+
+**O que saiu do git** (recuperável no commit `3078b79`):
+
+| Grupo | Arquivos | Tamanho |
+| --- | ---: | ---: |
+| Vídeos e imagens de referência e fotos de divulgação antigas (.inspo, .profs, .store) | 10 | 869,9 MB |
+| Entregas dos carros já integrados (_to_import) | 280 | 85,6 MB |
+| Músicas eurobeat que o jogo não toca (site) | 537 | 294,3 MB |
+| Masters WAV dessas músicas | 5 | 167,7 MB |
+| Pacotes .zip repetidos (a pasta extraída fica) | 4 | 8,1 MB |
+| Gravações cruas de motor que ninguém toca | 8 | 8,2 MB |
+| Jingles sem uso | 3 | 0,4 MB |
+| Modelos e texturas das pistas antigas | 33 | 41,5 MB |
+| Mapas do circuito C1 antigo | 2 | 0,6 MB |
+| Logotipos das montadoras antigas e logo antigo | 38 | 3,5 MB |
+| Código das pistas antigas, fora do jogo | 39 | 0,5 MB |
+| Ferramentas que só faziam esses arquivos | 4 | < 0,1 MB |
+
+- **Fora do git:** 3,6 GB de capturas, filmes, logs e perfis de Chrome dos testes, em `development/output`. Estes não voltam. A pasta `acceleracers-originals` ficou, porque tem a única cópia das entregas originais de cinco carros.
+- **Vídeos de referência:** a cópia local do Git LFS (863 MB) saiu depois de conferida a do GitHub.
+- **Como foi conferido:** o código morto saiu de um mapa de importações a partir de `src/main.ts`; os recursos, da busca de cada nome no código vivo, inclusive nomes montados. O cenário novo `site-check` percorreu menus, doze carros e oito pistas num servidor que imita o GitHub Pages: 0 arquivos ausentes.
+- **Teste novo:** `tests/r423-clean.test.ts` falha se sobrar música que não toca, se um índice citar arquivo que não existe ou se um modelo de cenário não tiver quem o use.
+- **Ficaram de propósito:** `.todo` (planos do projeto), `.prompts`, as fontes completas (para refazer os subconjuntos) e as gravações de origem.
+- **Histórico:** o git ainda ocupa 2,06 GB, porque guarda as versões antigas. Encolher exige reescrever o histórico, o que não foi feito.
+
+**Checagens:** `tsc` sem erros, `npm test` 593/593 (saíram os testes do código removido), build, 0 erros no console.
+
+## R424 · 2026-12-28 14:59 · ✅ Feito
 
 > Commit, deixe o repo público e mande pro GitHub Pages
 
 **Critérios de aceite:**
-- [ ] Commit no formato do projeto, sem .env, credenciais nem configurações locais, no que vai agora e no histórico
-- [ ] Repositório público no GitHub
-- [ ] Jogo aberto pelo endereço do GitHub Pages, em subpasta, sem arquivo faltando e com 0 erros de console, do menu até uma corrida
+- [x] Commit no formato do projeto, sem .env, credenciais nem configurações locais, no que vai agora e no histórico
+- [x] Repositório público no GitHub
+- [x] Jogo aberto pelo endereço do GitHub Pages, em subpasta, sem arquivo faltando e com 0 erros de console, do menu até uma corrida
 
-## R425 · 2026-12-28 15:36 · ⏳ Pendente
+**Como ficou:** **O jogo está publicado:** https://felipeaguiarcode.github.io/ht-accel/
+
+- **Repositório público:** github.com/felipeAguiarCode/ht-accel. Antes de abrir, todo o histórico foi varrido atrás de chaves, senhas e arquivos de credencial: nada encontrado. Os e-mails dos autores dos commits ficam visíveis, como em todo repositório público.
+- **Publicação:** `npm run build` e `npm run publish:pages`. O script põe só a pasta `dist` na branch `gh-pages`, sem mexer na branch atual.
+- **Conferido no endereço público**, do título à corrida, nas oito pistas: 0 arquivos ausentes, 0 erros no console, cerca de 12 MB baixados. As corridas abrem em 5,5 a 20 s.
+
+**Checagens:** as do R423, mais `site-check` no endereço público.
+
+## R425 · 2026-12-28 15:36 · ✅ Feito
 
 > Depois que você fizer a limpeza de tudo que é desnecessário dentro do jogo, para reduzir o tamanho, tudo que não for ser utilizado, tudo que o jogo hoje é arquivo, asset, algo do tipo, que não está sendo utilizado, você vai deletar. E eu quero que você reveja durante as gameplays se tem alguma coisa que ela usa assets de terceiro, ou até mesmo que poderia ser substituído por implementação procedural nossa. Quero que tudo seja procedural durante a gameplay.
 
 **Critérios de aceite:**
-- [ ] Lista de todo arquivo que o jogo pede durante uma corrida, nas oito pistas, com a origem de cada um (nosso ou de terceiro), medida pela rede
-- [ ] Nenhuma imagem, textura, modelo ou som de terceiro é usado na corrida: o que havia foi trocado por geração própria, com antes e depois
-- [ ] Os arquivos trocados saem do projeto, com créditos e índices atualizados
-- [ ] Aparência e som conferidos por fotos e por medidas de áudio; carregamento, memória e FPS iguais ou melhores
-- [ ] tsc, npm test N/N, build, headless com 0 erros de console e 0 arquivos ausentes, e o site publicado atualizado
+- [x] Lista de todo arquivo que o jogo pede durante uma corrida, nas oito pistas, com a origem de cada um (nosso ou de terceiro), medida pela rede
+- [x] Nenhuma imagem, textura, modelo ou som de terceiro é usado na corrida: o que havia foi trocado por geração própria, com antes e depois
+- [x] Os arquivos trocados saem do projeto, com créditos e índices atualizados
+- [x] Aparência e som conferidos por fotos e por medidas de áudio; carregamento, memória e FPS iguais ou melhores
+- [x] tsc, npm test N/N, build, headless com 0 erros de console e 0 arquivos ausentes, e o site publicado atualizado
+
+**Como ficou:** **O que mudou:** durante a corrida, nada mais vem de terceiros. Os 26 sons gravados, as vinhetas, a voz do GO! e as músicas agora são gerados por código, numa thread própria. As trilhas são novas: Iron Boost e Redline Riot nas corridas, Night Garage nos menus.
+
+**O que o jogo pede pela rede numa corrida** (medido nas oito pistas):
+
+| Arquivo | Origem |
+| --- | --- |
+| Sons de motor dos carros e o índice deles | Nossos: saída dos sintetizadores de cada carro, gravada em arquivo |
+| Foto da tela de carregamento e ícone da aba | Nossos: capturas do próprio jogo |
+| Três fontes de letra (DSEG7 e Barlow Condensed) | De terceiros, licença livre OFL |
+
+Antes eram também 26 sons de terceiros e um arquivo de música a cada 12 s.
+
+**O que saiu do projeto:** 518 arquivos versionados, 56,7 MB: gravações e efeitos (30 MB), trechos de música, modelos e texturas externos, decodificador Draco, ferramentas e documentos que só serviam a eles. Tudo recuperável no commit `27d2732`. Créditos, licenças, manifesto e índices refeitos.
+
+| Medida | Antes | Agora |
+| --- | ---: | ---: |
+| Som na memória, na corrida | 42,2 MB | 33,7 MB |
+| Som na memória, nos menus depois da corrida | 66 a 74 MB | 44 a 47 MB |
+| FPS médio (corridas alternadas de 30 s) | 57,3 | 57,2 |
+| Site publicado | 39 MB | 23 MB |
+
+- **Som conferido por medição e espectrograma, não de ouvido:** emendas da música com 137 dB de relação sinal-ruído; volumes de −11,4, −11,3 e −12,4 LUFS.
+- **Continua de terceiros:** as fontes de letra e as bibliotecas Three.js e Rapier.
+- **Travada de carregamento, já existente:** com o cache da placa de vídeo vazio, a primeira corrida às vezes fica de 15 a 30 s na tela de carregamento, compilando shaders. Acontece igual na versão anterior.
+- **Editor de pistas:** a limpeza do R423 tinha tirado uma função que só ele usa; voltou, com um teste que monta o editor.
+- **Testes novos:** `tests/r425-procedural.test.ts`. **Nota técnica:** `.docs/technical/runtime-synthesis.md`.
+
+**Checagens:** `tsc` sem erros, `npm test` 596/596, build, menus, doze carros e oito pistas no headless com 0 arquivos ausentes e 0 erros no console.

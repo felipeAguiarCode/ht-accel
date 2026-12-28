@@ -2,7 +2,9 @@
 
 > **Área:** GPU, carregamento · **Pedido:** R335 · **Código:** `src/render/quality.ts` (`ULTRA`, `QUALITIES`, `baseQuality`), `RENDER_RATIO`, `shadowMapSize`, `msaaFor` e `setLodUltra` em `src/renderer.ts`, `ULTRA_LOAD_STEPS` e `loadSteps` em `src/render/frameGovernor.ts`, `canvasTexture` e `setCanvasDetail` em `src/world/common.ts`, `refreshCircuitDetail` em `src/main.ts`, `--lod-only` em `development/models/upgrade-textures.mjs`
 
-Como a nitidez da ALTA (`high-quality-sharpness.md`), esta técnica gasta em vez de economizar. Ela está aqui porque desliga uma otimização (o governador, `frame-governor.md`), troca arquivos do pipeline dos carros (`car-model-pipeline.md`) e diz quanto custa.
+Como a nitidez da ALTA (`high-quality-sharpness.md`), esta técnica gasta em vez de economizar. Ela está aqui porque desliga uma otimização (o governador, `frame-governor.md`), troca arquivos do pipeline dos carros  e diz quanto custa.
+
+> **Desde o R425** não há mais modelos de trânsito em arquivo: a parte dos mapas de 512 px vale só como registro.
 
 ## O problema
 

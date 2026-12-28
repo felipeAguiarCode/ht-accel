@@ -62,35 +62,6 @@ function arrow(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
   ctx.restore();
 }
 
-function routeShield(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, route: string) {
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = Math.max(2, size * .047);
-  ctx.beginPath();
-  ctx.roundRect(x - size * .52, y - size * .47, size * 1.04, size * .94, size * .22);
-  ctx.stroke();
-  label(ctx, route, x, y + size * .045, size * .85, size * .61);
-}
-
-export function routeMarker(route: string, caption: string) {
-  return panel(128, 146, ctx => {
-    routeShield(ctx, 64, 57, 73, route);
-    label(ctx, caption, 64, 114, 96, 23, JAPANESE);
-  });
-}
-
-export function junctionSign(junction: string, roman: string, destination: string, english: string, route: string, direction = '') {
-  return panel(768, 228, ctx => {
-    routeShield(ctx, 78, direction ? 96 : 113, 80, route);
-    if (direction) label(ctx, direction, 78, 164, 102, 26, JAPANESE);
-    label(ctx, destination, 370, 65, 448, 53, JAPANESE);
-    label(ctx, english, 370, 121, 448, 33);
-    ctx.fillRect(148, 153, 444, 2);
-    label(ctx, junction + '  ' + roman, 370, 180, 448, 26, JAPANESE);
-    arrow(ctx, 660, 104, 74);
-    arrow(ctx, 711, 104, 74);
-  });
-}
-
 export function directionSign(destination: string, subtitle: string, arrows = true) {
   return panel(640, 176, ctx => {
     const x = arrows ? 281 : 320;
@@ -113,20 +84,6 @@ export function warningSign(title: string, subtitle: string) {
     label(ctx, title, 284, 58, 365, 39);
     label(ctx, subtitle, 284, 103, 365, 24);
   }, true);
-}
-
-export function destinationsSign(lines: readonly (readonly [string, string, string])[]) {
-  return panel(768, 228, ctx => {
-    for (const [i, [jp, en, distance]] of lines.entries()) {
-      const centre = 67 + 92 * i;
-      if (i) ctx.fillRect(34, 111, 700, 2);
-      ctx.textAlign = 'left';
-      label(ctx, jp, 41, centre - 12, 445, 43, JAPANESE);
-      label(ctx, en, 41, centre + 23, 445, 25);
-      ctx.textAlign = 'right';
-      label(ctx, distance, 722, centre + 2, 215, 47, SANS, 800);
-    }
-  });
 }
 
 function crossingIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, bridge: boolean) {

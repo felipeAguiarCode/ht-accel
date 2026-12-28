@@ -1,4 +1,3 @@
-import recordings from '../../dist/assets/audio/engine/recorded/index.json';
 import { profiles as proceduralProfiles } from '../../dist/assets/audio/engine/procedural/index.json';
 import { engineSoundOf, type GameState } from '../game';
 import { content } from '../content/catalog';
@@ -7,8 +6,10 @@ import { clamp, setSmooth } from './core';
 
 interface RecordingLayer { id: string; rpm: number; coast?: string }
 interface EngineProfile { layers: readonly RecordingLayer[]; rev: string }
-export const ENGINE_PROFILES: Readonly<Record<string, EngineProfile>> = { ...recordings.profiles, ...proceduralProfiles };
-const CAR_PROFILES: Readonly<Record<string, string>> = recordings.cars;
+/** The engine each car's pack synthesized, one per car and per edition. */
+export const ENGINE_PROFILES: Readonly<Record<string, EngineProfile>> = proceduralProfiles;
+/** Heard when a car names an engine that does not exist. */
+const DEFAULT_ENGINE = 'anthracite';
 
 export function engineRecordingKey(carId: string, skin?: string): string {
   const edit = content.cars[carId];
@@ -16,9 +17,8 @@ export function engineRecordingKey(carId: string, skin?: string): string {
     const variant = `${carId}-${skin}`;
     return Object.hasOwn(proceduralProfiles, variant) ? variant : carId;
   }
-  const exact = edit?.props?.engineSound === undefined ? CAR_PROFILES[carId] ?? CAR_PROFILES[edit?.base ?? ''] : undefined;
-  const requested = exact ?? engineSoundOf(carId);
-  return requested === 'electric' || Object.hasOwn(ENGINE_PROFILES, requested) ? requested : 'i4';
+  const requested = engineSoundOf(carId);
+  return requested === 'electric' || Object.hasOwn(ENGINE_PROFILES, requested) ? requested : DEFAULT_ENGINE;
 }
 
 export function engineRevId(carId: string, skin?: string): string | undefined {
@@ -34,7 +34,7 @@ export interface EngineSound {
   debug(): { profile: string; recordings: string[]; playing: boolean };
 }
 
-/** Adjacent recordings crossfade over the interval between their native RPMs. */
+/** Adjacent loops crossfade over the interval between their native RPMs. */
 export function engineMix(rpm: number, layers: readonly RecordingLayer[]) {
   const upper = layers.findIndex(layer => layer.rpm >= rpm);
   if (upper === 0) return { lower: 0, upper: 0, blend: 0 };
@@ -48,7 +48,7 @@ export function engineMix(rpm: number, layers: readonly RecordingLayer[]) {
 type DecodedLayer = RecordingLayer & { buffer: AudioBuffer; coastBuffer?: AudioBuffer };
 interface Voice { source: AudioBufferSourceNode; gain: GainNode }
 
-/** Plays recorded exhaust and engine loops. The throttle controls the balance, filter and level of those recordings. */
+/** Plays the engine loops of a car. The throttle controls their balance, filter and level. */
 export function createEngineSound(context: AudioContext, library: AudioLibrary, output: AudioNode): EngineSound {
   const filter = context.createBiquadFilter();
   filter.type = 'lowpass';

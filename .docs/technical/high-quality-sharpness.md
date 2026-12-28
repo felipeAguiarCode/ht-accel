@@ -2,7 +2,9 @@
 
 > **Área:** GPU, carregamento · **Pedidos:** R329, R330, R334 · **Código:** `development/models/upgrade-textures.mjs`, `development/models/refresh-credits.mjs`, `src/render/sharpTextures.ts`, `RENDER_RATIO` e `SHADOW_MAP_SIZE` em `src/renderer.ts`, `HIGH_LOAD_STEPS` e `loadSteps` em `src/render/frameGovernor.ts`
 
-Esta técnica é o contrário das outras desta pasta: em vez de economizar, ela gasta GPU onde a imagem mais perdia. Ela está aqui porque mexe em duas otimizações anteriores, o pipeline dos carros (`car-model-pipeline.md`) e o governador (`frame-governor.md`), e diz o quanto custa.
+Esta técnica é o contrário das outras desta pasta: em vez de economizar, ela gasta GPU onde a imagem mais perdia. Ela está aqui porque mexe em duas otimizações anteriores, o pipeline dos carros  e o governador (`frame-governor.md`), e diz o quanto custa.
+
+> **Desde o R425** os carros são todos procedurais, sem arquivo de textura. A parte das texturas refeitas da fonte vale só como registro; o filtro, a superamostragem e o piso de resolução continuam.
 
 ## O problema
 

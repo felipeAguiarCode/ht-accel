@@ -1,8 +1,7 @@
 /**
- * Eurobeat radio: plays the eurobeat songs during races. The songs are pre-rendered files (R169), made once by
- * `npm run music` (development/audio-studio/eurobeat/render-music.mjs, from the generator's playlist development/audio-studio/eurobeat/playlist.ts) into dist/assets/audio/music/:
- * nothing is synthesized while the game runs. Each MP3 carries a LAME gapless header, so the decoded buffer has
- * the exact rendered length and the loop point falls on the bar.
+ * The radio of the races and the menus. Its songs are written as patterns (src/audio/synth/songs.ts) and turned into
+ * sound while the game runs, a piece at a time, on a thread of their own (R425): there are no music files. A track of a
+ * custom playlist made in the studio may still name a file.
  *
  * A song plays from its intro, loops from the riff (loopStart in the manifest) until it has played `passes` times
  * (2 by default; the generated three-minute songs of R289 play once), then hands over to the next
@@ -42,16 +41,19 @@ export interface EurobeatRadio {
  */
 export interface MusicChunks { length: number; overlap: number; fade: number; step: number; pad: number; count: number; pattern: string; bytes?: number }
 
-/** One entry of dist/assets/audio/music/rock.json. `passes`: plays before the next song (the generated full-length
+/** One entry of a playlist. `passes`: plays before the next song (the generated full-length
  *  songs of R288 play once; without it, PASSES). */
 export interface MusicManifestTrack {
   id: string; file: string; title: string; jp: string; bpm: number; duration: number; loopStart: number; passes?: number;
   sampleRate?: number; samples?: number; chunks?: MusicChunks;
+  /** The song of src/audio/synth/songs.ts this track is made from; without it, `file` is fetched. */
+  synth?: string;
 }
 
 import { content } from '../content/catalog';
+import { synthesizeBuffer } from './synth/client';
+import { RACE_TRACKS } from './synth/songs';
 
-const MANIFEST_URL = 'assets/audio/music/rock.json';
 const BASE_URL = 'assets/audio/music/';
 /** Plays of each song (the intro pass, then loops from the riff) before the next song. */
 const PASSES = 2;
@@ -69,7 +71,8 @@ interface Layout { count: number; step: number; pad: number; fade: number; durat
 interface Voice { source: AudioBufferSourceNode; gain: GainNode | null }
 interface Segment { index: number; startAt: number; offset: number; endAt: number; announce: boolean; next: number; voices: Voice[] }
 
-export function createEurobeatRadio(context: AudioContext, bus: AudioNode, manifestUrl = MANIFEST_URL): EurobeatRadio {
+/** `source`: the tracks, or the address of a manifest that lists them. */
+export function createEurobeatRadio(context: AudioContext, bus: AudioNode, source: string | readonly MusicManifestTrack[] = RACE_TRACKS): EurobeatRadio {
   const level = context.createGain();
   level.gain.value = 0;
   level.connect(bus);
@@ -124,10 +127,11 @@ export function createEurobeatRadio(context: AudioContext, bus: AudioNode, manif
     return chunks && chunks.count > 1 ? chunks.pattern.replace('{n}', String(piece).padStart(2, '0')) : tracks[song].file;
   };
 
-  const manifest = (typeof fetch === 'function' ? fetch(manifestUrl) : Promise.reject(new Error('no fetch')))
-    .then(response => { if (!response.ok) throw new Error(`${manifestUrl}: ${response.status}`); return response.json() as Promise<{ tracks: MusicManifestTrack[] }>; })
-    .then(data => { tracks = (manifestUrl === MANIFEST_URL ? content.audio.playlist : undefined) ?? data.tracks ?? []; })
-    .catch(error => { console.warn('Eurobeat radio: no music manifest', error); });
+  const manifest = (typeof source !== 'string'
+    ? Promise.resolve({ tracks: source === RACE_TRACKS ? content.audio.playlist ?? source : source })
+    : fetch(source).then(response => { if (!response.ok) throw new Error(`${source}: ${response.status}`); return response.json() as Promise<{ tracks: MusicManifestTrack[] }>; }))
+    .then(data => { tracks = [...data.tracks ?? []]; })
+    .catch(error => { console.warn('Radio: no playlist', error); });
 
   function request(song: number, piece = 0): void {
     if (disposed || !count()) return;
@@ -136,10 +140,11 @@ export function createEurobeatRadio(context: AudioContext, bus: AudioNode, manif
     const id = key(song, piece);
     if (pieces.has(id) || pending.has(id)) return;
     pending.add(id);
-    const file = fileOf(song, piece);
-    fetch(file.startsWith('assets/mdk/') ? file : BASE_URL + file)
-      .then(response => { if (!response.ok) throw new Error(`${file}: ${response.status}`); return response.arrayBuffer(); })
-      .then(bytes => context.decodeAudioData(bytes))
+    const { synth } = tracks[song], file = synth ?? fileOf(song, piece);
+    (synth ? synthesizeBuffer(context, { kind: 'piece', name: synth, piece })
+      : fetch(file.startsWith('assets/mdk/') ? file : BASE_URL + file)
+        .then(response => { if (!response.ok) throw new Error(`${file}: ${response.status}`); return response.arrayBuffer(); })
+        .then(bytes => context.decodeAudioData(bytes)))
       .then(buffer => {
         pending.delete(id);
         if (disposed) return;
@@ -150,7 +155,7 @@ export function createEurobeatRadio(context: AudioContext, bus: AudioNode, manif
         // A missing or broken file skips that song; the radio carries on with the others.
         pending.delete(id);
         failed.add(song);
-        console.warn('Eurobeat radio: could not load', file, error);
+        console.warn('Radio: could not load', file, error);
       });
   }
   /** A song from song time `time`: its piece there and, in pieces, the next AHEAD. */

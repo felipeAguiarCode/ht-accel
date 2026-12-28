@@ -2,14 +2,14 @@
  * Arcade cabinet sounds, composed for Midnight Miami Drift (original, synthesized in Web Audio): tuned menu blips,
  * FM bells and analog synth-brass stabs in the style of late-90s/2000s Japanese racing cabinets — cursor,
  * confirm, countdown, checkpoint fanfare, GOAL fanfare, TIME UP, rank-up and drift skill-chain stingers.
- * CC0 UI clicks and finish jingles (Kenney / MintoDog) are layered quietly underneath when decoded.
- * The start's GO! uses the Kenney Voiceover Pack (CC0) with a short slap echo over the synth stab.
+ * Small struck clicks, the result jingles and the announcer's GO! come from the game's own synthesizer (R425,
+ * src/audio/synth/), layered with them; the GO! has a short slap echo over the synth stab.
  */
 import type { AudioLibrary } from './assets';
 import type { WarningTone } from '../curveWarnings';
 import { frequencyForNote as hz, playBrass, playFm, playNoise, playTone, type SynthKit } from './core';
 
-/** rev / rev-move: a short real engine blip when something is chosen / the selection moves in the main menus (R168). */
+/** rev / rev-move: a short engine blip when something is chosen / the selection moves in the main menus (R168). */
 export type UiCue = 'cursor' | 'change' | 'confirm' | 'cancel' | 'error' | 'start' | 'shutter' | 'wipe' | 'rev' | 'rev-move' | 'count' | 'count-last';
 export type ResultCue = 'goal' | 'record' | 'timeup';
 /**
@@ -55,16 +55,23 @@ export interface ArcadeSounds {
 export const GO_VOICE = { id: 'voice-go', volume: 1.05, echoes: [[0.09, 0.3], [0.19, 0.12]] as const };
 
 /**
- * Menu engine blips use the same recorded pulls as the garage preview, at their original playback speed.
+ * Menu engine blips: the garage's own pulls (synthesized with each car's pack), from the moment the revs climb. `gain`
+ * brings the five to the same loudness.
  */
-export const REV_BLIPS = ['rec-458-rev', 'rec-aventador-rev', 'rec-flat4-rev', 'rec-i6t-rev', 'rec-v10-rev'] as const;
+export const REV_BLIPS = [
+  { id: 'proc-celero-gt-rev', at: 0.55, gain: 1 },
+  { id: 'proc-chicane-rev', at: 0.80, gain: 1.35 },
+  { id: 'proc-twin-mill-rev', at: 0.75, gain: 1.7 },
+  { id: 'proc-anthracite-rev', at: 0.50, gain: 1.75 },
+  { id: 'proc-bone-shaker-rev', at: 0.80, gain: 1.4 },
+] as const;
 /** Light and short: moving the selection gives a quick, quiet blip; choosing something a slightly fuller one. */
 const REV = {
   move: { volume: 0.24, length: 0.43, minGap: 0.14 },
   pick: { volume: 0.42, length: 0.76, minGap: 0 },
 };
 
-export const ARCADE_SAMPLE_IDS = ['ui-cursor', 'ui-confirm', 'ui-cancel', 'ui-tick', 'ui-start', 'ui-error', 'jingle-finish-best', 'jingle-finish-good', 'jingle-finish-bad', GO_VOICE.id, ...REV_BLIPS];
+export const ARCADE_SAMPLE_IDS = ['ui-cursor', 'ui-confirm', 'ui-cancel', 'ui-tick', 'ui-start', 'ui-error', 'jingle-finish-best', 'jingle-finish-good', 'jingle-finish-bad', GO_VOICE.id, ...REV_BLIPS.map(blip => blip.id)];
 
 /** A-major arcade palette (MIDI notes). */
 const A4 = 69;
@@ -126,10 +133,10 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
     const style = REV[kind];
     const now = context.currentTime;
     if (now - revAt < style.minGap || kit.pool.full) return;
-    // A different recording from the last one, so repeated selections don't sound like a loop.
+    // A different engine from the last one, so repeated selections don't sound like a loop.
     let pick = Math.floor(Math.random() * REV_BLIPS.length);
     if (pick === revClip) pick = (pick + 1) % REV_BLIPS.length;
-    const id = REV_BLIPS[pick];
+    const { id, at, gain: level } = REV_BLIPS[pick];
     const buffer = library.peek(id);
     if (!buffer) return;
     stopRev();
@@ -138,14 +145,14 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
     const source = context.createBufferSource();
     const gain = context.createGain();
     source.buffer = buffer;
-    const length = Math.min(style.length, buffer.duration);
+    const length = Math.min(style.length, buffer.duration - at);
     const start = now + 0.005;
     gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(style.volume, start + 0.012);
-    gain.gain.setValueAtTime(style.volume, start + length * 0.55);
+    gain.gain.linearRampToValueAtTime(style.volume * level, start + 0.012);
+    gain.gain.setValueAtTime(style.volume * level, start + length * 0.55);
     gain.gain.linearRampToValueAtTime(0, start + length);
     source.connect(gain).connect(ui);
-    source.start(start);
+    source.start(start, at);
     source.stop(start + length + 0.02);
     kit.pool.track(source, [gain], start + length + 0.05);
     const voice = { source, gain };

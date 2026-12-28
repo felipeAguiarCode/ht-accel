@@ -5,7 +5,6 @@ import { ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, createFlatSample, getRo
 import { ROAD_CLEARANCE, createRoadClearance } from '../src/world/clearance';
 import { setClearZones } from '../src/world/common';
 import { tunnelClearZones } from '../src/world/tunnels';
-import { PINE_RADIUS, PINE_ROAD_ROOM, forestPines } from '../src/world/touge';
 import { buildMassif } from '../src/procedural/massif';
 
 test('the clearance grid measures the distance to the nearest stretch of road exactly', () => {
@@ -25,7 +24,7 @@ test('the clearance grid measures the distance to the nearest stretch of road ex
 });
 
 test('a prop on the road is blocked, a verge prop on its own stretch is not', () => {
-  selectCircuit('touge');
+  selectCircuit('forja-solar');
   const clearance = createRoadClearance(SHOULDER_HALF_WIDTH);
   for (const s of [500, 2200, 4100, 6500]) {
     const onRoad = sceneryPoint(getRoadSample(s), 2);
@@ -36,7 +35,7 @@ test('a prop on the road is blocked, a verge prop on its own stretch is not', ()
 });
 
 test('scenery clearance preserves headroom under canopies and rejects low overhangs', () => {
-  const circuit = selectCircuit('sakura');
+  const circuit = selectCircuit('forja-solar');
   const clearance = createRoadClearance(SHOULDER_HALF_WIDTH);
   const road = getRoadSample(7100);
   const width = circuit.profile.roadHalfWidth;

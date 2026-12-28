@@ -1,7 +1,17 @@
 import * as THREE from 'three';
 import type { CarConfig, GameState } from '../game';
 import type { HandlingConfig } from '../physics/handling';
-import { sequence } from '../procedural/petals';
+
+/** Deterministic pseudo-random sequence (the same every run). */
+function sequence(seed: number): () => number {
+  let state = seed >>> 0 || 1;
+  return () => {
+    state ^= state << 13; state >>>= 0;
+    state ^= state >>> 17;
+    state ^= state << 5; state >>>= 0;
+    return state / 4294967296;
+  };
+}
 
 /** Shared ramp for the additional high-speed lens effects. */
 export const highSpeedEffect = (kmh: number) => THREE.MathUtils.smoothstep(kmh, 300, 345);

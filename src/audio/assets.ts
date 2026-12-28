@@ -1,7 +1,12 @@
 /**
- * Audio indexes from development/assets and development/audio-studio/engines.
- * Buffers decode lazily; missing files resolve to null.
+ * The sounds the game holds in memory: the engine loops of the cars (files their packs synthesized) and the effects the
+ * game makes itself when it needs them (R425, src/audio/synth/). Missing ones resolve to null.
  */
+import { synthesizeBuffer } from './synth/client';
+
+/** Effects and jingles made by code instead of read from a file. */
+const isSynthetic = (id: string) => /^(loop|sfx|ui|voice|jingle)-/.test(id);
+
 export interface AudioAsset {
   id: string;
   file: string;
@@ -16,7 +21,6 @@ export interface AudioAsset {
 
 export interface AudioIndex { baseUrl: string; files: AudioAsset[] }
 
-export const RECORDED_ENGINE_INDEX = 'assets/audio/engine/recorded/index.json';
 export const PROCEDURAL_ENGINE_INDEX = 'assets/audio/engine/procedural/index.json';
 
 export interface AudioLibrary {
@@ -42,7 +46,7 @@ export interface AudioLibrary {
 }
 
 export function createAudioLibrary(
-  context: BaseAudioContext, indexUrl = 'assets/audio/audio-index.json', engineIndexUrls: string | readonly string[] = [],
+  context: BaseAudioContext, indexUrls: string | readonly string[] = PROCEDURAL_ENGINE_INDEX,
 ): AudioLibrary {
   const assets = new Map<string, { asset: AudioAsset; url: string }>();
   const buffers = new Map<string, AudioBuffer | null>();
@@ -59,25 +63,24 @@ export function createAudioLibrary(
     for (const asset of index.files) assets.set(asset.id, { asset, url: baseUrl + asset.file });
   }
 
-  const effectsReady = readIndex(indexUrl).catch(error => { console.warn('Audio samples unavailable', error); });
-  const engineReady = Promise.all([engineIndexUrls].flat().map(url => readIndex(url).catch(() => undefined)));
-  const ready = Promise.all([effectsReady, engineReady]).then(() => undefined);
+  const ready = Promise.all([indexUrls].flat().map(url => readIndex(url).catch(error => { console.warn('Audio samples unavailable', error); })))
+    .then(() => undefined);
 
   function load(id: string): Promise<AudioBuffer | null> {
     if (buffers.has(id)) return Promise.resolve(buffers.get(id)!);
     const existing = pending.get(id);
     if (existing) return existing;
-    const promise = effectsReady.then(async () => {
-      if (!assets.has(id)) await engineReady;
+    const promise = isSynthetic(id) ? synthesizeBuffer(context, { kind: 'sound', name: id }) : ready.then(async () => {
       const entry = assets.get(id);
       if (!entry) return null;
       const response = await fetch(entry.url);
       if (!response.ok) throw new Error(`${entry.asset.file} ${response.status}`);
       return context.decodeAudioData(await response.arrayBuffer());
-    }).catch(error => { console.warn(`Audio asset ${id} failed`, error); return null; })
+    });
+    const settled = promise.catch(error => { console.warn(`Audio asset ${id} failed`, error); return null; })
       .then(buffer => { buffers.set(id, buffer); pending.delete(id); return buffer; });
-    pending.set(id, promise);
-    return promise;
+    pending.set(id, settled);
+    return settled;
   }
 
   return {

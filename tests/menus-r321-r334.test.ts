@@ -5,7 +5,7 @@
 // pause and its options grid; R332: the RIVAL SELECT's parked rival in a car park.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { WHEEL, createWheel, stepWheel } from '../src/ui/steeringWheel';
 import { HIGH_LOAD_STEPS, LOAD_STEPS, loadSteps } from '../src/render/frameGovernor';
@@ -129,38 +129,9 @@ test('R329/R330: registered textures follow the quality\'s anisotropy (16× high
   listeners.get('dispose')!.call(texture);
   assert.equal(textureSharpness().textures, before - 1);
   setTextureSharpness('low', 16);
-  // The asphalt, the touge faces and every car map register.
-  assert.match(read('src', 'world', 'common.ts'), /return sharpTexture\(texture\);/);
-  assert.match(read('src', 'procedural', 'tougeArt.ts'), /return sharpTexture\(texture\);/);
+  // The asphalt, the signs, the rails and every car map register.
+  assert.match(read('src', 'render', 'roadSurface.ts'), /sharpTexture\(asphaltGrain\(\)\)/);
+  for (const file of ['roadSigns', 'galvanizedRail']) assert.match(read('src', 'procedural', `${file}.ts`), /sharpTexture\(canvasTexture\(/, file);
   const renderer = read('src', 'renderer.ts');
   assert.equal(renderer.match(/sharpenModel\(gltf\.scene\);/g)?.length, 2, 'hi-res and LOD models');
-});
-
-test('R329/R334: the car files carry sharper maps from their sources (player up to 1024 px, LOD 256 px)', () => {
-  const tool = read('development', 'models', 'upgrade-textures.mjs');
-  assert.match(tool, /const HI = Number\(flag\('hi', 1024\)\);/);
-  assert.match(tool, /const LOD = Number\(flag\('lod', 256\)\);/);
-  assert.match(tool, /const QUALITY = Number\(flag\('quality', 95\)\);/);
-  /** Largest image width in a GLB (WebP VP8/VP8L/VP8X headers). */
-  const widest = (file: string) => {
-    const buf = readFileSync(resolve(project, 'dist', 'assets', 'models', file));
-    const jsonLength = buf.readUInt32LE(12);
-    const json = JSON.parse(buf.subarray(20, 20 + jsonLength).toString('utf8'));
-    const bin = buf.subarray(20 + jsonLength + 8);
-    let max = 0;
-    for (const image of json.images ?? []) {
-      const view = json.bufferViews[image.bufferView];
-      const data = bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength);
-      if (data.toString('ascii', 0, 4) !== 'RIFF') continue;
-      const kind = data.toString('ascii', 12, 16);
-      const width = kind === 'VP8 ' ? data.readUInt16LE(26) & 0x3fff : kind === 'VP8L' ? (data.readUInt32LE(21) & 0x3fff) + 1 : 1 + data.readUIntLE(24, 3);
-      max = Math.max(max, width);
-    }
-    return max;
-  };
-  for (const id of ['honda-nsx', 'toyota-supra', 'mclaren-f1lm', 'lamborghini-countach']) {
-    if (!existsSync(resolve(project, 'dist', 'assets', 'models', `${id}.glb`))) continue;
-    assert.equal(widest(`${id}.glb`), 1024, `${id} player maps`);
-    assert.equal(widest(`${id}-lod.glb`), 256, `${id} LOD maps`);
-  }
 });

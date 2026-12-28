@@ -43,7 +43,7 @@ function localTree(species: Species, theme: string, seed: number, patch: number)
 
 /** Resolve plant ids before the GLB loader. Terrain and composition guides still come from each circuit theme. */
 export function placeVegetation(circuit: CircuitConfig, themeId: string, chunks: Chunk[], clearance: RoadClearance | null,
-  blossoms: Readonly<Record<string, number>> | undefined, edit: TrackEdit | undefined, inspect: boolean): void {
+  edit: TrackEdit | undefined, inspect: boolean): void {
   const down = new THREE.Vector3(0, -1, 0);
   const origin = new THREE.Vector3();
   const ray = new THREE.Raycaster(origin, down, 0, 4);
@@ -124,11 +124,6 @@ export function placeVegetation(circuit: CircuitConfig, themeId: string, chunks:
         }
         if (!outsideRoad(entry)) continue;
         plant(entry.distant ? chunk.group : chunk.detail, entry);
-        const crown = blossoms?.[model];
-        if (crown !== undefined) {
-          (chunk.canopies ??= []).push(entry.x, entry.y + entry.height * crown, entry.z,
-            plantWidth(kind, entry.height, entry.seed) * .42, entry.y, guide.distance);
-        }
       }
     }
   }

@@ -78,7 +78,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3, r
       if (id !== circuit || !recipe) recipe = skyRecipe(id);
       circuit = id;
       if (mountainDepth > 0 && !ridges) uniforms.tRidges.value = ridges = mountainRidges();
-      uniforms.uMountains.value.set(mountainDepth, -THREE.MathUtils.clamp((roadHeight - 120) * .000038, 0, .038), id === 'touge' || id === 'sakura' ? 1 : 0);
+      uniforms.uMountains.value.set(mountainDepth, -THREE.MathUtils.clamp((roadHeight - 120) * .000038, 0, .038), 0);
       top.copy(air.skyTop);
       uniforms.uMid.value.copy(air.skyHorizon).lerp(air.skyTop, .5);
       uniforms.uHorizon.value.copy(air.skyHorizon);

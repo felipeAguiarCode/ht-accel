@@ -1,6 +1,6 @@
 # Pools de partículas de capacidade fixa, reaproveitados em anel
 
-> **Área:** CPU do quadro · memória · **Pedido:** R10, R122, R123; pétalas R268, R273, R274; destroços R338 · **Código:** `src/render/effects.ts`, `src/render/impact.ts`, `src/render/wreckFx.ts`, `src/render/skidMarks.ts`, `src/render/petals.ts`, `src/render/petalShed.ts`, `src/render/petalCarpet.ts`
+> **Área:** CPU do quadro · memória · **Pedido:** R10, R122, R123; destroços R338 · **Código:** `src/render/effects.ts`, `src/render/impact.ts`, `src/render/wreckFx.ts`, `src/render/skidMarks.ts`
 
 ## O problema
 
@@ -58,11 +58,7 @@
 - `lay` grava o quad na vaga `cursor`, avança `cursor = (cursor + 1) % count` e envia só essa vaga (`addUpdateRange`). `laid` conta até 9000.
 - Jogador (`skidMarks`) e rival (`rivalMarks`) têm um anel cada.
 
-**Pétalas da Hanafubuki:**
-
-- `petals.ts`: `PETALS.count` = 1100 pétalas numa `InstancedMesh`. Quem sai da caixa em volta da câmera (24 m para cada lado, 3 m abaixo, 13 m acima) volta pelo lado oposto: as mesmas pétalas a corrida inteira. `mesh.count` segue a densidade de cerejeiras.
-- `petalShed.ts`: `SHED.count` = 640. `freeSlot()` procura, a partir de `cursor`, uma pétala livre (estado 0). Sem vaga, nenhuma pétala nova cai. As vivas são agrupadas no começo do buffer (`mesh.count = live`).
-- `petalCarpet.ts`: `CARPET.count` = 2400 pétalas numa janela de 30 m atrás a 150 m à frente do carro. As que ficam para trás voltam ao pool livre e `layCarpet` as deita no trecho à frente. Só as pétalas marcadas `dirty` recalculam a matriz.
+As pétalas (R268 a R274) saíram com a pista delas. O que cai em cada pista é calculado na placa de vídeo: [gpu-particles.md](gpu-particles.md).
 
 ## Números
 
@@ -77,16 +73,14 @@
 
 - `tests/drift-effects.test.ts`: a fumaça cresce com o tempo e some meio segundo depois do drift, cada situação solta o seu tipo de jato (R401), o calor passa de faíscas a chamas e a fogo, e "setting the same quality every frame keeps the smoke".
 - `tests/skid-marks.test.ts`: faixas contínuas viradas para cima, um salto começa outra faixa e `clear` esvazia a pista.
-- `tests/sakura.test.ts`: a caixa de pétalas dá a volta com a câmera (R268), as pétalas caem das copas e somem (R273), e a janela de pétalas no chão tem mais de 2000 deitadas (R274).
 - No jogo: `getState().renderer.effects` (`smoke`, `sparks`, `flames`, `wind`, `build`, `heat`, `marks`), `getState().renderer.impact` (`debris`, `light`) e `getState().renderer.rival`. Com `?debug`, `__rossoDebug.railHit(1.2)` e `__rossoDebug.crash(240)` disparam batidas.
 - `node development/headless/run.mjs alloc --serve --scene=drift` (cenário do R294) mede a taxa de alocação de uma corrida.
 
 ## Limites
 
-- **Pool cheio:** fumaça, faíscas e estilhaços sobrescrevem a partícula mais antiga, que some antes da hora. Pétalas que caem e pétalas no chão simplesmente não nascem.
+- **Pool cheio:** fumaça, faíscas e estilhaços sobrescrevem a partícula mais antiga, que some antes da hora.
 - **Arrays do tamanho da qualidade alta**, mesmo na leve: a leve usa só as primeiras vagas.
 - **Vagas mortas desenhadas** (faíscas e vento): `instanceCount = max` todo quadro. As mortas viram quads de tamanho zero, que custam vértices, mas nenhum pixel.
 - **Não é zero alocação absoluto.** Nada é criado por partícula, mas sobram temporários pequenos:
   - `lay` passa listas literais a `positions.set` em cada segmento e clona o ponto ao começar uma faixa;
   - `update` dos efeitos monta a lista `sources` com fumaça e faz dois `clone()` por quadro na raspada;
-  - a nuvem de pétalas no ar é recriada (1100 objetos) ao voltar de um túnel ou de outro circuito.

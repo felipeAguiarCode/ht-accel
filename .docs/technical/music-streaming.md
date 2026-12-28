@@ -2,6 +2,8 @@
 
 > **Área:** memória · áudio · **Pedido:** R294 · **Código:** `src/audio/music.ts`, `development/audio-studio/eurobeat/chunk-music.mjs`
 
+> **Desde o R425** os blocos não são arquivos: o jogo os sintetiza, com 10 s cada ([nota](runtime-synthesis.md)). A janela, o relógio e a fusão descritos aqui continuam iguais. Os números são os medidos no R294.
+
 ## O problema
 
 A rádio eurobeat decodificava a música inteira. O Web Audio guarda o áudio decodificado em float de 32 bits, estéreo, na taxa do dispositivo (48 kHz). Uma música de três minutos vira cerca de 70 MB na memória da página.

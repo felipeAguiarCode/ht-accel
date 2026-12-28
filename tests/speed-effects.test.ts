@@ -15,44 +15,14 @@ import { bassRumbleAmount, dopplerRatios, RAIL_RING, SPEED_OF_SOUND } from '../s
 import { tunnelImpulse, TUNNEL_REVERB } from '../src/audio/mixer';
 import { createCurveWarnings } from '../src/curveWarnings';
 import { obstacleBetween } from '../src/obstacles';
-import { expresswayDividers } from '../src/expresswayDividers';
 import { initPhysics } from '../src/physics/rapier';
 import { createDuelModel } from '../src/physics/vehicle';
 import { createGame, getRpm } from '../src/game';
 import { createTraffic } from '../src/traffic';
 import { COURSES } from '../src/courses';
 
-test('every circuit has its tunnels on the course, clear of the gates and the stage starts', () => {
-  for (const circuit of CIRCUITS) {
-    if (['hanshin-run', 'forja-solar', 'reino-vulcao', 'reino-selva', 'reino-nuvens', 'reino-gelo'].includes(circuit.id) || (circuit.lapLength && circuit.id !== 'monaco')) {
-      assert.equal(circuit.tunnels.length, 0, `${circuit.id}: open-air circuit`);
-      continue;
-    }
-    selectCircuit(circuit.id);
-    if (circuit.lapLength) {
-      const mid=(circuit.tunnels[0].start+circuit.tunnels[0].end)/2;
-      for(let lap=0;lap<3;lap++) assert.equal(tunnelAt(mid+lap*circuit.lapLength,circuit),1);
-    }
-    if (circuit.tunnelRush) {
-      // R305: the underground is one tube from just past the start line to just before the goal; its stage gates hang
-      // under the ceiling (world roofAt), tested in underground.test.ts.
-      assert.equal(circuit.tunnels.length, 1, `${circuit.id}: one tube`);
-      const [tube] = circuit.tunnels;
-      assert.ok(tube.start >= 150 && tube.end <= circuit.profile.length - 150 && tube.end - tube.start >= 0.95 * (circuit.profile.length - 400), `${circuit.id}: the tube runs the whole course`);
-      continue;
-    }
-    // Valbrume has one tunnel and an open snow gallery with its own roof clearance.
-    assert.ok(circuit.tunnels.length >= (['ghostline', 'monaco', 'yokohane-down', 'valbrume'].includes(circuit.id) ? 1 : 2), `${circuit.id}: tunnels`);
-    for (const tunnel of circuit.tunnels) {
-      // In Tokyo the mapped covered streets of Ginza include spans as short as 32 metres.
-      const minimumLength = circuit.id === 'c1-inner' ? 32 : circuit.id === 'valbrume' ? 240 : circuit.id === 'wangan-west' ? 250 : 300;
-      assert.ok(tunnel.end - tunnel.start >= minimumLength, `${circuit.id} ${tunnel.name}: tunnel length`);
-      assert.ok(tunnel.start > 200 && tunnel.end < circuit.profile.length - 200, `${circuit.id} ${tunnel.name}: away from start and finish`);
-      for (const stage of STAGES) assert.ok(Math.abs(stage.start - tunnel.start) > 120 && (stage.start < tunnel.start - 120 || stage.start > tunnel.end + 120), `${circuit.id} ${tunnel.name}: checkpoint gate at ${stage.start}`);
-      assert.ok(tunnel.name.length > 0 && tunnel.jp.length > 0);
-    }
-  }
-  selectCircuit('coast');
+test('the circuits are open-air: none lists a tunnel', () => {
+  for (const circuit of CIRCUITS) assert.equal(circuit.tunnels.length, 0, circuit.id);
 });
 
 const tunnelFixture = () => ({ ...CIRCUITS[0], tunnelHill: true,

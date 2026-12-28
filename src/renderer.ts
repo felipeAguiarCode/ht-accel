@@ -3,7 +3,6 @@ import { createSourceCar, loadSourceCar, releaseSourceCar, sourceCarOf } from '.
 import { PROCEDURAL_OPTICS } from './content/proceduralOptics';
 import { FACTORY_SETUP, type VehicleAction, type VehicleSetup } from './content/vehicleSetup';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CARS, LAUNCH, carTitle, launchLiftAngle, type CarConfig, type GameEvent, type GameState } from './game';
 import { content } from './content/catalog';
@@ -54,9 +53,7 @@ import { collectResources, disposeResources, forgetToon } from './render/dispose
 import { meterContext, type GpuMeterReport } from './render/gpuMeter';
 import { createSunFlare } from './render/sunFlare';
 import { AIR_TRAILS, createLightTrails, LIGHT_TRAILS } from './render/lightTrails';
-import { breeze, createPetals } from './procedural/petals';
-import { createPetalShed } from './procedural/petalShed';
-import { createPetalCarpet, type CarpetCar } from './procedural/petalCarpet';
+import { createAirParticles, type AirCar } from './render/airParticles';
 import { framePackIntro, frameRollingIntro, type PackShot, type RollingShot } from './render/rollingIntroCamera';
 import { SKY_SUN, createAtmosphere, type Atmosphere } from './render/atmosphere';
 import { createSkyDome } from './render/skyDome';
@@ -267,9 +264,8 @@ export interface RaceRenderer {
     packSkins: (string | null)[];
     /** The body's pitch (rad, negative = nose up: the perfect-start lift, R193) and whether a crash shot is on (R199). */
     body: { pitch: number; roll: number; jolt: { roll: number; pitch: number } };
-    /** Petals (R268/R273/R274): drawn in the air, falling from or lying under the crowns, and on the road (lying,
-     *  flying); the blossom crowns round the camera. */
-    petals: { air: number; shed: number; lying: number; flying: number; crowns: number };
+    /** Snow, embers, leaves… drawn in the air of the circuit (R426). */
+    air: number;
   };
   dispose(): void;
 }
@@ -278,9 +274,9 @@ export interface GarageView {
   /** title: parked beauty shot; battle: two cars drifting in tandem (title screen); showroom: the car select run
    *  (the chosen car accelerating down the circuit's longest straight); course: high view down a stage; rival: the
    *  RIVAL SELECT (R332), the rival's own car parked, still and hi-res, in a minimalist car park at night
-   *  (src/render/parkingStudio.ts; the world, the sky and the petals hide meanwhile);
+   *  (src/render/parkingStudio.ts; the world, the sky and the air particles hide meanwhile);
    *  turntable: the car select garage (R311), the car turning slowly on a lit platform in a closed studio
-   *  (src/render/turntableStudio.ts; the world, the sky and the petals hide meanwhile). */
+   *  (src/render/turntableStudio.ts; the world, the sky and the air particles hide meanwhile). */
   shot: 'title' | 'scenery' | 'battle' | 'showroom' | 'course' | 'rival' | 'turntable';
   /** Fixed front three-quarter angle with a temporary paint preview. */
   paint?: { color: string | null } | null;
@@ -803,11 +799,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   let twoWayRoad = false;
   let circuitBuild: Promise<void> = Promise.resolve();
   const sky = createSkyDome(scene, SKY_SUN, renderer);
-  const draco = new DRACOLoader();
-  draco.setDecoderPath('./assets/draco/');
-  draco.setWorkerLimit(2);
   const loader = new GLTFLoader();
-  loader.setDRACOLoader(draco);
   const templates = new Map<string, THREE.Group>();
   /**
    * R294 (`?debug`): the memory JS keeps beside the GPU's copies, for everything in use (the scene and the car models
@@ -1229,20 +1221,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   airTrails.object.name = rivalAirTrails.object.name = 'air trails';
   scene.add(airTrails.object, rivalAirTrails.object);
   const airPoints: THREE.Vector3[] = [], rivalAirPoints: THREE.Vector3[] = [];
-  // Cherry petals in the air on the cherry-blossom downhill (R268, render/petals.ts), falling from the blossom crowns
-  // round the camera (R273, render/petalShed.ts) and lying on the road, blown up by the cars (R274,
-  // render/petalCarpet.ts).
-  const petals = createPetals();
-  scene.add(petals.object);
-  const petalShed = createPetalShed();
-  scene.add(petalShed.object);
-  const petalCarpet = createPetalCarpet();
-  scene.add(petalCarpet.object);
-  const crowns: number[] = [];
-  const petalBeams: { position: THREE.Vector3; yaw: number }[] = [];
-  const carpetCars: CarpetCar[] = [];
-  /** Each car's course distance at the last frame (player, rival), for the stretch it swept since. */
-  const carpetPrevious = [NaN, NaN];
+  // R426: snow, embers, leaves… in the air of each circuit, worked out by the graphics card.
+  const airParticles = createAirParticles();
+  scene.add(airParticles.object);
+  const airCars: AirCar[] = [], airLight = new THREE.Color(), airKey = new THREE.Color();
   const trailLamps: THREE.Vector3[] = [];
   const lampPoint = new THREE.Vector3();
   let brakeInput = 0;
@@ -3639,7 +3621,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         showroomKey.position.copy(SHOWROOM_KEY);
         showroomRim.position.copy(SHOWROOM_RIM);
       }
-      // The world, its sky and the petals stay out of the studio and the parking bay.
+      // The world, its sky and what falls through its air stay out of the studio and the parking bay.
       sky.mesh.visible = !studioOn;
       if (world) world.root.visible = !studioOn;
       // Body motion from filtered accelerations instead of an artificial vibration.
@@ -3902,7 +3884,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         scene.environmentIntensity = STUDIO_LIGHT.environment;
         glare.amount = 0;
       } else {
-        const urban = !!world.cityLight || world.circuit === 'miami' || world.circuit === 'monaco';
+        const urban = !!world.cityLight;
         vehicleReflections.road(distance, pose.right, carGroup.position, camera.position, urban, atmosphereNow.lamps, inTunnel);
       }
       if (!studioOn) {
@@ -3911,42 +3893,19 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }
       if (world) sceneryLighting.update(world.fixtures, carGroup.position, rivalGroup.visible ? rivalGroup.position : null,
         trafficLightDistance < 220 ? trafficLightTarget : null, atmosphereNow.lamps, !studioOn && mode !== 'garage');
-      const petalNight = THREE.MathUtils.smoothstep(atmosphereNow.lamps, 0.1, 0.8);
-      const petalDt = mode === 'paused' || mode === 'result' ? 0 : dt;
-      if (!studioOn && world.petals) world.canopies(distance, 90, 170, crowns);
-      else crowns.length = 0;
-      let nearCrowns = 0;
-      for (let i = 0; i + 6 <= crowns.length; i += 6) if ((crowns[i] - camera.position.x) ** 2 + (crowns[i + 2] - camera.position.z) ** 2 < 3600) nearCrowns++;
-      petals.update(mode === 'paused' ? 0 : dt, {
-        active: !studioOn && world.petals, camera, night: petalNight, tunnel: inTunnel,
-        beam: !(mode === 'garage' && garageView.hideCar) ? { position: carGroup.position, yaw } : null,
-        density: 0.3 + nearCrowns / 14,
-      });
-      petalBeams.length = 0;
-      if (!empty) petalBeams.push({ position: carGroup.position, yaw });
-      if (rivalGroup.visible) petalBeams.push({ position: rivalGroup.position, yaw: rivalGroup.rotation.y });
-      petalShed.update(petalDt, { active: !studioOn && world.petals, canopies: crowns, camera, night: petalNight, tunnel: inTunnel, beams: petalBeams });
-      // The cars over the fallen petals: the player's (unless hidden on the menus) and the rival's.
-      carpetCars.length = 0;
-      const swept = [false, false];
-      const carpetCar = (slot: number, at: number, lateral: number, speed: number, drift: number) => {
-        const before = carpetPrevious[slot];
-        carpetCars.push({ distance: at, previous: Number.isFinite(before) && Math.abs(at - before) < 30 ? before : at, lateral, speed, drift });
-        carpetPrevious[slot] = at;
-        swept[slot] = true;
-      };
-      if (menu) {
-        if (!empty) carpetCar(0, menu.distance, menu.lateral, menu.speed, menu.drifting ? 1 : 0);
-        if (menu.rival) carpetCar(1, menu.rival.distance, menu.rival.lateral, menu.rival.speed ?? menu.speed, menu.rival.drifting ? 1 : 0);
-      } else if (mode !== 'garage') {
-        carpetCar(0, state.distance, state.lateral, state.speed / 3.6, state.drifting ? clamp(Math.abs(state.slip) / 0.45, 0.3, 1) : 0);
-        if (duelFrame) carpetCar(1, duelFrame.state.distance, duelFrame.state.lateral, duelFrame.state.speed / 3.6, duelFrame.state.drifting ? clamp(Math.abs(duelFrame.state.slip) / 0.45, 0.3, 1) : 0);
+      if (studioOn) airParticles.hide();
+      else {
+        // R426: the cars nearest the camera part the air; what falls takes the light of the place.
+        airCars.length = 0;
+        if (!empty) airCars.push({ position: carGroup.position, yaw, speed: menu ? menu.speed : state.speed / 3.6 });
+        if (rivalGroup.visible) airCars.push({ position: rivalGroup.position, yaw: rivalGroup.rotation.y, speed: (duelFrame?.state.speed ?? 0) / 3.6 });
+        for (const visual of packVisuals) if (visual.group.visible) airCars.push({ position: visual.group.position, yaw: visual.group.rotation.y, speed: (visual.speed ?? 0) / 3.6 });
+        airParticles.update(dt, {
+          circuit: CIRCUIT.id, share: distance / TOTAL_LENGTH, camera, pixels: renderer.getDrawingBufferSize(drawingSize).y, amount: 1 - inTunnel,
+          light: airLight.copy(atmosphereNow.hemiSky).multiplyScalar(atmosphereNow.hemi * .30).add(airKey.copy(atmosphereNow.key).multiplyScalar(atmosphereNow.keyIntensity * .22)),
+          lamps: THREE.MathUtils.smoothstep(atmosphereNow.lamps, .1, .8), cars: airCars,
+        });
       }
-      for (let slot = 0; slot < 2; slot++) if (!swept[slot]) carpetPrevious[slot] = NaN;
-      petalCarpet.update(petalDt, {
-        density: studioOn ? null : world.petalCarpet, centre: distance, edge: SHOULDER_HALF_WIDTH - 0.3, cars: carpetCars,
-        wind: breeze(time), night: petalNight, beams: petalBeams, time,
-      });
       // Maker and car select (the showroom run): no guardrails, so nothing stands between the camera and the car.
       world?.setGuardrails(!(mode === 'garage' && garageView.shot === 'showroom'));
       if (!studioOn) world?.setRoadBeams?.(headlight, rivalHeadlight);
@@ -4060,6 +4019,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       effects.setQuality(base);
       impact.setQuality(base);
       rivalEffects.setQuality(base);
+      airParticles.setQuality(base);
       resize();
     },
     setLoad(next) {
@@ -4069,6 +4029,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       world?.setReach(load.reach);
       effects.setDensity(load.smoke);
       rivalEffects.setDensity(load.smoke);
+      airParticles.setDensity(load.smoke);
       if (resized) { renderer.setPixelRatio(pixelRatio()); resize(); }
     },
     setOverlay(next) { overlay = next; },
@@ -4349,12 +4310,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         rival: { id: duelRival?.id ?? null, skin: duelRival ? rivalSource()?.skin ?? null : null, visible: rivalGroup.visible && !!duelFrame, marks: rivalMarks.laid, ...rivalEffects.stats() },
         packSkins: packVisuals.map(({ model }) => sourceCarOf(model)?.skin ?? null),
         body: { pitch: chassis.rotation.x, roll: chassis.rotation.z, jolt: { roll: +jolt.roll.toFixed(4), pitch: +jolt.pitch.toFixed(4) } },
-        petals: {
-          air: petals.object.visible ? petals.object.count : 0, shed: petalShed.live,
-          lying: petalCarpet.carpet.petals.filter(petal => petal.state === 1).length,
-          flying: petalCarpet.carpet.petals.filter(petal => petal.state === 2).length,
-          crowns: crowns.length / 6,
-        },
+        air: airParticles.count,
       };
     },
     dispose() {
@@ -4365,7 +4321,6 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       exhaust.dispose();
       rivalExhaust.dispose();
       skidMarks.dispose();
-      draco.dispose();
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
       const textures = new Set<THREE.Texture>();
@@ -4396,9 +4351,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       rivalTrails.dispose();
       airTrails.dispose();
       rivalAirTrails.dispose();
-      petals.dispose();
-      petalShed.dispose();
-      petalCarpet.dispose();
+      airParticles.dispose();
       trafficLightGeometry.dispose();
       (trafficLights.material as THREE.Material).dispose();
       post?.dispose();

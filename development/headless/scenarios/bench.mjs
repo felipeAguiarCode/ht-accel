@@ -166,7 +166,7 @@ export default async function bench(game, options = {}) {
       calls: r.calls, triangles: r.triangles, programs: r.programs,
       // GPU objects alive and the JS heap (a long run must not pile up the circuits it left).
       memory: { geometries: r.memory.geometries, textures: r.memory.textures, heapMB: await game.evaluate('Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576)') },
-      effects: { smoke: r.effects.smoke, sparks: r.effects.sparks, flames: r.effects.flames, petals: r.petals.air + r.petals.shed + r.petals.flying, rival: r.rival.visible },
+      effects: { smoke: r.effects.smoke, sparks: r.effects.sparks, flames: r.effects.flames, air: r.air, rival: r.rival.visible },
       speed: Math.round(state.speed), drift: state.drift, crash: r.body.crash, draft: +(state.draft ?? 0).toFixed(2),
     };
     // The other programs' use of the GPU while the frames were counted (Windows; null elsewhere).
