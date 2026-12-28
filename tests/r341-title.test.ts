@@ -21,10 +21,10 @@ test('the intro plays local prerecorded footage with a poster and the start prom
 });
 
 test('the title and garage header serve the supplied AcceleRacers logo locally', () => {
-  const logo = 'assets/ui/acceleracers-logo.png';
+  const logo = 'source-assets/ui/acceleracers-logo.png';
   assert.ok(menu.includes('assets/ui/acceleracers-logo.webp'));
   assert.ok(read('src', 'index.html').includes('assets/ui/acceleracers-logo.webp'));
-  const image = readFileSync(resolve(project, 'dist', logo));
+  const image = readFileSync(resolve(project, logo));
   assert.equal(image.toString('ascii', 12, 16), 'IHDR');
   assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [3270, 1399]);
   const display = readFileSync(resolve(project, 'dist/assets/ui/acceleracers-logo.webp'));

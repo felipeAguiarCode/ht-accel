@@ -129,10 +129,9 @@ test('R329/R330: registered textures follow the quality\'s anisotropy (16× high
   listeners.get('dispose')!.call(texture);
   assert.equal(textureSharpness().textures, before - 1);
   setTextureSharpness('low', 16);
-  // The asphalt, the touge faces, the tunnel walls and every car map register.
+  // The asphalt, the touge faces and every car map register.
   assert.match(read('src', 'world', 'common.ts'), /return sharpTexture\(texture\);/);
   assert.match(read('src', 'procedural', 'tougeArt.ts'), /return sharpTexture\(texture\);/);
-  assert.match(read('src', 'world', 'underground.ts'), /return sharpTexture\(texture\);/);
   const renderer = read('src', 'renderer.ts');
   assert.equal(renderer.match(/sharpenModel\(gltf\.scene\);/g)?.length, 2, 'hi-res and LOD models');
 });

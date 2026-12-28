@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { EUROBEAT_TRACKS, LOOP_BAR, SECTIONS, chordSemitones, composeTrack, degreeSemitones, renderTrack } from '../development/audio-studio/eurobeat/eurobeat';
 
 const STEP = (song: ReturnType<typeof composeTrack>) => song.barSeconds / 16;
@@ -91,10 +91,8 @@ test('rendering is deterministic, finite, stereo and normalized', () => {
   assert.ok(Math.sqrt(side / a.left.length) > 0.01, 'stereo');
 });
 
-test('the four songs of R169 left the game in R289: no manifest entry, no file; the composer stays (npm run music -- --legacy)', () => {
-  const manifest = JSON.parse(readFileSync(new URL('../dist/assets/audio/music/eurobeat.json', import.meta.url), 'utf8')) as { tracks: { id: string }[] };
+test('the four songs of R169 left the game in R289: no file; the composer stays (npm run music -- --legacy)', () => {
   for (const track of EUROBEAT_TRACKS) {
-    assert.ok(!manifest.tracks.some(entry => entry.id === track.id), track.id);
     assert.ok(!existsSync(new URL(`../dist/assets/audio/music/${track.id}.mp3`, import.meta.url)), `${track.id}.mp3`);
     assert.ok(!existsSync(new URL(`../source-assets/audio/music/${track.id}.wav`, import.meta.url)), `${track.id}.wav`);
     const song = composeTrack(track);

@@ -25,8 +25,6 @@ for (const dir of ['cars', 'chunks']) {
     .map(name => rm(`dist/${dir}/${name}`)));
 }
 await writeFile('dist/game.js', `${catalogLoader}\n${await readFile('dist/game.js', 'utf8')}`);
-// The eurobeat songs are pre-rendered files (dist/assets/audio/music/, made by `npm run music`); no worker anymore.
-await rm('dist/eurobeat-worker.js', { force: true });
 await copyFile('src/style.css', 'dist/style.css');
 await mkdir('dist/styles', { recursive: true });
 const sheets = (await readdir('src/styles')).filter(name => name.endsWith('.css'));

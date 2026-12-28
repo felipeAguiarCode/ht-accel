@@ -1,4 +1,0 @@
-Natural Earth 1:110m Land. Public domain.
-https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson
-https://www.naturalearthdata.com/about/terms-of-use/
-White blurred raster prepared for Maker Select. Verified 2026-12-12.

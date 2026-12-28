@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
+    "publish:pages": "node scripts/publish-pages.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "music": "node --import tsx development/audio-studio/eurobeat/render-music.mjs",

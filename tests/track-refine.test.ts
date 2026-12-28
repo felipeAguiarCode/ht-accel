@@ -11,7 +11,6 @@ import { nearTunnel, tunnelClearZones } from '../src/world/tunnels';
 import { sceneryRecipe } from '../src/procedural/sceneryRecipes';
 import { vegetationSpecies } from '../src/procedural/vegetation';
 import { pieceHeading } from '../src/trackPieces';
-import { ANCHORAGES, BELVEDERES, BORGHI, COAST_THEME, SEA_LEVEL, coastGround, shoreLateral } from '../src/world/coast';
 import { STATION, TOUGE_THEME, tougeVerge, roadsideRise, stationSide, tougeZone } from '../src/world/touge';
 
 /** Every chunk of a circuit, built in Node with stand-in materials (the textures need a canvas). */
@@ -34,7 +33,7 @@ const placementsOf = (chunks: Chunk[], model: string) => chunks.flatMap(chunk =>
 const done = () => { setRoadClearance(null); setClearZones([]); selectCircuit('coast'); };
 
 test('R281: the refined tracks only use models that are in the game (no reactive petals, no cherry trees)', () => {
-  for (const theme of [COAST_THEME, TOUGE_THEME]) {
+  for (const theme of [TOUGE_THEME]) {
     for (const model of theme.models) {
       const generated = sceneryRecipe(model) || vegetationSpecies(model);
       assert.equal(existsSync(`dist/assets/environment/${model}.glb`), !generated, `${model}: generated or shipped`);
@@ -44,8 +43,8 @@ test('R281: the refined tracks only use models that are in the game (no reactive
     assert.equal(theme.canopies, undefined, 'no crowns shedding petals');
     assert.equal(theme.petalCarpet, undefined, 'no petals on the road');
   }
-  for (const model of ['coast_cypress', 'coast_palm', 'coast_townhouse_a', 'coast_townhouse_b', 'coast_townhouse_c', 'coast_villa_a', 'coast_villa_b', 'coast_agave', 'coast_bougainvillea', 'road_barrier', 'touge_station', 'touge_fern']) {
-    assert.equal(existsSync(`source-assets/environment/${model}.glb`), model === 'road_barrier', `${model}: source GLB only for shipped scenery`);
+  for (const model of ['touge_station', 'touge_fern']) {
+    assert.ok(!existsSync(`source-assets/environment/${model}.glb`), `${model}: source GLB only for shipped scenery`);
   }
 });
 
@@ -73,12 +72,8 @@ test('R281: lit windows are stable per building and about the share asked for', 
     if (variant >= 0) lit++;
   }
   assert.ok(Math.abs(lit / total - (KENNEY_HOUSE_WINDOWS.lit ?? 1)) < 0.06, `share lit ${lit / total}`);
-  const variants = new Set<number>();
-  const glow = COAST_THEME.modelGlow!.coast_townhouse_a;
-  for (let i = 0; i < 600; i++) variants.add(glowVariant(glow, i * 15.5, -21));
-  assert.equal(variants.size, (glow.cells?.length ?? 1) + 1, 'every window pattern and some dark townhouses');
-  for (const model of Object.keys({ ...COAST_THEME.modelGlow, ...TOUGE_THEME.modelGlow })) {
-    assert.ok(COAST_THEME.models.includes(model) || TOUGE_THEME.models.includes(model), `${model}: glows only if it is used`);
+  for (const model of Object.keys({ ...TOUGE_THEME.modelGlow })) {
+    assert.ok(TOUGE_THEME.models.includes(model), `${model}: glows only if it is used`);
   }
 });
 

@@ -256,7 +256,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES, playe
     const engine = createEngineSound(context, library, mixer.engineEq.low);
     const sfx = createSfx(kit, library, mixer.buses.sfx);
     const arcade = createArcadeSounds(kit, library, mixer.buses.ui, mixer.jingles, (amount, seconds) => mixer.duck(amount, seconds));
-    const music = createEurobeatRadio(context, mixer.buses.music, 'assets/audio/music/rock.json');
+    const music = createEurobeatRadio(context, mixer.buses.music);
     if (musicListener) music.onTrack(musicListener);
     const menuMusic = createMenuMusic(context, mixer.buses.music);
     library.pin(ARCADE_SAMPLE_IDS);

@@ -74,7 +74,7 @@ export async function defaults() {
     id, name: id, procedural: true,
     usage: CIRCUITS.filter(c => THEMES[c.id]?.models.includes(id)).map(c => c.name),
   }));
-  const radio = JSON.parse(await readFile('dist/assets/audio/music/eurobeat.json', 'utf8'));
+  const radio = JSON.parse(await readFile('dist/assets/audio/music/rock.json', 'utf8'));
   return {
     cars,
     tracks,

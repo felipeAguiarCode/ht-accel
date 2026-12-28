@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -236,7 +236,7 @@ test('render: deterministic, finite, stereo, at the loudness of the game\'s song
   assert.ok(kick.left.some(value => value !== 0));
 });
 
-test('the race radio ships 30 original full-length tracks in all four styles, with the audio to stream them', () => {
+test('the generator keeps the list of 30 original full-length tracks in all four styles (R423: none ships with the game)', () => {
   assert.equal(GAME_PLAYLIST.length, 30);
   const used = new Set<string>();
   const plans = GAME_PLAYLIST.map(request => planSong(request, used));
@@ -250,39 +250,11 @@ test('the race radio ships 30 original full-length tracks in all four styles, wi
     assert.match(plan.jp, /[\u30A1-\u30FA]/u);
     assert.equal(plan.form, 'full');
   });
-  const manifest = JSON.parse(readFileSync(new URL('../dist/assets/audio/music/eurobeat.json', import.meta.url), 'utf8')) as {
-    tracks: {
-      id: string; file: string; title: string; jp: string; bpm: number; sampleRate: number; samples: number;
-      duration: number; loopStart: number; passes: number; bytes: number;
-      chunks: { count: number; pattern: string; step: number; bytes: number };
-    }[];
-  };
-  assert.equal(manifest.tracks.length, plans.length);
-  manifest.tracks.forEach((entry, index) => {
-    const plan = plans[index];
+  for (const plan of plans) {
     const composed = composeSong(plan);
-    assert.equal(entry.id, plan.id);
-    assert.equal(entry.title, plan.title);
-    assert.equal(entry.jp, plan.jp);
-    assert.equal(entry.bpm, plan.bpm);
-    assert.equal(entry.passes, 1);
-    assert.equal(entry.samples, Math.ceil(composed.duration * entry.sampleRate));
-    assert.ok(Math.abs(entry.loopStart - composed.loopStart) < 1e-5);
-    assert.ok(entry.duration > 170 && entry.duration < 210);
-    const folder = new URL('../dist/assets/audio/music/', import.meta.url);
-    assert.equal(statSync(new URL(entry.file, folder)).size, entry.bytes, entry.file);
-    assert.ok(entry.bytes > 3_000_000, entry.file);
-    const { count, pattern, step, bytes } = entry.chunks;
-    assert.equal(count, Math.ceil(entry.samples / step), `${entry.id}: stream covers the entire song`);
-    let total = 0;
-    for (let piece = 0; piece < count; piece++) {
-      const path = pattern.replace('{n}', String(piece).padStart(2, '0'));
-      const size = statSync(new URL(path, folder)).size;
-      assert.ok(size > 1024, path);
-      total += size;
-    }
-    assert.equal(total, bytes, `${entry.id}: streaming files`);
-  });
+    assert.ok(composed.duration > 170 && composed.duration < 210, `${plan.id}: ${composed.duration} s`);
+    assert.ok(composed.loopStart > 0 && composed.loopStart < composed.duration, plan.id);
+  }
 });
 
 test('batch tool: --generate with --dry writes a catalogue (json and md) with titles, styles, BPM, keys and the playlist lines', () => {

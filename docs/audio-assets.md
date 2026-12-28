@@ -22,14 +22,6 @@ read as data (ffmpeg decoding, fontTools subsetting with `python -I`); nothing d
 
 | File | Role | Duration | Author | Title | Page | License |
 | --- | --- | ---: | --- | --- | --- | --- |
-| `assets/audio/engine/ferrari-360-spider.wav` | engine | 15.00 s | PritzProductions | Ferrari 360 Spider - engine sound | https://freesound.org/people/PritzProductions/sounds/241083/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/audio/engine/ferrari-idle.wav` | engine | 8.00 s | jtvdb | Ferrari_motor_idle | https://freesound.org/people/jtvdb/sounds/857147/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/audio/engine/acceleration-1.wav` | engine | 12.00 s | biholao | Acceleration 1.wav | https://freesound.org/people/biholao/sounds/370278/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/audio/engine/amg-s63-v8-revs.wav` | engine | 6.20 s | marcelweiss | S63 AMG V8 Engine Revs | https://freesound.org/people/marcelweiss/sounds/505321/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/audio/engine/import-dyno-turbo.wav` | engine | 17.50 s | editboy23 | Import car revs on Chassis Dyno with Turbo.wav | https://freesound.org/people/editboy23/sounds/496171/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/audio/engine/lambo-idle-rev.wav` | engine | 14.92 s | cheesepuff | Lambo idle and rev.mp3 | https://freesound.org/people/cheesepuff/sounds/112075/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/audio/engine/lambo-rev.wav` | engine | 5.33 s | cheesepuff | lambo rev.mp3 | https://freesound.org/people/cheesepuff/sounds/112076/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/audio/engine/supercar-rev.wav` | engine | 13.94 s | richwise | Supercar rev | https://freesound.org/people/richwise/sounds/478756/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `assets/audio/loops/tire-squeal-loop.wav` | tire-squeal-loop | 3.00 s | audible-edge (Tom Haigh); loop edit submitted by qubodup | Car tire squeal skid loop | https://opengameart.org/content/car-tire-squeal-skid-loop | [CC-BY-3.0](https://creativecommons.org/licenses/by/3.0/) |
 | `assets/audio/loops/wind-loop.wav` | wind-loop | 6.00 s | FunWithSound | Car Strong Wind Noise.mp3 | https://freesound.org/people/FunWithSound/sounds/439242/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `assets/audio/loops/metal-scrape-loop.wav` | scrape-loop | 3.40 s | warrenXG | MetalScrapeLoop1.wav | https://freesound.org/people/warrenXG/sounds/278139/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -54,9 +46,6 @@ read as data (ffmpeg decoding, fontTools subsetting with `python -I`); nothing d
 | `assets/audio/ui/ui-start.mp3` | ui-start | 0.54 s | Kenney (www.kenney.nl) | Interface Sounds: confirmation_002.ogg | https://kenney.nl/assets/interface-sounds | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `assets/audio/ui/ui-error.mp3` | ui-error | 0.27 s | Kenney (www.kenney.nl) | Interface Sounds: error_006.ogg | https://kenney.nl/assets/interface-sounds | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `assets/audio/ui/coin-drop.mp3` | ui-coin | 1.55 s | Krokulator | vending_machine_coin_insert.wav | https://freesound.org/people/Krokulator/sounds/696745/ | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/audio/music/course-intro.mp3` | jingle-course-intro | 12.44 s | MintoDog | Racing Game Finish & Jingle: Course Intro (Jingle) | https://opengameart.org/content/racing-game-finish-jingle | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/audio/music/start-grid.mp3` | jingle-start-grid | 3.62 s | MintoDog | Racing Game Finish & Jingle: Start Grid (Jingle) | https://opengameart.org/content/racing-game-finish-jingle | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/audio/music/final-lap.mp3` | jingle-final-lap | 4.95 s | MintoDog | Racing Game Finish & Jingle: Final Lap (Jingle) | https://opengameart.org/content/racing-game-finish-jingle | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `assets/audio/music/finish-best.mp3` | jingle-finish-best | 5.00 s | MintoDog | Racing Game Finish & Jingle: Race Finish Best (Jingle) | https://opengameart.org/content/racing-game-finish-jingle | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `assets/audio/music/finish-good.mp3` | jingle-finish-good | 3.63 s | MintoDog | Racing Game Finish & Jingle: Race Finish Good (Jingle) | https://opengameart.org/content/racing-game-finish-jingle | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `assets/audio/music/finish-bad.mp3` | jingle-finish-bad | 6.00 s | MintoDog | Racing Game Finish & Jingle: Race Finish Bad (Jingle) | https://opengameart.org/content/racing-game-finish-jingle | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -110,27 +99,11 @@ Relative shape (where the ramps, peaks, shifts and idles are) is the reliable pa
 
 | File | Source range | RPM range | Segments (start-end label rpm) |
 | --- | --- | --- | --- |
-| `engine/ferrari-360-spider.wav` | 3.6-18.6 s | 790-2480 | 0-0.95s idle 790->870; 0.95-1.6s rise 910->2150; 1.6-2.98s fall 2130->800; 2.98-4.1s rise 800->1590; 4.1-4.3s hold 1590->1620; 4.3-5.08s rise 1620->2460; 5.08-6.28s fall 2440->940; 6.28-6.65s rise 930->1220; 6.65-7.18s fall 1200->990; 7.18-7.45s rise 1000->1150; 7.45-7.75s fall 1160->800; 7.75-8.65s rise 800->900; 8.65-10.35s idle 900->950; 10.35-12.55s rise 950->2370; 12.55-13.78s fall 2350->840; 13.78-14.05s rise 820->1190; 14.05-15s fall 1180->800 |
-| `engine/ferrari-idle.wav` | 30-38 s | 1050-1050 | 0-8s idle 1050->1050 |
-| `engine/acceleration-1.wav` | 139-151 s | 2020-7600 | 0-2.35s fall 5180->2050; 2.35-5s rise 2060->7350; 5-5.2s fall 7290->6250; 5.2-6.6s rise 6180->7460; 6.6-6.75s fall 7330->6130; 6.75-8.6s rise 5990->7050; 8.6-12s fall 7050->5050 |
-| `engine/amg-s63-v8-revs.wav` | 0-6.2 s | 700-1660 | 0-0.6s idle 700->780; 0.6-1.08s rise 820->1660; 1.08-1.63s fall 1650->970; 1.63-2.05s rise 980->1250; 2.05-2.8s fall 1240->820; 2.8-3.35s rise 810->1570; 3.35-4.28s fall 1560->1040; 4.28-4.68s rise 1040->1200; 4.68-5.5s fall 1200->780; 5.5-6.2s idle 780->760 |
-| `engine/import-dyno-turbo.wav` | 11.3-28.8 s | 2330-8410 | 0-7.4s hold 3560->3950; 7.4-8.25s rise 3960->3910; 8.25-8.88s hold 3860->4080; 8.88-10.23s rise 4080->4720; 10.23-10.5s hold 4720->4860; 10.5-13.88s rise 4890->8150; 13.88-14.13s hold 8170->8340; 14.13-17.5s fall 8360->2350 |
-| `engine/lambo-idle-rev.wav` | 49-63.92 s | 1000-2780 | 0-1.7s rise 1220->1560; 1.7-3.3s fall 1560->1080; 3.3-4.6s idle 1070->1070; 4.6-6.8s rise 1080->1560; 6.8-9s fall 1560->1010; 9-11.05s idle 1000->1280; 11.05-11.5s rise 1420->2670; 11.5-11.98s fall 2640->1800; 11.98-12.58s rise 1770->2460; 12.58-13.08s fall 2440->1800; 13.08-13.53s rise 1800->2740; 13.53-14.92s fall 2720->1290 |
-| `engine/lambo-rev.wav` | 0-5.33 s | 850-2150 | 0-1.25s idle 950->910; 1.25-1.9s rise 900->2100; 1.9-2.4s fall 2080->1390; 2.4-2.8s rise 1380->2100; 2.8-3.5s fall 2090->1390; 3.5-3.95s rise 1390->2100; 3.95-5.33s fall 2080->1000 |
-| `engine/supercar-rev.wav` | 0-13.944 s | 910-2480 | 0-5.8s idle 970->960; 5.8-6.4s rise 960->2160; 6.4-6.8s fall 2160->1580; 6.8-7.15s rise 1560->2460; 7.15-7.98s fall 2440->1490; 7.98-8.23s rise 1480->2050; 8.23-9.13s fall 2040->980; 9.13-9.68s idle 980->940; 9.68-10.93s rise 940->1730; 10.93-11.93s fall 1730->960; 11.93-13.94s idle 960->960 |
 
 ## Selection notes
 
 Audio was chosen and cut from waveforms/spectrograms; nothing was auditioned by ear, so give the SFX a listening pass.
 
-- `engine/ferrari-360-spider.wav`: Freesound #241083 HQ preview (MP3, 37.9 s). Excerpt 3.6-18.6 s: cold idle, three free revs, a held fast idle and a return to idle. Reference: the ~115 Hz line of the warm idle (19-26 s in the source) taken as 1000 rpm.
-- `engine/ferrari-idle.wav`: Freesound #857147 HQ preview (MP3, 62.4 s, steady idle throughout). Excerpt 30-38 s of settled idle. Harmonic spacing ~17.5 Hz => ~1050 rpm; tracked line ~120 Hz (7th order).
-- `engine/acceleration-1.wav`: Freesound #370278 HQ preview (MP3, 180 s, on-board drive with wind noise). Excerpt 139-151 s: off-throttle decel, full-throttle pull through three gears (shifts ~144.0 s and ~145.6 s), then engine braking. Reference: low point of the tracked line (~150 Hz) taken as 2000 rpm (guess).
-- `engine/amg-s63-v8-revs.wav`: Freesound #505321 HQ preview (MP3, 6.2 s), kept whole: idle, several revs, decay to idle. Reference: ~100 Hz idle line taken as 700 rpm.
-- `engine/import-dyno-turbo.wav`: Freesound #496171 HQ preview (MP3, 35.5 s). Excerpt 11.3-28.8 s: steady on-load hold, long dyno pull, lift-off and coast-down. Harmonic spacing ~57 Hz at the hold with a strong 3rd order => six-cylinder; tracked line = firing order, 180 Hz ~ 3600 rpm.
-- `engine/lambo-idle-rev.wav`: Freesound #112075 HQ preview (MP3, 63.9 s). Excerpt 49-63.92 s (to the end): two gentle throttle swells and a final burst of sharp revs. Reference: 165 Hz idle line (9th order of ~18.3 Hz crank rate) = 1100 rpm.
-- `engine/lambo-rev.wav`: Freesound #112076 HQ preview (MP3, 5.3 s), kept whole: idle, rev, wobble, second rev, decay. Reference: ~185 Hz idle line = 950 rpm.
-- `engine/supercar-rev.wav`: Freesound #478756 HQ preview (MP3, 13.9 s), kept whole: idle then two bursts of revs. Steady 107/215 Hz lines continue under the revs (possibly a second idling engine). Reference: 107 Hz idle line = 950 rpm.
 - `loops/tire-squeal-loop.wav`: Original WAV (96 kHz/24-bit mono, 3.00 s) already edited as a loop by qubodup. CC-BY 3.0: attribution required.
 - `loops/wind-loop.wav`: Freesound #439242 HQ preview (MP3, 120 s of steady wind noise). Loop cut from 20.0-26.5 s with a 0.5 s equal-power seam crossfade.
 - `loops/metal-scrape-loop.wav`: Freesound #278139 HQ preview (MP3, 4.0 s; the original WAV is a loop but MP3 padding breaks the seam). Loop cut from 0.15-3.85 s with a 0.3 s crossfade.
@@ -154,9 +127,6 @@ Audio was chosen and cut from waveforms/spectrograms; nothing was auditioned by 
 - `ui/ui-tick.mp3`: Picked from the Interface Sounds pack as timer tick. (source: `Audio/tick_004.ogg` in Interface Sounds)
 - `ui/ui-start.mp3`: Picked from the Interface Sounds pack as start. (source: `Audio/confirmation_002.ogg` in Interface Sounds)
 - `ui/ui-error.mp3`: Picked from the Interface Sounds pack as error. (source: `Audio/error_006.ogg` in Interface Sounds)
-- `music/course-intro.mp3`: Stereo music jingle, OGG source from the zip. (source: `ogg_Racing Game Finish & Jingle/Course Intro (Jingle).ogg` in Racing Game Finish & Jingle)
-- `music/start-grid.mp3`: Stereo music jingle, OGG source from the zip. (source: `ogg_Racing Game Finish & Jingle/Start Grid (Jingle).ogg` in Racing Game Finish & Jingle)
-- `music/final-lap.mp3`: Stereo music jingle, OGG source from the zip. (source: `ogg_Racing Game Finish & Jingle/Final Lap (Jingle).ogg` in Racing Game Finish & Jingle)
 - `music/finish-best.mp3`: Stereo music jingle, OGG source from the zip. (source: `ogg_Racing Game Finish & Jingle/Race Finish Best/Race Finish Best (Jingle).ogg` in Racing Game Finish & Jingle)
 - `music/finish-good.mp3`: Stereo music jingle, OGG source from the zip. (source: `ogg_Racing Game Finish & Jingle/Race Finish Good/Race Finish Good (Jingle).ogg` in Racing Game Finish & Jingle)
 - `music/finish-bad.mp3`: Stereo music jingle, OGG source from the zip. (source: `ogg_Racing Game Finish & Jingle/Race Finish Bad/Race Finish Bad (Jingle).ogg` in Racing Game Finish & Jingle)
@@ -169,15 +139,21 @@ menus on cursor moves (light) and confirms (fuller), one at a time, a different 
 
 | File | Role | Duration | Cut from | Range | Licence |
 | --- | --- | --- | --- | --- | --- |
-| `assets/audio/ui/ui-rev-a.mp3` | ui-rev | 0.84 s | `engine/amg-s63-v8-revs.wav` (S63 AMG V8 Engine Revs by marcelweiss) | 0.52-1.36 s | CC0-1.0 |
-| `assets/audio/ui/ui-rev-b.mp3` | ui-rev | 0.80 s | `engine/lambo-idle-rev.wav` (Lambo idle and rev.mp3 by cheesepuff) | 10.98-11.78 s | CC0-1.0 |
-| `assets/audio/ui/ui-rev-c.mp3` | ui-rev | 0.80 s | `engine/ferrari-360-spider.wav` (Ferrari 360 Spider - engine sound by PritzProductions) | 1.16-1.96 s | CC0-1.0 |
-| `assets/audio/ui/ui-rev-d.mp3` | ui-rev | 0.76 s | `engine/supercar-rev.wav` (Supercar rev by richwise) | 6.1-6.86 s | CC0-1.0 |
-| `assets/audio/ui/ui-rev-e.mp3` | ui-rev | 0.94 s | `engine/lambo-rev.wav` (lambo rev.mp3 by cheesepuff) | 1.2-2.14 s | CC0-1.0 |
 <!-- END MENU ENGINE BLIPS -->
 
 ## Not shipped
 
+- `engine-ferrari-360-spider`: R423: nothing in the game plays it; the source stays in source-assets/audio
+- `engine-ferrari-idle`: R423: nothing in the game plays it; the source stays in source-assets/audio
+- `engine-acceleration-1`: R423: nothing in the game plays it; the source stays in source-assets/audio
+- `engine-amg-s63-v8-revs`: R423: nothing in the game plays it; the source stays in source-assets/audio
+- `engine-import-dyno-turbo`: R423: nothing in the game plays it; the source stays in source-assets/audio
+- `engine-lambo-idle-rev`: R423: nothing in the game plays it; the source stays in source-assets/audio
+- `engine-lambo-rev`: R423: nothing in the game plays it; the source stays in source-assets/audio
+- `engine-supercar-rev`: R423: nothing in the game plays it; the source stays in source-assets/audio
+- `jingle-course-intro`: R423: nothing in the game plays it; the source stays in source-assets/audio
+- `jingle-start-grid`: R423: nothing in the game plays it; the source stays in source-assets/audio
+- `jingle-final-lap`: R423: nothing in the game plays it; the source stays in source-assets/audio
 - `jingle-finish-best-loop`: not shipped: the three ~42 s stereo finish loops (~0.8 MB each as 160 kbps MP3) would together exceed the ~12 MB audio budget, and MP3 encoder padding breaks seamless looping (would need OGG/WAV or offset loop points). Enable by removing "disabled"; source in source-assets/audio/mintodog-racing-jingles/
 - `jingle-finish-good-loop`: not shipped: the three ~42 s stereo finish loops (~0.8 MB each as 160 kbps MP3) would together exceed the ~12 MB audio budget, and MP3 encoder padding breaks seamless looping (would need OGG/WAV or offset loop points). Enable by removing "disabled"; source in source-assets/audio/mintodog-racing-jingles/
 - `jingle-finish-bad-loop`: not shipped: the three ~42 s stereo finish loops (~0.8 MB each as 160 kbps MP3) would together exceed the ~12 MB audio budget, and MP3 encoder padding breaks seamless looping (would need OGG/WAV or offset loop points). Enable by removing "disabled"; source in source-assets/audio/mintodog-racing-jingles/
@@ -192,7 +168,6 @@ interface AudioIndex {
   notes: string[];
   files: Array<{
     id: string;                      // manifest id
-    file: string;                    // e.g. "engine/ferrari-360-spider.wav"
     role: string;                    // engine | tire-squeal-loop | wind-loop | scrape-loop | crash | ui-confirm | jingle-finish-best | ...
     loop: boolean;
     loopStart: number | null;        // seconds (loops: 0)

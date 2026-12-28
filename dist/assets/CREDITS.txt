@@ -30,18 +30,6 @@ Toyota MR2 AW11 • 1988 — https://github.com/felipeAguiarCode/asset-cars/tree
 Toyota Sprinter Trueno AE86 • 1983 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/trueno-ae86
 Pagani Zonda F — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/zonda-f
 
-MANUFACTURER LOGOS (car select)
-
-Ferrari wordmark — https://commons.wikimedia.org/wiki/File:Ferrari_wordmark.svg
-Lamborghini wordmark — https://commons.wikimedia.org/wiki/File:Lamborghini_-_logo_wordmark_(italy,_1963-).svg
-McLaren Speedmark — https://commons.wikimedia.org/wiki/File:McLaren_Speedmark.svg
-McLaren Automotive wordmark — https://commons.wikimedia.org/wiki/File:McLaren_Automotive_logo.svg
-Marked public domain on Wikimedia Commons (simple text/shapes) and flagged as trademarks.
-Ferrari, Lamborghini and McLaren names and logos are trademarks of their owners.
-They only identify each car's maker; no affiliation or endorsement is implied.
-Toyota and Nissan are shown by name only, set in the game's own lettering;
-no Toyota or Nissan logo file is included. Both names are trademarks of their owners.
-
 All trademarks and copyrights associated with the manufacturers, cars, models,
 trade names, brands and visual images depicted in this game are the property
 of their respective owners.
@@ -56,40 +44,8 @@ touge_boat.glb — “Boat” by Quaternius, CC0 1.0. https://poly.pizza/m/5UEl5
 touge_pole.glb — “Telephone pole” by Poly by Google, CC BY 3.0. https://poly.pizza/m/4Lp7FdQqR6i
 touge_lantern.glb — “Japanese Stone Lamp” by Flopsi, CC BY 3.0. https://poly.pizza/m/5gZfOZIW92k
 touge_vending.glb — “Low poly vending machine” by Anastasiia Ku, CC BY 3.0. https://poly.pizza/m/aZcNr5-opYI
-sakura_lantern.glb — “red lantern” by Sophie Kim, CC BY 3.0. https://poly.pizza/m/7PZhxLFiGc2
-road_barrier.glb — “Concrete Barrier” by J-Toastie, CC BY 3.0. https://poly.pizza/m/5Cg2oW7EFn
 CC0: https://creativecommons.org/publicdomain/zero/1.0/
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
-Changes: the paper lantern is emissive and the concrete barrier has a lighter finish.
-
-Ghost Line (R357), in environment/:
-Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), Sketchfab models
-fetched through Objaverse 1.0 (https://huggingface.co/datasets/allenai/objaverse):
-ghost_subway_car.glb, ghost_subway_car-lod.glb — “Subway Car (R62A)” by Subin.
-  https://sketchfab.com/3d-models/subway-car-r62a-eeccd33aab144e76937c1ebdbc1faa74
-ghost_boxcar.glb, ghost_boxcar-lod.glb — “Railroad Car” by Alana G.
-  https://sketchfab.com/3d-models/railroad-car-ad43e7cb927c4c2ab9951bae44f5d1f4
-ghost_tank_car.glb, ghost_tank_car-lod.glb — “Graffiti Railway Tank” by Yaroslav Dubovikov.
-  https://sketchfab.com/3d-models/graffiti-railway-tank-dda4e35b3d0444ce837f6db3819bd2a0
-Changes: simplified (about 18k, 10k and 14k triangles; lighter -lod versions), the subway
-car's interior removed, the boxcar scaled to 3.2 m wide and stretched to 10.5 m long, four
-company marks on the tank's texture blurred out, all turned to +Z and scaled to a real
-length, textures resized to WebP, Draco compression.
-CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/):
-Kurotake Downhill: Mossy Rock and Forest Leaves 02 by Rob Tuytel, Poly Haven (CC0 1.0).
-https://polyhaven.com/a/mossy_rock
-https://polyhaven.com/a/forest_leaves_02
-1K colour maps converted to WebP. Circuit card image captured in the game.
-
-ghost_bricks_a.webp, ghost_bricks_b.webp — Bricks101 and Bricks097 by ambientCG
-(https://ambientcg.com/view?id=Bricks101, https://ambientcg.com/view?id=Bricks097), colour
-maps only, 1024 px WebP.
-ghost_railbed.webp (R358, the track bed of the whole road) — Rocks006 (ballast: colour and
-ambient occlusion) and Wood035 (ties: colour) by ambientCG (https://ambientcg.com/view?id=Rocks006,
-https://ambientcg.com/view?id=Wood035), composed by development/assets/make-railbed.mjs into a
-2048 x 1024 px WebP (ties, tie plates, rail feet, oil and rust drawn over the ballast).
-The elevated line, its trains, the station, the buildings, the yard, the signs, the ads and
-the graffiti are drawn by the game; every name on them is made up.
 
 LIBRARIES
 
@@ -128,54 +84,6 @@ audio/loops/tire-squeal-loop.wav
   Modified: trimmed/normalized/looped (resampled to 44.1 kHz 16-bit mono WAV, loudness-normalized, existing loop re-cut sample-exact at the seam)
 
 CC0 1.0 (public domain dedication; attribution not required, credited with thanks):
-
-audio/engine/ferrari-360-spider.wav
-  "Ferrari 360 Spider - engine sound" by PritzProductions
-  Source: https://freesound.org/people/PritzProductions/sounds/241083/
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: trimmed (single continuous excerpt), converted to 44.1 kHz mono 16-bit WAV, normalized
-
-audio/engine/ferrari-idle.wav
-  "Ferrari_motor_idle" by jtvdb
-  Source: https://freesound.org/people/jtvdb/sounds/857147/
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: trimmed (single continuous excerpt), converted to 44.1 kHz mono 16-bit WAV, normalized
-
-audio/engine/acceleration-1.wav
-  "Acceleration 1.wav" by biholao
-  Source: https://freesound.org/people/biholao/sounds/370278/
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: trimmed (single continuous excerpt), converted to 44.1 kHz mono 16-bit WAV, normalized
-
-audio/engine/amg-s63-v8-revs.wav
-  "S63 AMG V8 Engine Revs" by marcelweiss
-  Source: https://freesound.org/people/marcelweiss/sounds/505321/
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: kept whole, converted to 44.1 kHz mono 16-bit WAV, normalized
-
-audio/engine/import-dyno-turbo.wav
-  "Import car revs on Chassis Dyno with Turbo.wav" by editboy23
-  Source: https://freesound.org/people/editboy23/sounds/496171/
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: trimmed (single continuous excerpt), converted to 44.1 kHz mono 16-bit WAV, normalized
-
-audio/engine/lambo-idle-rev.wav
-  "Lambo idle and rev.mp3" by cheesepuff
-  Source: https://freesound.org/people/cheesepuff/sounds/112075/
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: trimmed (single continuous excerpt), converted to 44.1 kHz mono 16-bit WAV, normalized
-
-audio/engine/lambo-rev.wav
-  "lambo rev.mp3" by cheesepuff
-  Source: https://freesound.org/people/cheesepuff/sounds/112076/
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: kept whole, converted to 44.1 kHz mono 16-bit WAV, normalized
-
-audio/engine/supercar-rev.wav
-  "Supercar rev" by richwise
-  Source: https://freesound.org/people/richwise/sounds/478756/
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: kept whole, converted to 44.1 kHz mono 16-bit WAV, normalized
 
 audio/loops/wind-loop.wav
   "Car Strong Wind Noise.mp3" by FunWithSound
@@ -315,24 +223,6 @@ audio/ui/coin-drop.mp3
   License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
   Modified: trimmed, normalized, downmixed to mono, converted to MP3
 
-audio/music/course-intro.mp3
-  "Racing Game Finish & Jingle: Course Intro (Jingle)" by MintoDog
-  Source: https://opengameart.org/content/racing-game-finish-jingle
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: trimmed, normalized, converted to MP3
-
-audio/music/start-grid.mp3
-  "Racing Game Finish & Jingle: Start Grid (Jingle)" by MintoDog
-  Source: https://opengameart.org/content/racing-game-finish-jingle
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: trimmed, normalized, converted to MP3
-
-audio/music/final-lap.mp3
-  "Racing Game Finish & Jingle: Final Lap (Jingle)" by MintoDog
-  Source: https://opengameart.org/content/racing-game-finish-jingle
-  License: CC0 1.0 Universal (public domain dedication) - https://creativecommons.org/publicdomain/zero/1.0/
-  Modified: trimmed, normalized, converted to MP3
-
 audio/music/finish-best.mp3
   "Racing Game Finish & Jingle: Race Finish Best (Jingle)" by MintoDog
   Source: https://opengameart.org/content/racing-game-finish-jingle
@@ -430,9 +320,6 @@ audio/ui/ui-rev-e.mp3
 ==== END MENU ENGINE BLIPS ====
 
 GAME LOGO
-  MIDNIGHT MIAMI DRIFT logo (title screen): the project's own artwork, supplied by the game's author
-  (assets/ui/midnight-miami-drift-logo.webp).
-  License card helmet (white with pink stripes, driver license portrait): the project's own artwork,
   Circuit select pictures (assets/ui/circuits/*.webp): captures of the game itself, made by
   development/headless/scenarios/circuit-shots.mjs (R310). The car select's turntable garage is built by the game (R311).
   Title screen background (assets/ui/title-drift.webp): a capture of the game itself (two cars drifting through
@@ -444,13 +331,8 @@ GAME LOGO
   The other cabinet menus are drawn in CSS/SVG, no third-party images.
 
 MUSIC
-  The eurobeat race radio has 30 original tracks composed and
-  synthesized for this game by its own generator (development/audio-studio/eurobeat, see development/audio-studio/eurobeat/README.md), no samples,
-  no lyrics and no third-party melodies, pre-rendered once by `npm run music` into audio/music/<song>.mp3 with the
-  manifest audio/music/eurobeat.json. It lists all 30 titles in their playback order.
-  The menus' song (R347), RISING DREAM AGAIN: an original song of the same generator in its select style (a
-  character-select mood as eurobeat; no melody, lyrics, title or sound of any other game), pre-rendered once by
-  `npm run music -- --menu` into audio/music/rising-dream-again.mp3 with the manifest audio/music/menu.json.
+  The songs of the menus and of the races are credited at the end of this file. The project's own eurobeat generator
+  (development/audio-studio/eurobeat) stays in the repository; none of its songs ship with the game (R423).
 
   The duel rivals' faces and expressions (assets/faces/<id>/*.webp): sprite sheets provided by the project owner
   (source-assets/rivals), cut into one portrait per expression by development/assets/crop-rival-sheets.py (background keyed out,
@@ -458,9 +340,6 @@ MUSIC
   R340: a second batch of 22 sheets from the owner; on one of them (SLOW BURN) a real tuner's name and a car maker's
   name in katakana were painted out of the cap.
 Taxi Rush - marine wildlife
-Killer whale (orca) — Innerscene, CC0 1.0.
-https://www.innerscene.com/tools/library/3d-parts/killer-whale-orca-d98788fe
-Reduced geometry, resized textures, changed orientation and Draco-compressed for the game.
 The flock, water spray, splash audio and magazine star sounds are original game assets.
 Great White Shark and Sea Serpent Monster - Mint, CC0 1.0.
 https://mint.gg/free-3d-models/great-white-shark
@@ -506,9 +385,8 @@ Caminhão adaptado para plataforma aberta, com toras do Nature Kit 2.1 de Kenney
 
 Os seis modelos receberam pneus circulares, novos materiais e placas originais. O furgão ganhou frisos e ferragens nas portas de carga. O baú recebeu pintura independente da cabine. Os caminhões ganharam marcações refletivas e as toras receberam cintas e texturas de casca e anéis.
 
-Grand Prix flags (gp_flag.glb): Racing Kit 1.2 by Kenney (CC0). https://opengameart.org/content/racing-kit
 Grand Prix centreline data adapted from F1 Circuits by Tomislav Bacinger (MIT). https://github.com/bacinger/f1-circuits
-Licenses: assets/licenses/kenney-racing-kit.txt and assets/licenses/f1-circuits-MIT.txt
+License: assets/licenses/f1-circuits-MIT.txt
 
 Race and Taxi Rush road, verge and paddock textures
 Poly Haven, CC0 1.0. Diffuse colour and OpenGL normal maps resized to WebP and colour graded for the game.
@@ -517,14 +395,6 @@ https://polyhaven.com/a/asphalt_04
 https://polyhaven.com/a/grass_ground
 https://polyhaven.com/a/rough_concrete
 https://polyhaven.com/license
-
-C1 Inner, Tokyo
-Map data © OpenStreetMap contributors, Open Database License 1.0.
-https://www.openstreetmap.org/copyright
-https://opendatacommons.org/licenses/odbl/1-0/
-Adapted databases distributed under ODbL 1.0 with this game:
-assets/maps/c1-alignment.json (inward carriageway) and assets/maps/c1-tokyo.json (city geometry).
-Building meshes and facade materials are generated from the city footprints.
 
 Wangan West, Yokohane Down and Hanshin Osaka
 Horizontal carriageway geometry © OpenStreetMap contributors, obtained with Valhalla.
@@ -564,31 +434,9 @@ Nissan Silvia Spec-R Custom (S15) — Nissan Silvia S15 Custom por Socksthecat. 
 
 Subaru Impreza WRX STI (GDB) — 2006 Subaru Impreza WRX STI por iammoney45. CC BY 4.0. https://sketchfab.com/3d-models/2006-subaru-impreza-wrx-sti-d2a7a11fec074476a797fec81ac4b0e8 Aros dourados e pneus reunidos em quatro pivôs; carroceria editável e lentes independentes. Versões de jogador e de tráfego com compressão Draco.
 
-Seleção de montadoras
-Mapa de continentes: Natural Earth, domínio público. https://www.naturalearthdata.com/about/terms-of-use/
-Os emblemas abaixo são marcas de seus titulares. O Wikimedia Commons identifica os desenhos como domínio público. O jogo os apresenta em máscaras monocromáticas.
-Toyota — https://commons.wikimedia.org/wiki/File:Toyota_logo_(Red).svg
-Mazda — https://commons.wikimedia.org/wiki/File:Mazda_logo_2024_(vertical).svg
-Nissan — https://commons.wikimedia.org/wiki/File:Nissan_2020_logo.svg
-Honda — https://commons.wikimedia.org/wiki/File:Honda_auto_logo.svg
-Mitsubishi — https://commons.wikimedia.org/wiki/File:Mitsubishi_logo.svg
-BMW — https://commons.wikimedia.org/wiki/File:BMW_logo_(white).svg
-Porsche — https://commons.wikimedia.org/wiki/File:Porsche_Wordmark_Logo_Black.svg
-Fiat — https://commons.wikimedia.org/wiki/File:FIAT_logo_(2020).svg
-Chrysler — https://commons.wikimedia.org/wiki/File:Chrysler_logo_alt.svg
-Dodge — https://commons.wikimedia.org/wiki/File:Dodge_Logo_2010.svg
-Volkswagen — https://commons.wikimedia.org/wiki/File:Volkswagen_logo_2019.svg
-Subaru — https://commons.wikimedia.org/wiki/File:Subaru_Logo_2024.svg
-
 Ford GT — Ford GT40 2005 | www.vecarz.com por vecarz. CC BY 4.0. https://sketchfab.com/3d-models/ford-gt40-2005-wwwvecarzcom-57225a3eeb7b4adbada7c9ab7f711724 Pintura editável com as faixas e grelhas do atlas preservadas. Quatro rodas articuladas, lentes de freio separadas, compressão Draco e mapas por nível de detalhe.
 
-Emblema Ford. Ford Motor Company, máscara monocromática. Domínio público. https://commons.wikimedia.org/wiki/File:Ford_logo_flat.svg
-
 Kasumi Expressway — prédios e fachadas gerados pelo jogo.
-
-Aonami Crossway — navio de carga, rebocador e boia do Watercraft Kit por Kenney, CC0 1.0 Universal.
-https://kenney.nl/assets/watercraft-kit
-Os modelos aonami_*.glb incluem as texturas originais do pacote.
 
 BMW M3 Coupé (E46) — BMW M3 E46, por Márcio Meireles / MMC Works. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497 Pintura editável, rodas articuladas e texturas dos materiais restauradas a partir da fonte. Geometria otimizada para corrida e tráfego, compressão Draco.
 Mitsubishi Lancer Evolution IX GSR — Mitsubishi Lancer Evolution IX, por Benit Kibabu. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b Pintura editável, rodas articuladas e lentes traseiras separadas da dianteira. Geometria otimizada para corrida e tráfego, compressão Draco.

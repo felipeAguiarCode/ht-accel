@@ -35,7 +35,7 @@ function peakOf(input, start, length, filters) {
 
 for (const [id, sourceId, start, end] of BLIPS) {
   const source = index.files.find(file => file.id === sourceId);
-  if (!source) throw new Error(`missing ${sourceId} in audio-index.json`);
+  if (!source) throw new Error(`missing ${sourceId} in audio-index.json: R423 took the raw recordings out of the game; remove "disabled" from it in assets.manifest.json and run prepare-assets.mjs first`);
   const length = +(end - start).toFixed(3);
   const fades = `afade=t=in:st=0:d=0.015,afade=t=out:st=${(length - 0.28).toFixed(3)}:d=0.28`;
   const input = join(audio, source.file);

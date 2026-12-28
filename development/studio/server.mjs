@@ -51,7 +51,7 @@ async function sourceStamp() {
   sources.push(
     resolve('development/models/cars.config.mjs'),
     resolve('development/models/props.config.mjs'),
-    resolve('dist/assets/audio/music/eurobeat.json'),
+    resolve('dist/assets/audio/music/rock.json'),
   );
   const hash = createHash('sha256');
   for (const data of await Promise.all(sources.map((f) => readFile(f)))) hash.update(data);

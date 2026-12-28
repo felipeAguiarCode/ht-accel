@@ -42,7 +42,7 @@ export interface EurobeatRadio {
  */
 export interface MusicChunks { length: number; overlap: number; fade: number; step: number; pad: number; count: number; pattern: string; bytes?: number }
 
-/** One entry of dist/assets/audio/music/eurobeat.json. `passes`: plays before the next song (the generated full-length
+/** One entry of dist/assets/audio/music/rock.json. `passes`: plays before the next song (the generated full-length
  *  songs of R288 play once; without it, PASSES). */
 export interface MusicManifestTrack {
   id: string; file: string; title: string; jp: string; bpm: number; duration: number; loopStart: number; passes?: number;
@@ -51,7 +51,7 @@ export interface MusicManifestTrack {
 
 import { content } from '../content/catalog';
 
-const MANIFEST_URL = 'assets/audio/music/eurobeat.json';
+const MANIFEST_URL = 'assets/audio/music/rock.json';
 const BASE_URL = 'assets/audio/music/';
 /** Plays of each song (the intro pass, then loops from the riff) before the next song. */
 const PASSES = 2;

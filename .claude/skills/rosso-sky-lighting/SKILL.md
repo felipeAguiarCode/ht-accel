@@ -30,19 +30,15 @@ description: Mexer no céu noturno, Lua, Via Láctea, nuvens, neblina, bloom, lu
 - **`src/render/skyDome.ts`:** o shader do domo, com estrelas, nuvens, névoa e relâmpagos (`SEEDS` por circuito).
 - **`src/render/atmosphere.ts`:** `createAtmosphere().get({warmth, night})` dá a névoa, a exposição e o **`bloomThreshold`** da noite.
 - **`src/render/post.ts`:** bloom e pós-processamento.
-- **Cidades:**
-  - `MIAMI_LIGHT` em `src/world/miami.ts`: janelas das torres e do art déco, variação e letreiros;
-  - `HIGHWAY_LIGHT` em `src/world/highway.ts`: janelas e luz derramada na pista.
 - **Faróis e luzes dos carros:** `src/carLights.ts`, `src/render/headBeams.ts`, `src/render/lightTrails.ts`.
 
 ## Como mudar sem estourar
 
-1. **Confira contra o limiar:** um valor emissivo vira mancha quando brilho × cor passa de `bloomThreshold`. `tests/city-lights.test.ts` faz essa conta: brilho + 0,07 de margem abaixo do limiar. Faça o mesmo para qualquer luz nova.
+1. **Confira contra o limiar:** um valor emissivo vira mancha quando brilho × cor passa de `bloomThreshold`. Deixe o brilho pelo menos 0,07 abaixo do limiar em qualquer luz nova.
 2. **Varie as luzes:** janelas iguais formam uma parede branca, e a variação (`vary`) quebra isso.
 3. **Fixe a câmera para comparar:** `sky --circuit=<id> --at=600,5200` e `tour --circuit=miami --at=1500,7900`, com `__rossoDebug.view(...)` fixando a câmera no mesmo ponto antes e depois.
 4. **Teste:**
-   - `tests/skies.test.ts`: valores noturnos, caráter de cada céu, pelo menos 3 trechos com céu próprio, transição suave, Lua baixa, relâmpagos, nuvens sem emenda, licença;
-   - `tests/city-lights.test.ts`.
+   - `tests/skies.test.ts`: valores noturnos, caráter de cada céu, pelo menos 3 trechos com céu próprio, transição suave, Lua baixa, relâmpagos, nuvens sem emenda, licença.
 
 ## Lições
 

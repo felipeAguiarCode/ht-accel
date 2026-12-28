@@ -84,7 +84,7 @@ python development/assets/crop-rival-sheets.py [--only=<rival-id>] [--montage=<a
   - **Marcas reais na textura:** `blur` borra retângulos do mapa de cor (em frações da textura). Olhe a textura de cada material antes de publicar: o metrô tinha nomes e cartazes, que saíram com `dropMats` e `blur`.
   - **Objaverse:** o metadado de cada objeto traz o autor, o título, a página do Sketchfab e a licença. Confira a página antes de usar e guarde os quatro, mais o caminho no Objaverse e o sha256, na nota de `source-assets/` (`ghostline.license.txt`).
   - **`dist/assets/CREDITS.txt` tem fins de linha misturados:** o `patchlib` recusa o arquivo. Use uma troca de bytes crua, com o trecho no fim de linha que as linhas de lá usam (LF).
-- **R358, textura composta a partir de fotos CC0:** o leito da ferrovia é montado por `development/assets/make-railbed.mjs` (sharp, pixels crus) a partir das fotos do ambientCG copiadas em `source-assets/environment/`.
+- **R358, textura composta a partir de fotos CC0:** o leito da ferrovia era montado por `development/assets/make-railbed.mjs` (sharp, pixels crus; saiu no R423, está no commit `3078b79`) a partir das fotos do ambientCG copiadas em `source-assets/environment/`.
   - **Busca no ambientCG:** `https://ambientcg.com/api/v2/full_json?q=<termo>` lista os materiais; com `id=<Id>&include=downloadData,imageData` vêm os links `get?file=<Id>_1K-JPG.zip` e a miniatura. Confira o "Creative Commons CC0" na página `view?id=<Id>`.
   - **Extração:** com Python `-I` e `zipfile`, só os mapas usados (cor, oclusão), sem executar nada do zip.
   - **Sombra:** asse a sombra na cor. O mundo é toon, de três tons, e um mapa normal vira faixas.

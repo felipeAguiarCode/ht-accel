@@ -44,7 +44,8 @@
         "CC0-1.0"
       ],
       "evidence": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio (the engine recordings and the menu blips were cut from it). To cut the menu blips again, remove this line and run prepare-assets first"
   },
   {
     "id": "engine-ferrari-idle",
@@ -91,7 +92,8 @@
         "CC0-1.0"
       ],
       "evidence": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio (the engine recordings and the menu blips were cut from it). To cut the menu blips again, remove this line and run prepare-assets first"
   },
   {
     "id": "engine-acceleration-1",
@@ -179,7 +181,8 @@
         "CC0-1.0"
       ],
       "evidence": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio (the engine recordings and the menu blips were cut from it). To cut the menu blips again, remove this line and run prepare-assets first"
   },
   {
     "id": "engine-amg-s63-v8-revs",
@@ -231,7 +234,8 @@
         "CC0-1.0"
       ],
       "evidence": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio (the engine recordings and the menu blips were cut from it). To cut the menu blips again, remove this line and run prepare-assets first"
   },
   {
     "id": "engine-import-dyno-turbo",
@@ -285,7 +289,8 @@
         "CC0-1.0"
       ],
       "evidence": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio (the engine recordings and the menu blips were cut from it). To cut the menu blips again, remove this line and run prepare-assets first"
   },
   {
     "id": "engine-lambo-idle-rev",
@@ -367,7 +372,8 @@
         "CC0-1.0"
       ],
       "evidence": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio (the engine recordings and the menu blips were cut from it). To cut the menu blips again, remove this line and run prepare-assets first"
   },
   {
     "id": "engine-lambo-rev",
@@ -412,7 +418,8 @@
         "CC0-1.0"
       ],
       "evidence": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio (the engine recordings and the menu blips were cut from it). To cut the menu blips again, remove this line and run prepare-assets first"
   },
   {
     "id": "engine-supercar-rev",
@@ -447,7 +454,8 @@
         "CC0-1.0"
       ],
       "evidence": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio (the engine recordings and the menu blips were cut from it). To cut the menu blips again, remove this line and run prepare-assets first"
   },
   {
     "id": "loop-tire-squeal",
@@ -1716,7 +1724,8 @@
       ],
       "evidence": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)"
     },
-    "bytes": 47136
+    "bytes": 47136,
+    "disabled": "R423: the title screen has no coin drop any more"
   },
   {
     "id": "jingle-course-intro",
@@ -1742,7 +1751,8 @@
     "from": {
       "archive": "mintodog-racing-jingles",
       "member": "ogg_Racing Game Finish & Jingle/Course Intro (Jingle).ogg"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio"
   },
   {
     "id": "jingle-start-grid",
@@ -1768,7 +1778,8 @@
     "from": {
       "archive": "mintodog-racing-jingles",
       "member": "ogg_Racing Game Finish & Jingle/Start Grid (Jingle).ogg"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio"
   },
   {
     "id": "jingle-final-lap",
@@ -1794,7 +1805,8 @@
     "from": {
       "archive": "mintodog-racing-jingles",
       "member": "ogg_Racing Game Finish & Jingle/Final Lap (Jingle).ogg"
-    }
+    },
+    "disabled": "R423: nothing in the game plays it; the source stays in source-assets/audio"
   },
   {
     "id": "jingle-finish-best",

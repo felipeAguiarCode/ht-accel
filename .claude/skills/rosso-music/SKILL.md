@@ -20,6 +20,8 @@ A rádio toca 30 faixas, listadas em `development/audio-studio/eurobeat/playlist
 | ROLLING VOLTAGE | hyper | 164 | 2326631550 |
 | TWILIGHT CITY | uplift | 154 | 2734244804 |
 
+**Desde o R423 nenhuma destas músicas vai no jogo:** menus e corridas tocam `rock-menu.json` e `rock.json` (Lost Souls e Gazapo). Os arquivos renderizados saíram do repositório; `npm run music` os refaz, iguais, a partir das seeds.
+
 **Música dos menus (R347):** `MENU_SONG` em `playlist.ts`, **RISING DREAM AGAIN** (estilo `select`, 156 BPM, seed 927876829), renderizada à parte por `npm run music -- --menu` (manifesto `menu.json`) e tocada por `src/audio/menuMusic.ts`, um segundo rádio só dos menus que o LET'S RACE corta (R348).
 
 As quatro de antes (NEON APEX, COUNTER STEER, COASTLINE RUSH e MIDNIGHT REDLINE) continuam em `eurobeat.ts`. `npm run music -- --legacy --out=<pasta>` as renderiza byte a byte iguais.
