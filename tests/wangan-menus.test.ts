@@ -5,25 +5,30 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CIRCUITS } from '../src/circuits';
-import { circuitShot, circuitTimeShot } from '../src/ui/arcadeMenu';
-import { TIMES_OF_DAY } from '../src/render/atmosphere';
+import { circuitShot } from '../src/ui/arcadeMenu';
 
 const project = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'utf8');
 
-test('Every circuit ships distinct in-game stills for all selectable times', () => {
-  assert.deepEqual(TIMES_OF_DAY, ['night', 'day', 'cycle']);
+test('each circuit ships a daylight close-up and leads straight to transmission', () => {
   for (const circuit of CIRCUITS) {
-    const shots: Buffer[] = TIMES_OF_DAY.map(time => readFileSync(resolve(project, 'dist', circuitTimeShot(circuit.id, time))));
-    for (const shot of shots) assert.equal(shot.toString('ascii', 8, 12), 'WEBP', circuit.id);
-    assert.equal(new Set(shots.map(shot => shot.toString('base64'))).size, 3, circuit.id);
+    const shot = readFileSync(resolve(project, 'dist', circuitShot(circuit.id)));
+    assert.equal(shot.toString('ascii', 8, 12), 'WEBP', circuit.id);
   }
+  const menu = read('src', 'ui', 'arcadeMenu.ts');
+  assert.match(menu, /'track', 'setup'/);
+  assert.match(menu, /label: 'MY COLLECTION'/);
+  assert.doesNotMatch(menu, /buildTime|buildWeather|data-lighting|data-weather/);
 });
-test('R309: the Wangan sheet is loaded after the others and styles every menu screen but the title', () => {
+test('R309: the Hot Wheels theme layers over the shared menu styles', () => {
   const html = read('src', 'index.html');
   const links = [...html.matchAll(/<link rel="stylesheet" href="\.\/styles\/([\w-]+)\.css">/g)].map(match => match[1]);
-  assert.equal(links.at(-1), 'wangan', 'loaded last, over cabinet.css and battle.css');
+  assert.equal(links.at(-1), 'hotwheels');
   assert.ok(links.indexOf('cabinet') < links.indexOf('wangan'));
+  assert.ok(links.indexOf('wangan') < links.indexOf('hotwheels'));
+  const theme = read('src', 'styles', 'hotwheels.css');
+  assert.match(theme, /--hw-orange:/);
+  assert.match(theme, /\.pz-root \.pz-button\.selected/);
   const css = read('src', 'styles', 'wangan.css');
   // Scoped to the menus and (R314) the pause; the result (.rs-root) keeps its look and the title its own.
   assert.match(css, /^\.cab-root:not\(\[data-screen='title'\]\), \.cab-pause \{/m);
@@ -32,11 +37,10 @@ test('R309: the Wangan sheet is loaded after the others and styles every menu sc
   for (const name of ['--wm-panel', '--wm-ring', '--wm-red-gel', '--wm-yellow', '--wm-teal', '--wm-chev', '--wm-chev-red']) assert.match(css, new RegExp(`${name}:`), name);
 });
 
-test('R309: title bar with the Japanese call, the round TIME badge and the control pill with teal separators', () => {
+test('R309: title bar, selection timer and control hints', () => {
   const css = read('src', 'styles', 'wangan.css');
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  // The bar: the Japanese call first, then the screen's name.
-  assert.match(menu, /<div class="cab-top-title"><b class="cab-top-ask">\$\{prompt\.jp\}<\/b><h2>\$\{heading\.title\}<\/h2>/);
+  assert.match(menu, /<div class="cab-top-title"><h2>\$\{heading\}<\/h2>/);
   assert.match(css, /:is\(\.cab-root, \.cab-pause\) \.cab-top::before \{/);
   // TIME: a round badge (14.6u), the word TIME over the red digits.
   const timer = /\.cab-root \.cab-timer \{([^}]*)\}/.exec(css)?.[1] ?? '';
@@ -63,7 +67,7 @@ test('R309: the heavy Japanese gothic M PLUS 1p (OFL) is subset, declared and cr
   assert.match(read('docs', 'credits.md'), /\*\*M PLUS 1p\*\* ExtraBold \(The M\+ Project Authors\)/);
   assert.match(read('LICENSES.md'), /\| M PLUS 1p ExtraBold \(subconjunto com os caracteres usados\) \| SIL OFL 1\.1 \|/);
   assert.match(read('dist', 'assets', 'CREDITS.txt'), /"M PLUS 1p ExtraBold" by The M\+ Project Authors/);
-  assert.match(read('src', 'main.ts'), /Dela Gothic One, M PLUS 1p, Yuji Syuku/, 'the in-game credits');
+  assert.match(read('src', 'ui', 'credits.ts'), /Dela Gothic One, M PLUS 1p, Yuji Syuku/, 'the in-game credits');
 });
 
 test('R310: CIRCUIT SELECT cards carry an in-game print of each circuit, the map and the facts below', () => {
@@ -78,7 +82,7 @@ test('R310: CIRCUIT SELECT cards carry an in-game print of each circuit, the map
     const chunk = bytes.subarray(12, 16).toString('ascii');
     const size = chunk === 'VP8X' ? [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1] : [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
     assert.equal(chunk.startsWith('VP8'), true, `${circuit.id}: ${chunk}`);
-    assert.deepEqual(size, [480, 270], `${circuit.id} is 480 × 270`);
+    assert.deepEqual(size, [960, 540], `${circuit.id} is 960 × 540`);
   }
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.match(menu, /<img class="cab-track-shot" data-shot="\$\{circuitShot\(circuit\.id\)\}" alt="" draggable="false" decoding="async">/);
@@ -115,7 +119,7 @@ test('R311: the car selector displays the chosen paint and keeps its carousel co
   assert.match(renderer, /const narrowness = \(\) => Math\.max\(1, \(16 \/ 9\) \/ camera\.aspect\);/);
   const studio = read('src', 'render', 'turntableStudio.ts');
   assert.match(studio, /export const TURNTABLE_RADIUS = 3\.4;/);
-  for (const part of ['floor', 'wall', 'ceiling', 'ring-light', 'drum', 'plate', 'led', 'floor-ring']) assert.match(studio, new RegExp(`'${part}'`), part);
+  for (const part of ['wall', 'lower-light', 'suspended-body', 'plate', 'rim-light']) assert.match(studio, new RegExp(`'${part}'`), part);
   // Everything self-coloured and out of the fog, so the hour of the circuit never changes the studio.
   assert.match(studio, /new THREE\.MeshBasicMaterial\(\{ fog: false, \.\.\.options \}\)/);
 });
@@ -125,7 +129,7 @@ test('the showroom has one manufacturer, with the stats at left and its cars in 
   assert.match(css, /\.cab-root\[data-screen='car'\] :is\(\.cab-player, \.cab-prompt\) \{ display: none; \}/);
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.doesNotMatch(menu, /\.scrollIntoView\??\.?\(/, 'scrollIntoView dragged the whole menu sideways in 4:3');
-  assert.match(menu, /const cards = carList\(\)\.map/);
+  assert.match(menu, /const cards = cars\.map/);
   assert.doesNotMatch(menu, /data-tab=/);
   // The rival's board takes the top-left corner of RIVAL SELECT (the driver's card used to cover it).
   // R327: and the band with the rival count went too.

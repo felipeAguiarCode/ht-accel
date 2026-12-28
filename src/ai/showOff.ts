@@ -20,64 +20,12 @@ export interface ShowOffProfile {
   act: ShowAct;
 }
 
-/**
- * Every rival's show (R237), by character: the gloating, playful ones start from a short lead (BADDIE ANNIE from
- * 60 m), the calm ones only from a huge one (NANA F., AKIRA, the boss from 360–400 m), and the
- * coldest never bother (AGENT WHEEL, NO NAME). Drifters slide, show-offs of another kind lift two wheels.
- */
-export const SHOW_OFF: Readonly<Record<string, ShowOffProfile>> = {
-  'mercant-man': { lead: 200, act: 'wheels' },
-  'rose-rivalz': { lead: 90, act: 'drift' },
-  'trouble-double': { lead: 70, act: 'mixed' },
-  mafuni: { lead: 300, act: 'drift' },
-  'nash-rash': { lead: 160, act: 'wheels' },
-  'miss-brah': { lead: 75, act: 'drift' },
-  'paty-swan': { lead: 220, act: 'wheels' },
-  'baddie-annie': { lead: 60, act: 'wheels' },
-  'mike-777': { lead: 100, act: 'mixed' },
-  'angel-revenge': { lead: 170, act: 'drift' },
-  'nana-f': { lead: 360, act: 'drift' },
-  'taichi-suzuki': { lead: 280, act: 'wheels' },
-  'silver-eye': { lead: 65, act: 'drift' },
-  'agent-wheel': { lead: null, act: 'wheels' },
-  'agent-nitro': { lead: 240, act: 'drift' },
-  'racer-v': { lead: 110, act: 'mixed' },
-  'akira-akimoto': { lead: 340, act: 'wheels' },
-  'no-name': { lead: null, act: 'drift' },
-  'unknown-girl': { lead: 70, act: 'mixed' },
-  'nameless-leader': { lead: 400, act: 'drift' },
-  // R340: the second batch. The schoolkids show off soon (the snack boy and the top student only when well clear);
-  // the silent one and the ledger keeper never bother; the old don waits for a whole straight's worth.
-  'monster-mochi': { lead: 260, act: 'wheels' },
-  'straight-a': { lead: 300, act: 'wheels' },
-  'golden-hour': { lead: 80, act: 'drift' },
-  'kid-scratch': { lead: 70, act: 'mixed' },
-  'bancho-blaze': { lead: 90, act: 'wheels' },
-  'blue-chip': { lead: 110, act: 'wheels' },
-  'aloha-tank': { lead: 180, act: 'wheels' },
-  'thunder-lily': { lead: 75, act: 'mixed' },
-  'riff-raider': { lead: 85, act: 'mixed' },
-  hush: { lead: null, act: 'drift' },
-  'slow-burn': { lead: 240, act: 'drift' },
-  gumshoe: { lead: 310, act: 'wheels' },
-  champagne: { lead: 95, act: 'drift' },
-  requiem: { lead: 200, act: 'drift' },
-  redline: { lead: 360, act: 'wheels' },
-  hornet: { lead: 75, act: 'wheels' },
-  'lady-knuckles': { lead: 120, act: 'mixed' },
-  'tin-star': { lead: 230, act: 'drift' },
-  'black-ledger': { lead: null, act: 'wheels' },
-  'gold-fang': { lead: 80, act: 'mixed' },
-  'ivory-don': { lead: 380, act: 'drift' },
-};
+export const SHOW_OFF: Readonly<Record<string, ShowOffProfile>> = {};
 
-/** A rival's show: its entry, or one read off its temper (cocky and playful start sooner, cool later). */
 export function showOffProfile(rival: Pick<RivalProfile, 'id' | 'temper' | 'drift'>): ShowOffProfile {
-  const own = SHOW_OFF[rival.id];
-  if (own) return own;
   const t = rival.temper;
-  const lead = Math.round((60 + 320 * (1 - 0.6 * t.cocky - 0.4 * t.playful) * (0.6 + 0.4 * t.cool)) / 10) * 10;
-  return { lead: t.cool >= 0.95 ? null : lead, act: rival.drift >= 0.6 ? 'drift' : 'wheels' };
+  const lead = Math.round((60 + 320 * (1 - .6 * t.cocky - .4 * t.playful) * (.6 + .4 * t.cool)) / 10) * 10;
+  return { lead: rival.drift >= .6 && t.cool < .95 ? lead : null, act: 'drift' };
 }
 
 export const SHOW = {

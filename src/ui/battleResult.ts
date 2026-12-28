@@ -1,29 +1,23 @@
 /**
  * After a duel (R211): the YOU WIN / YOU LOSE splash with the reason, then (a winner first gets the magazine
- * cover, passed in as `beforeSheet`) the duel sheet with both faces, the final SP, the longest lead, contacts and
- * hits, the best drift and the time, with REMATCH / ANOTHER RIVAL / MENU. Original layout
+ * cover, passed in as `beforeSheet`) the duel sheet with both faces, the longest lead and contacts, the best drift and the time, with REMATCH / NEW RACE / MENU. Original layout
  * (styles: battle.css).
  * Under the faces the rival has its say (R232): mocking or "let's race again" when it won, its loser's line
  * when it lost, typed out in the story box.
  */
 import { faceBox } from '../battle/faces';
 import { createStoryBox } from './rivalTalk';
-import type { BattleReason } from '../battle/rules';
 
 export interface BattleResultDriver { id: string; name: string; nick: string; color?: string; nickJp?: string }
 
 export interface BattleResultData {
   win: boolean;
   packPlace?: number;
-  reason: BattleReason;
   rule: import('../battle/rules').BattleRule;
   player: BattleResultDriver;
   rival: BattleResultDriver;
-  /** Final SP shares 0..1 (OUTRUN). */
-  sp: [number, number];
   maxLead: [number, number];
   contacts: number;
-  hits: [number, number];
   bestDrift: number;
   /** R349: the points of the player's confirmed drifts only, and how many. */
   driftPoints: number;
@@ -31,8 +25,6 @@ export interface BattleResultData {
   elapsed: number;
   distance: string;
   /** Set when this win revealed the boss. */
-  unlock?: string;
-  story?: boolean;
   /** What the rival says about it (R232) and the face it says it with. */
   rivalLine?: string;
   rivalFace?: string;
@@ -40,7 +32,7 @@ export interface BattleResultData {
 
 export interface BattleResultActions {
   rematch(): void;
-  otherRival(): void;
+  newRace(): void;
   menu(): void;
   playUi(cue: 'cursor' | 'confirm'): void;
   /** The story box's typing blip. */
@@ -57,26 +49,12 @@ export interface BattleResult {
   hide(): void;
 }
 
-export const REASON_TEXT: Record<BattleReason, string> = {
-  'sp-zero': 'SP ZERO',
-  distance: 'DISTANCE OVER',
-  goal: 'FIRST TO GOAL',
-  'left-behind': 'LEFT BEHIND',
-};
-
-/**
- * The reason as the splash and the sheet say it (R257): whose SP ran out, so a win by the rival's SP zero never
- * reads as the player's own SP zero (and the other way round).
- */
-export function reasonText(reason: BattleReason, win: boolean): string {
-  if (reason === 'sp-zero') return win ? 'RIVAL SP ZERO' : 'YOUR SP ZERO';
-  return REASON_TEXT[reason];
-}
+export const FINISH_TEXT = 'FIRST TO GOAL';
 
 const SPLASH_MS = 2000;
 const ACTIONS = [
   { id: 'rematch', label: 'REMATCH' },
-  { id: 'other', label: 'CHANGE RIVAL' },
+  { id: 'new', label: 'NEW RACE' },
   { id: 'menu', label: 'MENU' },
 ] as const;
 
@@ -94,7 +72,7 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
     const id = ACTIONS[selected].id;
     actions.playUi('confirm');
     if (id === 'rematch') actions.rematch();
-    else if (id === 'other') actions.otherRival();
+    else if (id === 'new') actions.newRace();
     else actions.menu();
   };
   const paint = () => list?.querySelectorAll('li').forEach((item, index) => item.classList.toggle('selected', index === selected));
@@ -105,18 +83,18 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
       const run = ++token;
       showing = true;
       sheetOpen = false;
-      selected = data.story ? 1 : 0;
+      selected = 0;
       root.replaceChildren();
       window.clearInterval(typer);
       line = data.rivalLine ?? '';
       root.dataset.win = data.win ? '1' : '0';
-      root.toggleAttribute('data-story', !!data.story);
       root.style.setProperty('--rival', data.rival.color ?? '#3ddc6a');
       root.classList.remove('hidden');
       const splash = document.createElement('div');
       splash.className = 'br-splash';
       const placement = data.packPlace === undefined ? '' : `${data.packPlace}º LUGAR`;
-      splash.innerHTML = `${placement || (data.win ? 'YOU WIN' : 'YOU LOSE')}<small>${placement ? 'POINT-TO-POINT 4' : reasonText(data.reason, data.win)}</small>`;
+      const subtitle = data.rule === 'grid' ? 'CIRCUIT RACE · 3 VOLTAS' : placement ? 'SPRINT GRID' : FINISH_TEXT;
+      splash.innerHTML = `${placement || (data.win ? 'YOU WIN' : 'YOU LOSE')}<small>${subtitle}</small>`;
       root.append(splash);
       window.setTimeout(async () => {
         if (run !== token) return;
@@ -138,8 +116,8 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
         (data.win ? right : left).classList.add('loser');
         const title = document.createElement('div');
         title.className = 'br-title';
-        const mode = data.rule === 'laps' ? 'RACE · 3 LAPS' : data.rule === 'sp' ? 'OUTRUN' : 'POINT-TO-POINT';
-        title.innerHTML = `<b>${placement || (data.win ? 'VICTORY' : 'DEFEAT')}</b><small>${placement ? 'POINT-TO-POINT 4' : `${mode} · ${reasonText(data.reason, data.win)}`}</small>`;
+        const mode = data.rule === 'grid' ? 'CIRCUIT RACE' : placement ? 'SPRINT GRID' : 'SPRINT DUEL';
+        title.innerHTML = `<b>${placement || (data.win ? 'VICTORY' : 'DEFEAT')}</b><small>${placement ? subtitle : `${mode} · ${FINISH_TEXT}`}</small>`;
         if (placement) { head.classList.add('br-pack-head'); head.append(title); }
         else head.append(left, title, right);
         const stats = document.createElement('div');
@@ -148,9 +126,7 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
         /** A figure of the duel itself (not per driver): the label and the value side by side across the sheet. */
         const single = (label: string, value: string) => `<p class="br-single"><span>${label}</span><b>${value}</b></p>`;
         stats.innerHTML = [
-          data.rule === 'sp' ? row(`${Math.round(data.sp[0] * 100)}%`, 'FINAL SP', `${Math.round(data.sp[1] * 100)}%`) : '',
           placement ? '' : row(`${Math.round(data.maxLead[0])} m`, 'LONGEST LEAD', `${Math.round(data.maxLead[1])} m`),
-          placement ? '' : row(String(data.hits[0]), 'CRASHES', String(data.hits[1])),
           single('CONTACTS', String(data.contacts)),
           single('DRIFT POINTS', `${Math.round(data.driftPoints).toLocaleString('en-US')} pts · ${data.drifts} ${data.drifts === 1 ? 'drift' : 'drifts'}`),
           single('BEST DRIFT', `${Math.round(data.bestDrift).toLocaleString('en-US')} pts`),
@@ -160,7 +136,7 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
         list.className = 'br-actions';
         ACTIONS.forEach((action, index) => {
           const item = document.createElement('li');
-          item.textContent = data.story ? (action.id === 'other' ? 'EPISÓDIOS' : action.id === 'rematch' ? 'REVANCHE' : action.label) : action.label;
+          item.textContent = data.rule === 'grid' && action.id === 'rematch' ? 'REPETIR PISTA' : action.label;
           item.addEventListener('click', () => { selected = index; paint(); choose(); });
           list!.append(item);
         });
@@ -173,12 +149,6 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
           typer = window.setInterval(() => { talk.update(0.03); if (talk.done) window.clearInterval(typer); }, 30);
         }
         sheet.append(stats, list);
-        if (data.unlock) {
-          const unlock = document.createElement('div');
-          unlock.className = 'br-unlock';
-          unlock.textContent = data.unlock;
-          sheet.append(unlock);
-        }
         root.append(sheet);
         paint();
         sheetOpen = true;

@@ -1,43 +1,24 @@
-/**
- * Circuits: the coast road (the original course), a mountain pass run downhill at night (touge), a cherry-blossom
- * downhill on a rugged mountain road (sakura, R268), a skyway of high bridges and circular loops over the sea
- * (shiosai, R287), a night run
- * through Miami, a dead-straight six-lane highway through a city at night (an acceleration run) and an underground
- * expressway, one tube almost from end to end (underground, R305), and an avenue under an elevated train line with
- * an abandoned station and wagons on the road (ghostline, R357). Each one has
- * its own centreline, road width, lanes, stages and clock scale; the courses (difficulty levels, courses.ts)
- * apply on top of any circuit, and a circuit may give each course its own take (`courses`: the highway's wrong-way
- * runs).
- *
- * `selectCircuit` swaps the live bindings in stages.ts, track.ts, traffic.ts and the road limits of the drift
- * director, so the rules, the physics, the scenery and the HUD all follow the selected circuit.
- * DOM-free: the tests and the simulation can use it.
- */
 import { installTracks } from './content/roads';
+/** The playable circuit and the track, stages and course settings shared by each mode. */
 import { content } from './content/catalog';
-import { COAST_STAGES, setStages, type Stage } from './stages';
-import { COAST_PROFILE, COAST_TRACK, createTrack, setActiveTrack, type RoadProfile, type Track } from './track';
-import { gradeElevation, pieceHeading, smoothstep, stagesByLength, stagesOf, type Piece } from './trackPieces';
-import { COAST_LANES, setLanes } from './traffic';
+import { setStages, type Stage } from './stages';
+import { COAST_PROFILE, setActiveTrack, type RoadProfile, type Track } from './track';
+import { gradeElevation, smoothstep, stagesByLength, stagesOf, type Piece } from './trackPieces';
+import { setLanes } from './traffic';
 import { COMMON } from './physics/handling';
 import { COURSES, getCourse, variantCourse, type CourseConfig, type CourseVariant } from './courses';
-import type { TimeOfDay } from './render/atmosphere';
 import { setRoadObstacles, wagonCut, type RoadObstacle } from './obstacles';
-import { expresswayDividers } from './expresswayDividers';
-import { createHeartRoad, heartStages, HEART_LENGTH, type HeartRoad, type HeartRoadId } from './heartRoads';
-import { KUROTAKE } from './kurotake';
 
-import { grandPrix, type GrandPrixId } from './tracks/grandPrix';
-import { JAPAN_EXPRESSWAYS, type ExpresswayId } from './tracks/japanExpressways';
-import { C1_INNER } from './tracks/c1Inner';
-import { KASUMI_EXPRESSWAY } from './tracks/kasumiExpressway';
-import { AONAMI_CROSSWAY } from './tracks/aonamiCrossway';
-import { YUKIMINE } from './tracks/yukimine';
-import { VALBRUME } from './tracks/valbrume';
+import type { GrandPrixId } from './tracks/grandPrix';
+import type { ExpresswayId } from './tracks/japanExpressways';
 import { FORJA_SOLAR } from './tracks/forjaSolar';
-import { AUTUMN_RING } from './autumnRing';
+import { REINO_VULCAO } from './tracks/reinoVulcao';
+import { REINO_SELVA } from './tracks/reinoSelva';
+import { REINO_NUVENS } from './tracks/reinoNuvens';
+import { REINO_GELO } from './tracks/reinoGelo';
 
-export type CircuitId = ExpresswayId | GrandPrixId | 'c1-inner' | 'kasumi-expressway' | 'aonami-crossway' | 'autumn-ring-mini' | 'coast' | 'touge' | 'yukimine' | 'valbrume' | 'forja-solar' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
+import { ARCADE_CIRCUITS, type ArcadeCircuitId } from './tracks/arcadeCircuits';
+export type CircuitId = ArcadeCircuitId | ExpresswayId | GrandPrixId | 'c1-inner' | 'kasumi-expressway' | 'aonami-crossway' | 'autumn-ring-mini' | 'coast' | 'touge' | 'yukimine' | 'valbrume' | 'forja-solar' | 'reino-vulcao' | 'reino-selva' | 'reino-nuvens' | 'reino-gelo' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline';
 
 export interface CircuitConfig {
   id: CircuitId;
@@ -58,7 +39,6 @@ export interface CircuitConfig {
   /** Multiplies the course's clock: seconds at the start and at each checkpoint. */
   timeScale: { start: number; bonus: number };
   /** Time of day of the circuit used in gameplay. */
-  defaultTime: TimeOfDay;
   /** Start banner and finish banner texts. */
   startBanner: [string, string];
   finishBanner: [string, string];
@@ -96,7 +76,6 @@ export interface CircuitConfig {
   packedSnow?: boolean;
   /** Open-sided roofs keep precipitation off the road without triggering tunnel lighting or reverb. */
   snowShelter?: readonly { start: number; end: number }[];
-  heartRoad?: HeartRoad;
   lapLength?: number;
 }
 
@@ -663,251 +642,24 @@ const GHOSTLINE_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
 
 // ------------------------------------------------------------------ registry
 
-function lazyTrack(build: () => Track): () => Track {
-  let track: Track | null = null;
-  return () => (track ??= build());
-}
+const playable = [FORJA_SOLAR, REINO_VULCAO, REINO_SELVA, REINO_NUVENS, REINO_GELO, ...ARCADE_CIRCUITS];
+const authoredCircuits = installTracks(playable);
+export const CIRCUITS: readonly CircuitConfig[] = authoredCircuits.filter(track => playable.some(base => base.id === track.id));
+export let CIRCUIT = CIRCUITS[0];
 
-function heartCircuit(id: HeartRoadId): CircuitConfig {
-  const coast = id === 'lunar-coast';
-  const casino = id === 'cassino-laguna';
-  const heartRoad = createHeartRoad(id);
-  const name = casino ? 'CASSINO LAGUNA' : coast ? 'ECLIPSE SHORES' : 'STARFALL RANGE';
-  return {
-    id, name, jp: casino ? 'カジノ・ラグーナ' : coast ? '月光海岸' : '天文台峠',
-    tag: 'TAXI RUSH · 分岐', place: casino ? 'LAGUNA BAY' : coast ? 'ATLANTIC COAST' : 'MOUNTAIN RANGE',
-      text: casino ? 'Five stages past neon casinos, boats in the marina, and elevated roads over an open lagoon.'
-        : coast ? 'Five stages through salt flats, coastal canals, and cliffs above the Atlantic.'
-        : 'Five stages through pine forests, mountain passes, lakes, and observatories.',
-    accent: casino ? '#ffba62' : coast ? '#69e2e5' : '#d69cff', stages: heartStages(id), heartRoad,
-    profile: { roadHalfWidth: 8.2, shoulderHalfWidth: 9.0, edgeLineOffset: 7.9, railOffset: 9.6, length: HEART_LENGTH, gradeShare: 0.55 },
-    track: () => heartRoad.track, lanes: COAST_LANES,
-    trafficScale: casino ? 0.9 : coast ? 0.8 : 0.65, timeScale: { start: 0.94, bonus: 0.87 },
-    defaultTime: 'day', startBanner: [name, 'TAXI RUSH'], finishBanner: ['FINISH', name],
-    previewShare: [0.045, 0.225, 0.43, 0.66, 0.84], tunnels: [], tunnelHill: false,
-  };
-}
-
-export const CIRCUITS: readonly CircuitConfig[] = installTracks([
-  {
-    id: 'coast', name: 'COSTA ROSSA', jp: 'コスタ・ロッサ', tag: 'SEASIDE · 海岸線', place: 'RIVIERA · ITALIA', accent: '#29e7ff',
-    text: 'Follow 17.5 km of fast coastal turns through a mountain pass, sea cliffs, and the red cape.',
-    stages: COAST_STAGES, profile: COAST_PROFILE, track: () => COAST_TRACK, lanes: COAST_LANES,
-    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'day',
-    startBanner: ['COSTA ROSSA', 'RIVIERA AZZURRA · ITALIA'], finishBanner: ['TRAGUARDO', 'LA STRADA È TUA'],
-    previewShare: [0.035, 0.437, 0.666, 0.86, 0.2],
-    tunnelHill: true,
-    tunnels: [
-      { start: 5150, end: 5600, name: 'GALLERIA SAN ROCCO', jp: 'サン・ロッコ・トンネル' },
-      { start: 11850, end: 12300, name: 'GALLERIA DEL CAPO', jp: 'カーポ・トンネル' },
-    ],
-  },
-  {
-    id: 'touge', name: 'TSUKIMI TOUGE', jp: '月見峠ダウンヒル', tag: 'DOWNHILL · 峠', place: 'MOUNTAINS · JAPAN', accent: '#ffe14d',
-    text: 'A narrow mountain descent with five numbered hairpins and broad switchbacks through the birch forest.',
-    stages: TOUGE_STAGES, profile: TOUGE_PROFILE, lanes: [-2.7, 2.7],
-    track: lazyTrack(() => createTrack({
-      heading: pieceHeading(-300, TOUGE_LENGTH + 900, TOUGE_PIECES, 30),
-      elevation: gradeElevation(-300, TOUGE_LENGTH + 900, 330, tougeGrade),
-      start: -300, end: TOUGE_LENGTH + 800, step: 2,
-    })),
-    // A pure drift downhill: no traffic on any course, the levels only change the clock (the pass's own runs, R244).
-    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'day',
-    courses: TOUGE_COURSES,
-    startBanner: ['TSUKIMI TOUGE', 'DOWNHILL · 月見峠'], finishBanner: ['GOAL', 'MIZUUMI · 湖畔'],
-    previewShare: [0.04, 0.33, 0.56, 0.8, 0.18],
-    tunnelHill: true,
-    tunnels: [
-      { start: 4300, end: 4650, name: 'SHIRAKABA TUNNEL', jp: '白樺トンネル' },
-      { start: 7300, end: 7650, name: 'KOHAN TUNNEL', jp: '湖畔トンネル' },
-    ],
-  },
-  {
-    id: 'sakura', name: 'HANAFUBUKI TOUGE', jp: '花吹雪峠ダウンヒル', tag: 'SAKURA DOWNHILL · 桜', place: 'KASUMI-DAKE · JAPAN', accent: '#ff8fc8',
-    text: 'Drift through 12.9 km of cherry blossoms, wide uneven roads, switchbacks, blind crests, and petals blowing across the asphalt.',
-    stages: SAKURA_STAGES, profile: SAKURA_PROFILE, lanes: SAKURA_LANES,
-    track: lazyTrack(() => createTrack({
-      heading: pieceHeading(-300, SAKURA_LENGTH + 900, SAKURA_PIECES, 30),
-      elevation: sakuraElevation,
-      start: -300, end: SAKURA_LENGTH + 800, step: 2,
-    })),
-    // A pure drift downhill: no traffic on any course, the levels only change the clock.
-    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'day',
-    courses: SAKURA_COURSES,
-    startBanner: ['HANAFUBUKI TOUGE', 'DOWNHILL · 花吹雪峠'], finishBanner: ['GOAL', 'HANAMI VALLEY · 花見谷'],
-    previewShare: [0.05, 0.27, 0.52, 0.76, 0.16],
-    tunnelHill: true,
-    // Through a spur after the switchbacks, and under the last ridge before the valley floor.
-    tunnels: [
-      { start: 5420, end: 5780, name: 'KASUMI TUNNEL', jp: '霞トンネル' },
-      { start: 11560, end: 11920, name: 'SAKURAZAKA TUNNEL', jp: '桜坂トンネル' },
-    ],
-  },
-  KUROTAKE, YUKIMINE, VALBRUME, FORJA_SOLAR,
-  {
-    id: 'shiosai', name: 'SHIOSAI SKYWAY', jp: '潮騒スカイウェイ', tag: 'SEA BRIDGES · 海の橋', place: 'KAZEURA-WAN · JAPAN', accent: '#4ff0d2',
-    text: 'Four stages over the sea with 11 loops, six hairpins, four major bridge spans, and two island tunnels.',
-    stages: SHIOSAI_STAGES, profile: SHIOSAI_PROFILE, lanes: SHIOSAI_LANES,
-    track: lazyTrack(() => createTrack({
-      heading: pieceHeading(-300, SHIOSAI_LENGTH + 900, SHIOSAI_PIECES, 30),
-      elevation: shiosaiElevation,
-      start: -300, end: SHIOSAI_LENGTH + 800, step: 2,
-    })),
-    // A pure drift run over the bridges: no traffic on any course, the levels only change the clock.
-    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'day',
-    courses: SHIOSAI_COURSES,
-    startBanner: ['SHIOSAI SKYWAY', 'SEA BRIDGES · 潮騒'], finishBanner: ['GOAL', 'ISARIBI BAY · 漁火湾'],
-    previewShare: [0.165, 0.35, 0.64, 0.77, 0.115],
-    tunnelHill: true,
-    seaLevel: 0,
-    // Through the two islands (the generator's calm stretches, kept clear of the main spans).
-    tunnels: [
-      { start: 5280, end: 5640, name: 'HOTARU-JIMA TUNNEL', jp: '蛍島トンネル' },
-      { start: 11120, end: 11480, name: 'UOMI TUNNEL', jp: '魚見トンネル' },
-    ],
-  },
-  {
-    id: 'miami', name: 'MIDNIGHT MIAMI', jp: 'ミッドナイト・マイアミ', tag: 'OCEAN DRIVE · 海岸通り', place: 'MIAMI · FLORIDA', accent: '#ff2d95',
-    text: 'Drift along Miami’s palm-lined Ocean Drive, cross the bay, and head past Brickell to Key Biscayne.',
-    stages: MIAMI_STAGES, profile: MIAMI_PROFILE, lanes: COAST_LANES,
-    track: lazyTrack(() => createTrack({
-      heading: pieceHeading(-300, MIAMI_LENGTH + 900, MIAMI_PIECES, 60),
-      elevation: miamiElevation,
-      start: -300, end: MIAMI_LENGTH + 800, step: 2,
-    })),
-    trafficScale: 1, timeScale: { start: 0.95, bonus: 0.9 }, defaultTime: 'day',
-    startBanner: ['MIDNIGHT MIAMI', 'OCEAN DRIVE · SOUTH BEACH'], finishBanner: ['FINISH', 'KEY BISCAYNE'],
-    previewShare: [0.04, 0.3, 0.5, 0.74, 0.2],
-    tunnelHill: false,
-    tunnels: [
-      { start: 4200, end: 4650, name: 'BAYFRONT TUNNEL', jp: 'ベイフロント・トンネル' },
-      { start: 8200, end: 8600, name: 'BRICKELL UNDERPASS', jp: 'ブリッケル・アンダーパス' },
-    ],
-  },
-  {
-    id: 'highway', name: 'NEON HIGHWAY', jp: 'ネオン・ハイウェイ', tag: 'STRAIGHT · 直線', place: 'AKARI CITY · JAPAN', accent: '#ff8a1e',
-    text: 'An 11 km, six-lane straight through the city, past glass towers, the harbor bridge, and an elevated expressway.',
-    stages: HIGHWAY_STAGES, profile: HIGHWAY_PROFILE, lanes: HIGHWAY_LANES,
-    track: lazyTrack(() => createTrack({
-      heading: () => 0,
-      elevation: highwayElevation,
-      start: -300, end: HIGHWAY_LENGTH + 800, step: 2,
-    })),
-    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'day',
-    startBanner: ['NEON HIGHWAY', 'AKARI CITY · 灯り市'], finishBanner: ['GOAL', 'FINAL MILE'],
-    previewShare: [0.03, 0.27, 0.5, 0.7, 0.9],
-    tunnelHill: false,
-    // A covered stretch between the glass towers (the canyon's lid park) and the underpass under the last block.
-    tunnels: [
-      { start: 2760, end: 3070, name: 'CANYON COVER', jp: 'キャニオン・カバー' },
-      { start: 9300, end: 9750, name: 'AKARI UNDERPASS', jp: '灯りアンダーパス' },
-    ],
-    courses: HIGHWAY_COURSES,
-    straight: true,
-  },
-  {
-    id: 'underground', name: 'INFINITA UNDERGROUND EXPRESSWAY', jp: '無限地下高速', tag: 'UNDERGROUND · 地下', place: 'AKARI CITY · SUBSOLO', accent: '#ffb21e',
-    text: 'A 13.8 km underground expressway below Akari City, with long straights, short rough bends, and four traffic levels.',
-    stages: UNDERGROUND_STAGES, profile: UNDERGROUND_PROFILE, lanes: UNDERGROUND_LANES,
-    track: lazyTrack(() => createTrack({
-      heading: pieceHeading(-300, UNDERGROUND_LENGTH + 900, UNDERGROUND_PIECES, 36),
-      elevation: undergroundElevation,
-      start: -300, end: UNDERGROUND_LENGTH + 800, step: 2,
-    })),
-    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'day',
-    courses: UNDERGROUND_COURSES,
-    startBanner: ['INFINITA UNDERGROUND', 'EXPRESSWAY · 無限地下高速'], finishBanner: ['GOAL', 'LAST LIGHT · 出口の光'],
-    // One spot per run (four): the portal, the river dive, a rough S, the canal dive.
-    previewShare: [0.03, 0.39, 0.47, 0.62],
-    tunnelHill: false,
-    // One tube from the portal past the start line to the one before the goal.
-    tunnels: [
-      { start: 200, end: 13620, name: 'INFINITA TUNNEL', jp: '無限トンネル' },
-    ],
-    tunnelRush: 1,
-    wallNote: 'WALL HIT',
-    streetLevel: 0,
-  },
-  {
-    id: 'ghostline', name: 'GHOST LINE', jp: 'ゴースト・ライン', tag: 'EL TRAIN · 高架鉄道', place: 'BRICKPORT · EUA', accent: '#9cff57',
-    text: 'Drive 13.1 km beneath elevated tracks through Brickport, past brick buildings, a freight yard, and abandoned railcars on Vesper Street.',
-    stages: GHOSTLINE_STAGES, profile: GHOSTLINE_PROFILE, lanes: GHOSTLINE_LANES,
-    track: lazyTrack(() => createTrack({
-      heading: pieceHeading(-300, GHOSTLINE_LENGTH + 900, GHOSTLINE_PIECES, 60),
-      elevation: ghostlineElevation,
-      start: -300, end: GHOSTLINE_LENGTH + 800, step: 2,
-    })),
-    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'day',
-    courses: GHOSTLINE_COURSES,
-    startBanner: ['GHOST LINE', 'BRICKPORT · 高架鉄道'], finishBanner: ['GOAL', 'LAST STOP · 終点'],
-    // The avenue under the El, the yard, the station shed, the station's last wagons, the last stop.
-    previewShare: [0.04, 0.31, 0.6, 0.66, 0.9],
-    tunnelHill: false,
-    // The train shed of the abandoned station (the theme draws it).
-    tunnels: [
-      { start: GHOSTLINE_STATION.start, end: GHOSTLINE_STATION.end, name: 'VESPER ST. STATION', jp: 'ヴェスパー駅跡' },
-    ],
-    obstacles: GHOSTLINE_WAGONS,
-  },
-  heartCircuit('lunar-coast'),
-  heartCircuit('night-observatory'),
-  heartCircuit('cassino-laguna'),
-  C1_INNER, KASUMI_EXPRESSWAY, AONAMI_CROSSWAY, ...JAPAN_EXPRESSWAYS, AUTUMN_RING, grandPrix('nurburgring-gp'), grandPrix('monaco'), grandPrix('suzuka'),
-]);
-
-export let CIRCUIT: CircuitConfig = CIRCUITS[0];
-
-const HEART_CIRCUITS = CIRCUITS.filter(circuit => circuit.heartRoad);
-const OPEN_CIRCUITS = CIRCUITS.filter(circuit => !circuit.heartRoad && !circuit.lapLength);
-const STANDARD_CIRCUITS = OPEN_CIRCUITS.filter(circuit => !circuit.pointToPointOnly);
-// Studio additions enter this selector once their layout meets both duel requirements.
-const POINT_TO_POINT_CIRCUITS = OPEN_CIRCUITS.map(circuit => {
-  if (circuit.id === 'kurotake') return { ...circuit, lanes: [-3.8, 0, 3.8] };
-  if (circuit.id !== 'touge') return circuit;
-  // The duel uses the longer descent. Keep the timed pass and its four checkpoint clocks intact.
-  const scale = 1.3;
-  const length = Math.round(circuit.profile.length * scale);
-  return {
-    ...circuit,
-    text: 'Three lanes from Tsukimi Summit to Lake Mizuumi, with longer approaches into the hairpins and forest switchbacks.',
-    profile: { ...circuit.profile, length },
-    stages: stagesByLength(circuit.stages.map(s => [s.id, s.name, s.jp, Math.round(s.length * scale)])),
-    tunnels: circuit.tunnels.map(t => ({ ...t, start: t.start * scale, end: t.end * scale })),
-    lanes: [-3.45, 0, 3.45],
-    track: lazyTrack(() => {
-      const original = circuit.track();
-      return createTrack({ start: -320, end: length + 800, step: original.step,
-        heading: s => original.heading(s / scale), elevation: s => original.elevation(s / scale) });
-    }),
-  };
-}).filter(circuit => circuit.profile.length >= 10000 && circuit.lanes.length >= 3);
-const LAP_CIRCUITS = CIRCUITS.filter(circuit => circuit.lapLength);
-
-export type CircuitGroup = boolean | 'laps' | 'race';
-export const circuitGroup = (game: string): CircuitGroup => game === 'race4' ? 'race' : game === 'race' || game === 'laps' ? game : game === 'heart';
-
-export function circuitsForMode(group: CircuitGroup): readonly CircuitConfig[] {
-  if (group === 'race') return POINT_TO_POINT_CIRCUITS;
-  return group === 'laps' ? LAP_CIRCUITS : group ? HEART_CIRCUITS : STANDARD_CIRCUITS;
-}
-
-export function circuitForMode(id: string | undefined, group: CircuitGroup): CircuitConfig {
-  const choices = circuitsForMode(group);
-  return choices.find(circuit => circuit.id === id) ?? choices[0];
-}
-
-export function getCircuit(id: string | null | undefined): CircuitConfig {
+export function getCircuit(id?: string | null): CircuitConfig {
   return CIRCUITS.find(circuit => circuit.id === id) ?? CIRCUITS[0];
 }
 
 /** Make `id` the circuit every module uses (stages, centreline, road width, lanes, drift road limits). */
-export function selectCircuit(id: string | null | undefined, group?: CircuitGroup): CircuitConfig {
-  const circuit = group === undefined ? getCircuit(id) : circuitForMode(id ?? undefined, group);
+export function selectCircuit(id?: string | null): CircuitConfig {
+  const preview = typeof location !== 'undefined' && location.pathname.startsWith('/preview/');
+  const circuit = (preview && authoredCircuits.find(track => track.id === id)) || getCircuit(id);
   CIRCUIT = circuit;
   setStages(circuit.stages);
   setActiveTrack(circuit.track(), circuit.profile);
   setLanes(circuit.lanes, circuit.profile.railOffset);
-  setRoadObstacles([...(circuit.obstacles ?? []), ...expresswayDividers(circuit)]);
+  setRoadObstacles(circuit.obstacles ?? []);
   // The carve law starts steering away from the edge 2.4 m inside it; off-road begins 0.6 m inside.
   COMMON.edgeStart = circuit.profile.roadHalfWidth - 2.4;
   COMMON.offRoadLateral = circuit.profile.roadHalfWidth - 0.6;

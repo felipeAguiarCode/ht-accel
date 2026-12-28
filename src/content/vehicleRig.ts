@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import type { CarConfig } from '../game';
 import { content } from './catalog';
 
-export type PaintModel = Pick<CarConfig, 'id' | 'taxiBase' | 'fixedPaint'>;
+export type PaintModel = Pick<CarConfig, 'id' | 'fixedPaint'>;
 export const paintMaterials: Record<string, string> = {
   f40: 'material',
   '458': 'Body_Color',
   aventador: 'Body',
 };
 export function paintMaterialOf(car: PaintModel, base = content.cars[car.id]?.base ?? car.id): string {
-  return car.taxiBase === 'mclaren-f1lm' ? 'Body' : (paintMaterials[car.taxiBase ?? base] ?? 'rc_paint');
+  return paintMaterials[base] ?? 'rc_paint';
 }
 
 /** Use child-index paths since GLBs may have repeated or unnamed nodes. Resolve before changing the tree. */

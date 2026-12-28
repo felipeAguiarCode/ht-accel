@@ -1,7 +1,7 @@
 #garage-showroom {
   --gs-edge: clamp(1rem, 3.2vw, 3.8rem);
-  --gs-line: #c6ddea41;
-  --gs-glass: #0b121bee;
+  --gs-line: #8da9d453;
+  --gs-glass: #101326f2;
   position: fixed;
   inset: 0;
   z-index: 24;
@@ -49,7 +49,7 @@
 #garage-showroom :is(button, select):hover:not(:disabled) { border-color: #daeaf4a0; }
 #garage-showroom :is(button, select):focus-visible { outline: 2px solid #effaff; outline-offset: 2px; }
 #garage-showroom :is(button, select):disabled { opacity: .62; cursor: default; }
-#garage-showroom button[aria-pressed="true"] { background: #eaf6ff; color: #09131c; border-color: #eaf6ff; }
+#garage-showroom button[aria-pressed="true"] { background: #743223; color: #fff7ee; border-color: #ffae69; }
 #garage-showroom .gs-back { padding-inline: 0; min-height: 1.8rem; border: 0; background: transparent; }
 .gs-catalog { display: flex; gap: .6rem; }
 .gs-catalog label { min-width: clamp(7rem, 12vw, 13rem); }
@@ -73,6 +73,17 @@
 .gs-tabs { display: grid; grid-template-columns: 1fr 1fr; }
 #garage-showroom .gs-tabs button { border: 0; border-bottom: 1px solid var(--gs-line); }
 .gs-fields { display: grid; gap: .7rem; max-height: 49vh; overflow: auto; padding: .75rem; }
+.gs-liveries {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem;
+  border: 0; margin: 0; padding: 0; min-width: 0;
+}
+.gs-liveries legend { padding: 0; margin-bottom: .25rem; color: #e2edf5; font-size: .71rem; font-weight: 700; }
+#garage-showroom .gs-liveries button {
+  display: grid; align-content: start; min-width: 0; width: 100%; padding: 0;
+  gap: .2rem; font-size: .67rem; text-align: center; overflow-wrap: anywhere;
+}
+.gs-liveries img { display: block; width: 100%; min-height: 30px; object-fit: contain; background: #223047; }
+.gs-liveries span { padding: 0 .16rem .25rem; }
 .gs-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
 .gs-parts p { grid-column: 1 / -1; margin: 0; font-size: .8rem; }
 .gs-footer { left: var(--gs-edge); right: calc(var(--gs-edge) + 10rem); bottom: calc(var(--gs-edge) * .72); }

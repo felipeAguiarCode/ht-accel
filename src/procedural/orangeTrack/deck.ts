@@ -1,81 +1,127 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RAIL_OFFSET, ROAD_HALF_WIDTH } from '../../track';
-import { canvasTexture, getRibbon, hash, roadSection, type Chunk, type Materials } from '../../world/common';
+import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../../track';
+import { addInstances, getMatrix, roadSection, type Chunk, type Materials } from '../../world/common';
+import { trackLivery } from './livery';
+import { mouldGrain, mouldedMaterial, mouldedUniforms, UNDERSIDE, type MouldedUniforms } from './surface';
 
-const MODULE = 76;
+/**
+ * Side wall of the track, moulded in one piece with the deck (R402): from the rail line, metres out and up. The foot
+ * is a tight curve, so a car scraping the rail keeps its tyres on the deck; the top rolls outwards into a round lip.
+ */
+export const WALL_PROFILE: readonly (readonly [number, number])[] = [
+  [-.42, 0], [-.26, .012], [-.13, .05], [-.03, .13], [.05, .26], [.105, .42], [.14, .6], [.16, .78], [.17, .94],
+  [.19, 1.04], [.25, 1.135], [.34, 1.175], [.44, 1.165], [.53, 1.105], [.58, 1.01], [.585, .89],
+];
+/** Hull under the deck, from the outside of the lip to the middle. */
+const HULL: readonly (readonly [number, number])[] = [[.56, .1], [.56, -.8], [.5, -1.12], [-.3, -1.45]];
+const PLATE = { half: 2.3, top: -1.46, bottom: -1.68 };
 
-export function orangeDeckMaterials(): Materials {
-  const grain = canvasTexture(128, 128, ctx => {
-    const w = ctx.canvas.width, h = ctx.canvas.height;
-    ctx.fillStyle = '#ff7433';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1100; i++) {
-      const value = hash(i * 13 + 51);
-      ctx.fillStyle = i % 3 ? `rgba(99,26,13,${.025 + value * .068})` : 'rgba(255,233,174,.12)';
-      ctx.fillRect(hash(i * 71 + 5) * w, hash(i * 39 + 17) * h, .5 + value * 1.3, 1 + value * 4);
-    }
+const CLIP = new THREE.BoxGeometry(1, 1, 1);
+
+/** Distances of each point of a profile along it, measured from the rail line on the flat part of the wall. */
+function along(profile: readonly (readonly [number, number])[], from: number): number[] {
+  let run = from;
+  return profile.map(([x, y], index) => {
+    if (index) run += Math.hypot(x - profile[index - 1][0], y - profile[index - 1][1]);
+    return run;
   });
-  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
-  grain.colorSpace = THREE.SRGBColorSpace;
-  grain.anisotropy = 8;
-  const road = new THREE.MeshStandardMaterial({ map: grain, color: 0xffffff, roughness: .61 });
-  road.userData.proceduralSurface = true;
-  const lip = new THREE.MeshStandardMaterial({ color: '#ef5a25', roughness: .42, side: THREE.DoubleSide });
-  const orangeShoulder = new THREE.MeshStandardMaterial({ color: '#ea672f', roughness: .62 });
+}
+const WALL_RUN = along(WALL_PROFILE, WALL_PROFILE[0][0]);
+
+/** A strip that follows the road through `profile` (offset, height, across); `across` goes to the UVs of the surface. */
+function mould(start: number, end: number, profile: readonly (readonly [number, number, number])[], step: number): THREE.BufferGeometry {
+  const steps = Math.ceil((end - start) / step), columns = profile.length;
+  const positions = new Float32Array((steps + 1) * columns * 3), uvs = new Float32Array((steps + 1) * columns * 2);
+  const indices: number[] = [];
+  const point = new THREE.Vector3();
+  for (let i = 0; i <= steps; i++) {
+    const s = THREE.MathUtils.lerp(start, end, i / steps);
+    const sample = getRoadSample(s);
+    profile.forEach(([offset, height, across], column) => {
+      const at = i * columns + column;
+      sceneryPoint(sample, offset, point);
+      positions.set([point.x, point.y + height, point.z], at * 3);
+      uvs.set([across / 7, s / 7], at * 2);
+      if (i < steps && column < columns - 1) indices.push(at, at + columns, at + 1, at + 1, at + columns, at + columns + 1);
+    });
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Both walls and the hull of a stretch of track, for the moulded surface. */
+export function trackWalls(start: number, end: number, step = 3): THREE.BufferGeometry {
+  const rail = RAIL_OFFSET, under = rail + UNDERSIDE;
+  const wall: [number, number, number][] = [[ROAD_HALF_WIDTH - .05, -.004, ROAD_HALF_WIDTH - .05],
+    ...WALL_PROFILE.map(([x, y], index): [number, number, number] => [rail + x, y, rail + WALL_RUN[index]])];
+  // Left to right as the road is drawn: the walls face up on both sides, the hull down.
+  const mirror = (profile: [number, number, number][]) => profile.map(([x, y, across]): [number, number, number] => [-x, y, -across]).reverse();
+  const half = [WALL_PROFILE[WALL_PROFILE.length - 1], ...HULL].map(([x, y]): [number, number, number] => [rail + x, y, under + 1]);
+  const hull = [...half, ...half.map(([x, y, across]): [number, number, number] => [-x, y, across]).reverse()];
+  const parts = [mould(start, end, wall, step), mould(start, end, mirror(wall), step),
+    mould(start, end, hull, step)];
+  const merged = mergeGeometries(parts);
+  parts.forEach(part => part.dispose());
+  return merged;
+}
+
+/** Materials of the track of a circuit; `uniforms.deckGlow` follows the time of day. */
+export function orangeDeckMaterials(circuit: string): { materials: Materials; uniforms: MouldedUniforms } {
+  const { lapLength } = ROSSO_TRACK;
+  const course = { length: TOTAL_LENGTH, lapLength };
+  const livery = trackLivery(circuit, course, distance => ROSSO_TRACK.curvature(distance));
+  const uniforms = mouldedUniforms(livery, ROAD_HALF_WIDTH, RAIL_OFFSET, course);
+  const grain = mouldGrain();
   return {
-    road, orangeShoulder, orangeLip: lip,
-    orangeFascia: new THREE.MeshStandardMaterial({ color: '#a53520', roughness: .55, side: THREE.DoubleSide }),
-    orangeJoint: new THREE.MeshStandardMaterial({ color: '#a24d2e', roughness: .81 }),
-    orangeInsert: new THREE.MeshStandardMaterial({ color: '#1070a3', roughness: .57, side: THREE.DoubleSide }),
-    orangeReflector: new THREE.MeshStandardMaterial({ color: '#d8fcff', roughness: .54, emissive: '#2192bc', emissiveIntensity: .32 }),
+    uniforms,
+    materials: {
+      road: mouldedMaterial(uniforms, { map: grain }),
+      trackWall: mouldedMaterial(uniforms, { map: grain, side: THREE.DoubleSide }),
+      orangeShoulder: new THREE.MeshStandardMaterial({ color: '#8d3a1c', roughness: .6 }),
+      // The gates and arches keep the orange plastic of their own.
+      orangeLip: new THREE.MeshStandardMaterial({ color: '#fa6122', roughness: .34, side: THREE.DoubleSide }),
+      orangeReflector: new THREE.MeshStandardMaterial({ color: '#d8fcff', roughness: .54, emissive: '#2192bc', emissiveIntensity: .32 }),
+      trackConnector: new THREE.MeshStandardMaterial({ color: '#173f9d', roughness: .5, side: THREE.DoubleSide }),
+      trackClip: new THREE.MeshStandardMaterial({ color: '#1b2029', roughness: .7 }),
+    },
   };
 }
 
-export function addOrangeDeck(chunk: Chunk, materials: Materials): void {
+export function addOrangeDeck(chunk: Chunk, materials: Materials, piece: number, step = 3): void {
   const { start, end, group } = chunk;
-  const edge = RAIL_OFFSET;
-  const sections = new Map<string, { material: THREE.Material; geometry: THREE.BufferGeometry[] }>();
-  const add = (name: string, geometry: THREE.BufferGeometry, material: THREE.Material) => {
-    const section = sections.get(name) ?? { material, geometry: [] };
-    section.geometry.push(geometry);
-    sections.set(name, section);
-  };
-  add('moulded track shell', roadSection(start, end, [
-    [-edge - .56, .13], [-edge - .56, -.64], [-edge - .14, -1.16], [-edge + .55, -1.45],
-    [edge - .55, -1.45], [edge + .14, -1.16], [edge + .56, -.64], [edge + .56, .13],
-  ], 3), materials.orangeFascia);
+  const walls = new THREE.Mesh(trackWalls(start, end, step), materials.trackWall);
+  walls.name = 'moulded track walls';
+  walls.receiveShadow = true;
+  group.add(walls);
 
-  for (const sign of [-1, 1]) {
-    const rim = (s: number) => sign * s;
-    add('raised orange edge', roadSection(start, end, [
-      [rim(edge - .10), -.16], [rim(edge + .02), .69], [rim(edge + .15), .84],
-      [rim(edge + .38), .84], [rim(edge + .52), .67], [rim(edge + .56), .02],
-    ], 3), materials.orangeLip);
-    for (let at = Math.floor((start - 3) / MODULE) * MODULE; at < end + 3; at += MODULE) {
-      const from = Math.max(start, at - 2.2), to = Math.min(end, at + 2.2);
-      if (from >= to) continue;
-      add('blue panel connector', roadSection(from, to, [
-        [rim(edge + .03), .70], [rim(edge + .13), .87], [rim(edge + .40), .87],
-        [rim(edge + .55), .69], [rim(edge + .57), .30],
-      ], 1.1), materials.orangeInsert);
-      const a = Math.max(start, at + 4), b = Math.min(end, at + 7.5);
-      if (a < b) add('white edge reflector', roadSection(a, b, [
-        [rim(edge + .102), .77], [rim(edge + .155), .855],
-      ], 1.2), materials.orangeReflector);
+  // Seen from the decks below: the plate that joins two pieces, and the clips along the outside of the lip.
+  const plates: THREE.BufferGeometry[] = [];
+  const clips: THREE.Matrix4[] = [];
+  const reach = RAIL_OFFSET - 1.1;
+  for (let index = Math.floor((start - PLATE.half) / piece); index * piece < end + PLATE.half; index++) {
+    const joint = index * piece;
+    const from = Math.max(start, joint - PLATE.half), to = Math.min(end, joint + PLATE.half);
+    if (from < to) plates.push(roadSection(from, to, [[-reach - .2, PLATE.top], [-reach, PLATE.bottom], [reach, PLATE.bottom], [reach + .2, PLATE.top]], 2.3));
+    for (let part = 0; part < 4; part++) {
+      const at = joint + (part + .5) * piece / 4;
+      if (at < start || at >= end) continue;
+      for (const side of [-1, 1]) {
+        clips.push(getMatrix(at, side * (RAIL_OFFSET + .60), .74, new THREE.Vector3(.13, .52, .62)),
+          getMatrix(at, side * (RAIL_OFFSET + .71), .92, new THREE.Vector3(.2, .17, .3)));
+      }
     }
   }
-  for (let at = Math.floor(start / MODULE) * MODULE; at < end; at += MODULE) {
-    const from = Math.max(start, at), to = Math.min(end, at + .21);
-    const width = ROAD_HALF_WIDTH - .04;
-    if (from < to) add('flush panel seam', getRibbon(from, to, -width, width, .009, .3), materials.orangeJoint);
+  if (plates.length) {
+    const plate = new THREE.Mesh(plates.length > 1 ? mergeGeometries(plates) : plates[0], materials.trackConnector);
+    if (plates.length > 1) plates.forEach(part => part.dispose());
+    plate.name = 'track connector plates';
+    chunk.detail.add(plate);
   }
-  for (const [name, { material, geometry }] of sections) {
-    const merged = geometry.length === 1 ? geometry[0] : mergeGeometries(geometry);
-    if (geometry.length > 1) geometry.forEach(part => part.dispose());
-    const mesh = new THREE.Mesh(merged, material);
-    mesh.name = name;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-  }
+  const brackets = addInstances(chunk.detail, CLIP, materials.trackClip, clips);
+  if (brackets) brackets.name = 'track clips';
 }

@@ -52,7 +52,6 @@ export const MENU_ICONS = {
   effects: 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8',
   // DISPLAY.
   quality: 'M12 3 2 8.5l10 5.5 10-5.5zM2 14l10 5.5 10-5.5',
-  weather: 'M7 14H6a4 4 0 1 1 1-8 5 5 0 0 1 9 2h2a3 3 0 1 1 0 6H7m2 3-2 3m7-3-2 3m7-3-2 3',
   fullscreen: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   // DEVELOPER (R344).
   perfOverlay: 'M3 20h18M3 13h3l2.5-6 4 11 2.5-7 1.5 2H21',
@@ -67,50 +66,49 @@ export function menuIconHtml(icon: MenuIcon): string {
 }
 
 export type OptionGroup = 'game' | 'camera' | 'controller' | 'sound' | 'display' | 'developer';
-export interface MenuText { label: string; jp: string; icon: MenuIcon; hint: string }
+export interface MenuText { label: string; icon: MenuIcon; hint: string }
 
 /** The OPTIONS groups, in the order of both menus. */
 export const OPTION_GROUPS: (MenuText & { id: OptionGroup })[] = [
-  { id: 'game', label: 'GAME SETTINGS', jp: 'ゲーム設定', icon: 'game', hint: 'Style rank, gauges, and catch-up assistance.' },
-  { id: 'camera', label: 'CAMERA', jp: 'カメラ設定', icon: 'camera', hint: 'Car camera, drift camera, and camera roll in corners.' },
-  { id: 'controller', label: 'CONTROLLER', jp: '操作設定', icon: 'controller', hint: 'Keyboard, controller shift buttons, and vibration.' },
-  { id: 'sound', label: 'SOUND', jp: 'サウンド設定', icon: 'sound', hint: 'Control sound, the eurobeat radio, and the volume of music, cars, and effects.' },
-  { id: 'display', label: 'DISPLAY', jp: '画面設定', icon: 'display', hint: 'Weather and fullscreen.' },
-  { id: 'developer', label: 'DEVELOPER', jp: '開発者設定', icon: 'developer', hint: 'Frame rate and performance overlay.' },
+  { id: 'game', label: 'GAME SETTINGS', icon: 'game', hint: 'Style rank, gauges, and catch-up assistance.' },
+  { id: 'camera', label: 'CAMERA', icon: 'camera', hint: 'Camera views, drift camera, and camera roll in corners.' },
+  { id: 'controller', label: 'CONTROLLER', icon: 'controller', hint: 'Keyboard, controller shift buttons, and vibration.' },
+  { id: 'sound', label: 'SOUND', icon: 'sound', hint: 'Control sound, the eurobeat radio, and the volume of music, cars, and effects.' },
+  { id: 'display', label: 'DISPLAY', icon: 'display', hint: 'Weather and fullscreen.' },
+  { id: 'developer', label: 'DEVELOPER', icon: 'developer', hint: 'Frame rate and performance overlay.' },
 ];
 
 /** The pause's own entries and the screen titles. */
 export const PAUSE_TEXT = {
-  pause: { label: 'PAUSE', jp: '一時停止' },
-  resume: { label: 'RESUME RACE', jp: 'レース再開', icon: 'resume', hint: 'Resume the current race.' },
-  restart: { label: 'RESTART RACE', jp: 'リスタート', icon: 'restart', hint: 'Return to the starting line with the same car.' },
-  options: { label: 'OPTIONS', jp: 'オプション', icon: 'options', hint: 'Game, camera, controller, audio, display, and developer settings.' },
-  hud: { label: 'HUD', jp: '表示項目', icon: 'display', hint: 'Choose the information shown while driving.' },
-  photo: { label: 'MODO FOTO', jp: '撮影モード', icon: 'carCamera', hint: 'Fotografe a corrida pausada com a câmera do jogador ou a câmera livre.' },
-  quit: { label: 'QUIT RACE', jp: 'リタイア', icon: 'quit', hint: 'Leave the race and return to the main menu.' },
-  back: { label: 'BACK', jp: '戻る', icon: 'back', hint: 'Return to the previous menu.' },
-} satisfies Record<string, { label: string; jp: string } & Partial<MenuText>>;
+  pause: { label: 'PAUSE' },
+  resume: { label: 'RESUME RACE', icon: 'resume', hint: 'Resume the current race.' },
+  restart: { label: 'RESTART RACE', icon: 'restart', hint: 'Return to the starting line with the same car.' },
+  options: { label: 'OPTIONS', icon: 'options', hint: 'Game, camera, controller, audio, display, and developer settings.' },
+  hud: { label: 'HUD', icon: 'display', hint: 'Choose the information shown while driving.' },
+  photo: { label: 'MODO FOTO', icon: 'carCamera', hint: 'Fotografe a corrida pausada com a câmera do jogador ou a câmera livre.' },
+  quit: { label: 'QUIT RACE', icon: 'quit', hint: 'Leave the race and return to the main menu.' },
+  back: { label: 'BACK', icon: 'back', hint: 'Return to the previous menu.' },
+} satisfies Record<string, { label: string } & Partial<MenuText>>;
 
 /** The settings found in both menus: same label, caption and icon everywhere. */
 export const OPTION_TEXT = {
-  styleRank: { label: 'STYLE RANK', jp: 'スタイルランク', icon: 'styleRank', hint: 'Show style rank (D → SSS) on the HUD. The result screen always includes your rank.' },
-  meter: { label: 'GAUGES', jp: 'メーター', icon: 'meter', hint: 'Choose the car’s dashboard or the shared race gauges.' },
-  battleBoost: { label: 'CATCH-UP BOOST', jp: '馬力アシスト', icon: 'boost', hint: 'Help a trailing driver regain ground in duels and Story. Applies from the next race.' },
-  carCamera: { label: 'CAR CAMERA', jp: 'カメラ視点', icon: 'carCamera', hint: 'Choose a close chase, a high or wide chase, a low camera with a tall field of view, or the hood camera.' },
-  cinematic: { label: 'DRIFT CAMERA', jp: 'ドリフトカメラ', icon: 'cinematic', hint: 'During a sustained drift, the camera drops behind the car and turns into the corner.' },
-  cameraRoll: { label: 'CAMERA ROLL', jp: 'カメラロール', icon: 'cameraRoll', hint: 'The camera leans into corners at speed while the HUD stays level.' },
-  padShiftUp: { label: 'CONTROLLER · SHIFT UP', jp: 'パッド シフトアップ', icon: 'padUp', hint: 'Shift-up button. Default: RB (R1 on DualSense).' },
-  padShiftDown: { label: 'CONTROLLER · SHIFT DOWN', jp: 'パッド シフトダウン', icon: 'padDown', hint: 'Shift-down button. Default: LB (L1 on DualSense).' },
-  rumble: { label: 'VIBRATION', jp: '振動', icon: 'rumble', hint: 'Feel impacts, guardrail scrapes, drifts, and high speeds through the controller.' },
-  sound: { label: 'SOUND', jp: 'サウンド', icon: 'power', hint: 'Toggle all game audio.' },
-  radio: { label: 'EUROBEAT RADIO', jp: 'BGM', icon: 'radio', hint: 'Toggle the eurobeat race radio.' },
-  music: { label: 'MUSIC', jp: '音楽', icon: 'music', hint: 'Set the volume of the eurobeat soundtrack.' },
-  cars: { label: 'CAR AUDIO', jp: '車の音', icon: 'cars', hint: 'Set the volume of engines, turbos, tires, wind, slipstream, and impacts.' },
-  effects: { label: 'EFFECTS', jp: '効果音', icon: 'effects', hint: 'Set the volume of calls, phone alerts, fanfares, voices, and menus.' },
-  weather: { label: 'CLIMA', jp: '天候', icon: 'weather', hint: 'Escolha pista seca ou chuva. O efeito é visual.' },
-  fullscreen: { label: 'FULLSCREEN', jp: '全画面', icon: 'fullscreen', hint: 'Fill the entire screen.' },
-  perfOverlay: { label: 'PERFORMANCE OVERLAY', jp: 'パフォーマンス', icon: 'perfOverlay', hint: 'Show frame rate, add frame timings, or open the full performance overlay with CPU, GPU, memory, resolution, and quality.' },
-  perfCorner: { label: 'OVERLAY POSITION', jp: '表示位置', icon: 'perfCorner', hint: 'Choose where the overlay appears on the screen.' },
+  styleRank: { label: 'STYLE RANK', icon: 'styleRank', hint: 'Show style rank (D → SSS) on the HUD. The result screen always includes your rank.' },
+  meter: { label: 'GAUGES', icon: 'meter', hint: 'Choose the car’s dashboard or the shared race gauges.' },
+  battleBoost: { label: 'CATCH-UP BOOST', icon: 'boost', hint: 'Help a trailing driver regain ground in duels and Story. Applies from the next race.' },
+  carCamera: { label: 'CAR CAMERA', icon: 'carCamera', hint: 'Change the view for this race: close, high, wide, low or hood. Every race starts in the high chase.' },
+  cinematic: { label: 'DRIFT CAMERA', icon: 'cinematic', hint: 'During a sustained drift, the camera drops behind the car and turns into the corner.' },
+  cameraRoll: { label: 'CAMERA ROLL', icon: 'cameraRoll', hint: 'The camera leans into corners at speed while the HUD stays level.' },
+  padShiftUp: { label: 'CONTROLLER · SHIFT UP', icon: 'padUp', hint: 'Shift-up button. Default: RB (R1 on DualSense).' },
+  padShiftDown: { label: 'CONTROLLER · SHIFT DOWN', icon: 'padDown', hint: 'Shift-down button. Default: LB (L1 on DualSense).' },
+  rumble: { label: 'VIBRATION', icon: 'rumble', hint: 'Feel impacts, guardrail scrapes, drifts, and high speeds through the controller.' },
+  sound: { label: 'SOUND', icon: 'power', hint: 'Toggle all game audio.' },
+  radio: { label: 'EUROBEAT RADIO', icon: 'radio', hint: 'Toggle the eurobeat race radio.' },
+  music: { label: 'MUSIC', icon: 'music', hint: 'Set the volume of the eurobeat soundtrack.' },
+  cars: { label: 'CAR AUDIO', icon: 'cars', hint: 'Set the volume of engines, turbos, tires, wind, slipstream, and impacts.' },
+  effects: { label: 'EFFECTS', icon: 'effects', hint: 'Set the volume of calls, phone alerts, fanfares, voices, and menus.' },
+  fullscreen: { label: 'FULLSCREEN', icon: 'fullscreen', hint: 'Fill the entire screen.' },
+  perfOverlay: { label: 'PERFORMANCE OVERLAY', icon: 'perfOverlay', hint: 'Show frame rate, add frame timings, or open the full performance overlay with CPU, GPU, memory, resolution, and quality.' },
+  perfCorner: { label: 'OVERLAY POSITION', icon: 'perfCorner', hint: 'Choose where the overlay appears on the screen.' },
 } satisfies Record<string, MenuText>;
 
 export type OptionKey = keyof typeof OPTION_TEXT;
@@ -121,6 +119,6 @@ export const GROUP_OPTIONS: Record<OptionGroup, OptionKey[]> = {
   camera: ['carCamera', 'cinematic', 'cameraRoll'],
   controller: ['padShiftUp', 'padShiftDown', 'rumble'],
   sound: ['sound', 'radio', 'music', 'cars', 'effects'],
-  display: ['fullscreen', 'weather'],
+  display: ['fullscreen'],
   developer: ['perfOverlay', 'perfCorner'],
 };

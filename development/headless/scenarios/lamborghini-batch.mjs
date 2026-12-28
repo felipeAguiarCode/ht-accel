@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { waitForRaceStart } from '../driver.mjs';
 
 const fleet = [
-  { id: 'aventador', name: 'Aventador', skins: { 'Polícia': 'Polizia • Azzurro' }, rival: 'agent-wheel', mode: 'sp', mouths: 4 },
+  { id: 'aventador', name: 'Aventador', skins: { 'Polícia': 'Polizia • Azzurro' }, rival: 'agent-wheel', mode: 'grid', mouths: 4 },
   { id: 'diablo', name: 'Diablo', skins: { Jota: 'Jota • body', Corsa: 'Corsa • body' }, rival: 'lady-knuckles', mode: 'race4', mouths: 4 },
-  { id: 'gallardo', name: 'Gallardo', skins: { Gulf: 'Gulf • Azzurro', Trofeo: 'Trofeo • Carbonio' }, rival: 'miss-brah', mode: 'sp', mouths: 4 },
+  { id: 'gallardo', name: 'Gallardo', skins: { Gulf: 'Gulf • Azzurro', Trofeo: 'Trofeo • Carbonio' }, rival: 'miss-brah', mode: 'grid', mouths: 4 },
   { id: 'murcielago', name: 'Murciélago', skins: { SV: 'SV • Bianco', Midnight: 'Midnight • Viola' }, rival: 'gold-fang', mode: 'race4', mouths: 2 },
 ];
 

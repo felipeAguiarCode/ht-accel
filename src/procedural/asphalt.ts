@@ -82,7 +82,6 @@ export const DRY_ASPHALT_VERTEX = /* glsl */ `
 export const DRY_ASPHALT_FRAGMENT = /* glsl */ `
   varying vec2 vPavement;
   uniform sampler2D dryAggregate;
-  uniform float dryRoad;
   uniform float winterRoad;
   uniform float packedSnow;
   uniform float dryRoadWidth;
@@ -119,7 +118,7 @@ export const DRY_ASPHALT_FRAGMENT = /* glsl */ `
       vec3 powder = vec3(.78, .86, .92) * grains;
       vec3 compact = vec3(.41, .52, .63) * grains;
       // Keep the entire corridor covered. Wheel travel and old snow under a roof expose denser snow.
-      return mix(powder, compact, clamp(.66 * grooves + .26 * cover + .22 * (1. - dryRoad), 0., .92));
+      return mix(powder, compact, clamp(.66 * grooves + .26 * cover, 0., .92));
     }
     return mix(pavement, vec3(.56, .66, .75) * (.86 + .2 * grit.r), snow * winterRoad * (1. - cover) * .94);
   }

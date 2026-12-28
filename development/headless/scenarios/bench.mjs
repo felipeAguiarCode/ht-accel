@@ -1,6 +1,6 @@
 // bench: the frame-rate benchmark (R293, "at least 30 FPS, always"). Goes round every circuit and the heaviest
 // moments of a race: dense traffic, a long drift (smoke, sparks, wheel fire), the slipstream, the crash shot, the
-// petals of Hanafubuki, the Miami city and an SP BATTLE with the rival alongside. Each scene is measured in the page
+// petals of Hanafubuki, the Miami city and a Race duel with the rival alongside. Each scene is measured in the page
 // (the time between animation frames, no DevTools traffic while it runs) after a warm-up, and reported as mean FPS,
 // the 1% low (the frame rate 99% of the frames reach: 1000 / the 99th percentile of the frame time), the worst frame
 // and the share of frames under 30 FPS.
@@ -190,7 +190,7 @@ export default async function bench(game, options = {}) {
       if (wantBattle) {
         await game.debug('race', { circuit: spot.circuit, course });
         await waitRace(game);
-        await game.debug('battle', { rival: 'rose-rivalz', rule: 'sp', course, distance: 'full' });
+        await game.debug('battle', { rival: 'rose-rivalz', rule: 'grid', course });
       } else {
         await game.debug('race', { circuit: spot.circuit, course });
       }

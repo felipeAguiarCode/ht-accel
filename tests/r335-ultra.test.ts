@@ -1,5 +1,4 @@
-// R335: the ULTRA graphics quality: nothing in a race drawn compressed or cut down (resolution, multisampling, shadow,
-// traffic maps, generated textures), whatever the machine pays.
+// Ultra defaults and adaptive render load.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,21 +11,26 @@ import { CARS } from '../src/game';
 const project = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'utf8');
 
-test('Ultra is fixed when the game boots', () => {
+test('the default rendering quality is High and saved settings are respected', () => {
   assert.equal(baseQuality('ultra'), 'high');
-  assert.match(read('src', 'main.ts'), /const quality = 'ultra' as Quality/);
+  assert.match(read('src', 'main.ts'), /const quality = parseQuality\(getSaved\('rosso-quality', 'high'\)\)/);
   assert.doesNotMatch(read('src', 'index.html'), /quality-button/);
 });
 
-test('R335: on ULTRA the governor has nothing to take away and stays on step 0', () => {
+test('Ultra starts at full quality and adapts to sustained frame pressure', () => {
   assert.equal(ULTRA_LOAD_STEPS.length, LOAD_STEPS.length);
-  for (const step of ULTRA_LOAD_STEPS) assert.deepEqual(step, { scale: 1, msaa: 8, reach: 1, hudBlur: true, smoke: 1 });
+  assert.deepEqual(ULTRA_LOAD_STEPS[0], { scale: 1, msaa: 8, reach: 1, hudBlur: true, smoke: 1 });
+  for (const [index, previous] of ULTRA_LOAD_STEPS.slice(0, -1).entries()) {
+    const next = ULTRA_LOAD_STEPS[index + 1];
+    for (const cost of ['scale', 'msaa', 'reach', 'smoke'] as const) assert.ok(next[cost] <= previous[cost]);
+  }
+  assert.ok(ULTRA_LOAD_STEPS.at(-1)!.scale < 1);
   assert.equal(loadSteps('ultra'), ULTRA_LOAD_STEPS);
   assert.equal(loadSteps('high'), HIGH_LOAD_STEPS);
   assert.ok(ULTRA_LOAD_STEPS[0].msaa >= HIGH_LOAD_STEPS[0].msaa);
   const main = read('src', 'main.ts');
-  assert.match(main, /governor.enabled = false/);
   assert.match(main, /createFrameGovernor\(0\)/);
+  assert.match(main, /stepGovernor\(governor, interval\)/);
 });
 
 test('R335: ULTRA draws above ALTA: 1.5×–2× the screen, the GPU\'s samples up to 8×, a 4096 shadow map', () => {
@@ -90,7 +94,7 @@ test('R335: the generated textures are drawn at twice the resolution on ULTRA, c
   assert.match(read('src', 'world', 'common.ts'), /const width = size, height = Math\.round\(size \* 0\.3\);/);
   // The next race rebuilds the circuit if the generated texture resolution changed.
   assert.match(read('src', 'renderer.ts'), /if \(worldCircuit === CIRCUIT && worldDetail === getCanvasDetail\(\)\) return circuitBuild;/);
-  assert.match(read('src', 'main.ts'), /await Promise\.all\(\[\s+renderer\.setCircuit\(\),\s+renderer\.setCar\(selectedCar, true, storyRun \? storyCarColor\(storyRun\.campaign\) : undefined\),\s+\]\);/);
+  assert.match(read('src', 'main.ts'), /await Promise\.all\(\[\s+renderer\.setCircuit\(\),\s+renderer\.setCar\(selectedCar, true\),\s+\]\);/);
 });
 
 test('the procedural cars load their original models at Ultra', () => {

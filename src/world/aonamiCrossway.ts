@@ -326,12 +326,12 @@ export const AONAMI_THEME: WorldTheme = {
         water.uniforms.time.value = elapsed;
         beacon.uniforms.clock.value = elapsed;
       },
-      setAtmosphere(atmosphere, glitter, rain) {
+      setAtmosphere(atmosphere, glitter) {
         const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.07, 0.8);
         skyline.uniforms.uNight.value = night;
         skyline.uniforms.uLight.value.copy(PIER_BLUE).lerp(NIGHT_CITY, night);
         beacon.uniforms.night.value = night;
-        setWaterAtmosphere(water, atmosphere, glitter, rain);
+        setWaterAtmosphere(water, atmosphere, glitter);
       },
     };
   },

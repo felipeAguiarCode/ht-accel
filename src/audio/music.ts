@@ -126,7 +126,7 @@ export function createEurobeatRadio(context: AudioContext, bus: AudioNode, manif
 
   const manifest = (typeof fetch === 'function' ? fetch(manifestUrl) : Promise.reject(new Error('no fetch')))
     .then(response => { if (!response.ok) throw new Error(`${manifestUrl}: ${response.status}`); return response.json() as Promise<{ tracks: MusicManifestTrack[] }>; })
-    .then(data => { tracks = content.audio.playlist ?? data.tracks ?? []; })
+    .then(data => { tracks = (manifestUrl === MANIFEST_URL ? content.audio.playlist : undefined) ?? data.tracks ?? []; })
     .catch(error => { console.warn('Eurobeat radio: no music manifest', error); });
 
   function request(song: number, piece = 0): void {

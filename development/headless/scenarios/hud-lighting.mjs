@@ -1,20 +1,14 @@
 // Exercise the pause HUD through its real controls, then drive through track lights at night.
 import assert from 'node:assert/strict';
+import { waitForRaceStart } from '../driver.mjs';
 
 export default async function hudLighting(game) {
-  async function race(gameType, circuit) {
-    await game.waitFor(s => s.assetsReady, 90000);
-    await game.debug('race', { game: gameType, circuit, course: 'free' });
+  async function race(gameType = 'challenge') {
+    const ready = await game.waitFor(s => s.assetsReady, 90000);
+    if (ready.mobileWarning) await game.press('Enter');
+    await game.debug('race', { game: gameType, circuit: 'forja-solar', course: 'free' });
     await game.debug('skipLoading');
-    if (gameType === 'laps') {
-      await game.waitFor(s => s.mode === 'arrival', 90000);
-      await game.debug('battleSkipArrival');
-      await game.waitFor(s => s.mode === 'versus', 90000);
-      await game.debug('battleSkipVersus');
-    }
-    const s = await game.waitFor(s => !s.loading && ['countdown','race'].includes(s.mode), 90000);
-    if (s.mode === 'countdown') await game.debug('auditStart');
-    await game.waitFor(s => s.mode === 'race', 90000);
+    await waitForRaceStart(game);
     await game.debug('panel', false);
   }
   const click = async (selector, text) => {
@@ -31,7 +25,7 @@ export default async function hudLighting(game) {
     }
     await click('.pz-card', label); await click('.pz-choice', value); await game.press('Escape');
   };
-  await race('challenge', 'coast');
+  await race();
   await game.press('Escape');
   await game.waitFor(s => s.mode === 'paused');
   await click('.pz-button', 'HUD');
@@ -51,46 +45,36 @@ export default async function hudLighting(game) {
   assert.equal(await game.evaluate("localStorage.getItem('rosso-hud-assist')"), 'corner');
   await set('CURVE WARNING SYSTEM', 'OFF');
   await set('SPEEDOMETER', 'OFF');
-  assert.equal(await display('.rh-tach-readout > strong'), 'none');
+  assert.equal(await display('.rh-tach-readout'), 'none');
   assert.notEqual(await display('.rh-gear'), 'none');
   await set('MINIMAP', 'OFF');
   assert.equal(await display('.rh-map'), 'none');
   await set('MINIMAP', 'ON');
   assert.notEqual(await display('.rh-map'), 'none');
-  assert.equal(await display('.rh-tach-readout > strong'), 'none');
+  await set('DISTANCE REMAINING', 'OFF');
+  assert.equal(await display('.rh-nav-distance'), 'none');
+  assert.notEqual(await display('.rh-map'), 'none');
+  await set('DISTANCE REMAINING', 'ON');
+  assert.notEqual(await display('.rh-nav-distance'), 'none');
+  assert.equal(await display('.rh-tach-readout'), 'none');
   await click('.pz-tab', 'DISPLAY');
   await set('TIME OF DAY', 'NIGHT');
   await game.press('Escape'); await game.press('Escape');
   await game.waitFor(s => s.mode === 'race');
-  const lightsAt = async (distance, label) => {
-    await game.debug('teleport', distance, 0, 1, 0);
-    const frame = (await game.getState()).frames;
-    const s = await game.waitFor(s => s.frames > frame + 1 && s.renderer.lighting.lamps.length > 0, 20000);
-    assert.ok(s.renderer.lighting.lamps.length <= 6);
-    await game.shot(label);
-    console.log(label, s.renderer.lighting.fixtures, 'sources;', s.renderer.lighting.lamps.length, 'active');
-    return s.renderer.lighting.lamps.map(l => l.position);
-  };
-  const a = await lightsAt(320, 'coast-mast');
-  const b = await lightsAt(480, 'coast-next-mast');
-  assert.notDeepEqual(a,b);
+  await game.debug('teleport', 3500, 0, 1, 0);
+  await game.sleep(350);
+  const night = await game.debug('sky');
+  await game.shot('forja-night');
   await game.evaluate('setTimeout(() => location.reload(), 20); true');
   await game.sleep(1200);
-  await race('taxi','cassino-laguna');
-  assert.equal(await display('.rh-tach-readout > strong'), 'none');
+  await race('grid');
+  assert.ok(Number.isFinite((await game.debug('meter')).rpmAngle), 'The tachometer reports its needle angle');
+  assert.equal(await display('.rh-tach-readout'), 'none');
   assert.notEqual(await display('.rh-map'), 'none');
-  await lightsAt(380, 'laguna-lamps');
-  await race('challenge','underground');
-  await lightsAt(490, 'tunnel-tubes');
-  await race('laps','monaco');
-  await lightsAt(4, 'monaco-grid-night');
-  assert.equal((await game.getState()).renderer.rival.visible, true);
-  await game.press('Escape');
-  await game.waitFor(s => s.mode === 'paused');
-  await click('.pz-button','OPTIONS');
-  await click('.pz-tab','DISPLAY');
-  await set('TIME OF DAY','DAY');
-  await game.press('Escape'); await game.press('Escape');
-  await game.waitFor(s => s.mode === 'race');
-  await lightsAt(1750, 'monaco-day-tunnel');
+  assert.notEqual(await display('.rh-gear'), 'none');
+  assert.equal(await game.evaluate("!!document.querySelector('.rh-gearbox')"), false);
+  await game.debug('teleport', 3500, 0, 1, 0);
+  await game.sleep(350);
+  assert.notDeepEqual((await game.debug('sky')).top, night.top);
+  await game.shot('forja-day');
 }

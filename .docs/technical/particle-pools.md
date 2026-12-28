@@ -4,7 +4,7 @@
 
 ## O problema
 
-- Um drift longo solta dezenas de baforadas por segundo em cada roda traseira (`EFFECTS.smokeRate` 58 e `jetRate` 120 por segundo na qualidade alta). Uma batida no guard rail solta até 150 faíscas × a severidade.
+- Um drift longo solta dezenas de baforadas por segundo em cada roda traseira (até o R400, 36 nuvens e 120 jatos por segundo na qualidade alta). Uma batida no guard rail solta até 150 faíscas × a severidade.
 - Criar um objeto JS e uma malha por partícula geraria lixo a cada quadro (pausas do coletor no meio da corrida) e uma chamada de desenho por partícula.
 - As marcas de pneu de uma corrida inteira somam milhares de segmentos.
 
@@ -23,18 +23,18 @@
 
   | Tipo | Alta | Leve |
   | --- | ---: | ---: |
-  | `smoke` | 1500 | 520 |
+  | `smoke` (R401; antes 1500 e 520) | 640 | 320 |
   | `sparks` | 520 | 180 |
   | `flames` | 260 | 110 |
   | `wind` | 160 | 70 |
 
-- `createPool(count, dataSize, material, withVelocity, renderOrder)`: uma `InstancedBufferGeometry` sobre um quad, com `iPos`, `iData` (e `iVel` nos riscos) em `DynamicDrawUsage`. A fumaça tem também `iGround`. Os arrays têm o tamanho da qualidade alta. `frustumCulled = false`.
+- `createPool(count, dataSize, material, withVelocity, renderOrder)`: uma `InstancedBufferGeometry` sobre um quad, com `iPos`, `iData` (e `iVel` nos riscos) em `DynamicDrawUsage`. A fumaça tem também `iGround` e `iAxis` (o eixo do jato, da raiz à ponta). Os arrays têm o tamanho da qualidade alta. `frustumCulled = false`.
 - `makeParticles(count)` cria as partículas JS uma vez, todas com `alive: false`.
 - `take(list, pool, kind)` devolve `list[pool.cursor % max]` e avança `cursor = (cursor + 1) % max`, com `max` da qualidade atual. Sempre há vaga: cheio, sobrescreve a mais antiga.
-- A cada quadro, `update` envelhece e move as vivas. `writeBillboards` e `writeStreaks` copiam tudo para os arrays (vagas mortas com tamanho e alfa 0), põem `instanceCount = max` e marcam `needsUpdate`.
-- No shader da fumaça, uma baforada com `vAlpha * vFade < 0.004` é cortada inteira no vertex shader (R293).
+- A cada quadro, `update` envelhece e move as vivas. `writeSmoke` (R401) e `writeFlames` gravam só as vivas no começo dos arrays, com `instanceCount` igual a elas (na fumaça, no mínimo 1, escondida, para manter o programa aquecido). `writeStreaks` copia tudo para os arrays (vagas mortas com tamanho e alfa 0), põem `instanceCount = max` e marcam `needsUpdate`.
+- No shader da fumaça, um sprite que não pode aparecer é cortado inteira no vertex shader (R293).
 - A poeira da batida (`dustBurst`) e as faíscas do guard rail (`railShower`, `sparkBurst`) usam os mesmos pools.
-- `setQuality` só limpa os pools quando a qualidade muda de verdade (correção do R212). `reset()` marca todas como mortas. `setDensity` (governador) solta menos baforadas, cada uma mais opaca.
+- `setQuality` só limpa os pools quando a qualidade muda de verdade (correção do R212). `reset()` marca todas como mortas. `setDensity` (governador) solta menos jatos, cada um mais opaco.
 - O jogador (`effects`) e o rival (`rivalEffects`) têm pools próprios (`src/renderer.ts`).
 
 **Estilhaços da batida** (`createImpactEffects`, `src/render/impact.ts`):
@@ -75,7 +75,7 @@
 
 ## Como verificar
 
-- `tests/drift-effects.test.ts`: a fumaça engrossa com o tempo, o calor passa de faíscas a chamas e a fogo, e "setting the same quality every frame keeps the smoke".
+- `tests/drift-effects.test.ts`: a fumaça cresce com o tempo e some meio segundo depois do drift, cada situação solta o seu tipo de jato (R401), o calor passa de faíscas a chamas e a fogo, e "setting the same quality every frame keeps the smoke".
 - `tests/skid-marks.test.ts`: faixas contínuas viradas para cima, um salto começa outra faixa e `clear` esvazia a pista.
 - `tests/sakura.test.ts`: a caixa de pétalas dá a volta com a câmera (R268), as pétalas caem das copas e somem (R273), e a janela de pétalas no chão tem mais de 2000 deitadas (R274).
 - No jogo: `getState().renderer.effects` (`smoke`, `sparks`, `flames`, `wind`, `build`, `heat`, `marks`), `getState().renderer.impact` (`debris`, `light`) e `getState().renderer.rival`. Com `?debug`, `__rossoDebug.railHit(1.2)` e `__rossoDebug.crash(240)` disparam batidas.
@@ -85,7 +85,7 @@
 
 - **Pool cheio:** fumaça, faíscas e estilhaços sobrescrevem a partícula mais antiga, que some antes da hora. Pétalas que caem e pétalas no chão simplesmente não nascem.
 - **Arrays do tamanho da qualidade alta**, mesmo na leve: a leve usa só as primeiras vagas.
-- **Vagas mortas desenhadas:** `instanceCount = max` todo quadro. As mortas viram quads de tamanho zero, que custam vértices, mas nenhum pixel.
+- **Vagas mortas desenhadas** (faíscas e vento): `instanceCount = max` todo quadro. As mortas viram quads de tamanho zero, que custam vértices, mas nenhum pixel.
 - **Não é zero alocação absoluto.** Nada é criado por partícula, mas sobram temporários pequenos:
   - `lay` passa listas literais a `positions.set` em cada segmento e clona o ponto ao começar uma faixa;
   - `update` dos efeitos monta a lista `sources` com fumaça e faz dois `clone()` por quadro na raspada;

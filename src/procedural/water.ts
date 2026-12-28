@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SKY_SUN, type Atmosphere } from '../render/atmosphere';
+import { PANORAMA_GLSL } from '../render/hdri/panorama';
 
 const BODIES = {
   sea: { waves: 1, scale: 1.15, current: .78, foam: .39, tint: [.52, .65, .78] },
@@ -63,7 +64,8 @@ export function waterMaterial(body: WaterBody, banks = false) {
       uShallow: { value: new THREE.Color().setRGB(.075, .68, .69) },
       uSky: { value: new THREE.Color().setRGB(.14, .56, .76) },
       uHorizon: { value: new THREE.Color().setRGB(.69, .86, .86) },
-      uGlitter: { value: .5 }, uMoon: { value: 0 }, uRain: { value: 0 },
+      tSkyFrom: { value: null }, tSkyTo: { value: null }, uSkyFade: { value: 1 }, uSkyPicture: { value: 0 },
+      uGlitter: { value: .5 },
       uGlitterColor: { value: new THREE.Color(1, .95, .82) }, uGlitterDir: { value: SKY_SUN.clone() },
     },
     vertexShader: /* glsl */ `
@@ -83,11 +85,13 @@ export function waterMaterial(body: WaterBody, banks = false) {
     `,
     fragmentShader: /* glsl */ `
       uniform sampler2D uRipples;
-      uniform float time, uGlitter, uMoon, uRain;
+      uniform float time, uGlitter;
       uniform vec4 uWave;
       uniform vec3 uTint, uDeep, uShallow, uSky, uHorizon, uGlitterColor, uGlitterDir;
       varying vec3 vWorld;
       varying float vDepth, vBank;
+      uniform float uSkyPicture;
+      ${PANORAMA_GLSL}
 
       void main() {
         vec2 p = vWorld.xz / uWave.y;
@@ -101,7 +105,7 @@ export function waterMaterial(body: WaterBody, banks = false) {
         float gust = smoothstep(.24, .82, swell.a);
         float calm = mix(1., .60, vBank);
         vec2 slope = (swell.rg - .5) * .51 + ((wind.rg - .5) * rotateWind) * (.32 + .29 * gust);
-        slope += (detail.rg - .5) * (.19 + .13 * uRain) * capillary;
+        slope += (detail.rg - .5) * .19 * capillary;
         vec3 n = normalize(vec3(-slope.x * uWave.x * calm, 1., -slope.y * uWave.x * calm));
         vec3 eye = normalize(cameraPosition - vWorld);
         float facing = clamp(dot(eye, n), 0., 1.);
@@ -110,6 +114,8 @@ export function waterMaterial(body: WaterBody, banks = false) {
         vec3 ray = reflect(-eye, n);
         float elevation = max(0., ray.y);
         vec3 sky = mix(uHorizon, uSky, smoothstep(0., .74, elevation));
+        // The clouds of the HDRI on the water (R404); its sun is the glitter's.
+        if (uSkyPicture > 0.) sky = mix(sky, min(panorama(normalize(vec3(ray.x, max(.02, ray.y), ray.z))), vec3(1.5)), uSkyPicture);
         float haze = smoothstep(580., 2450., vDepth);
         float bottom = clamp(.12 + .19 * swell.b + .10 * wind.b + .53 * vBank, 0., 1.);
         float facet = dot(n.xz, uGlitterDir.xz);
@@ -118,17 +124,17 @@ export function waterMaterial(body: WaterBody, banks = false) {
           body *= 1. - .19 * smoothstep(.78, 1., vBank + .14 * (wind.a - .5));
         #endif
         float luminance = dot(body, vec3(.2126, .7152, .0722));
-        body = mix(body, vec3(luminance), .08 + .28 * uRain) * (1. - .22 * uRain);
-        vec3 color = mix(body, sky * mix(.74, .88, uMoon), fresnel);
+        body = mix(body, vec3(luminance), .08);
+        vec3 color = mix(body, sky * .74, fresnel);
         float crest = smoothstep(.70, .93, wind.b + .30 * (detail.b - .5));
-        float whitecaps = uWave.w * crest * smoothstep(.46, .75, swell.b) * (1. - .83 * haze) * (1. - .33 * uRain);
+        float whitecaps = uWave.w * crest * smoothstep(.46, .75, swell.b) * (1. - .83 * haze);
         float shore = .19 * vBank * vBank * smoothstep(.58, .84, wind.a + .16 * detail.b);
-        color = mix(color, mix(uHorizon, uGlitterColor, .21) * mix(.78, .32, uMoon), whitecaps + shore);
+        color = mix(color, mix(uHorizon, uGlitterColor, .21) * .78, whitecaps + shore);
         float spec = max(0., dot(ray, uGlitterDir));
-        float clarity = (1. - .57 * uRain) * (1. - .70 * haze);
-        float glint = .19 * pow(spec, 23.) + pow(spec, mix(92., 178., uMoon)) * clarity;
-        color += uGlitterColor * uGlitter * glint * mix(.91, .42, uMoon);
-        color = mix(color, uHorizon * mix(.88, .79, uMoon), haze * .83);
+        float clarity = 1. - .70 * haze;
+        float glint = .19 * pow(spec, 23.) + pow(spec, 92.) * clarity;
+        color += uGlitterColor * uGlitter * glint * .91;
+        color = mix(color, uHorizon * .88, haze * .83);
         gl_FragColor = vec4(color, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -149,15 +155,16 @@ export function createWater(root: THREE.Group, centre: THREE.Vector3, level: num
   return water.material;
 }
 
-export function setWaterAtmosphere(water: THREE.ShaderMaterial, atmosphere: Atmosphere, glitterDirection: THREE.Vector3, rain = 0): void {
+export function setWaterAtmosphere(water: THREE.ShaderMaterial, atmosphere: Atmosphere, glitterDirection: THREE.Vector3): void {
   const u = water.uniforms;
   u.uDeep.value.copy(atmosphere.seaDeep);
   u.uShallow.value.copy(atmosphere.seaShallow);
-  u.uSky.value.copy(atmosphere.waterSky?.top ?? atmosphere.skyTop).lerp(atmosphere.cloud, rain * .26);
+  u.uSky.value.copy(atmosphere.waterSky?.top ?? atmosphere.skyTop);
   u.uHorizon.value.copy(atmosphere.waterSky?.horizon ?? atmosphere.skyHorizon);
+  const pictures = atmosphere.waterSky?.pictures;
+  u.uSkyPicture.value = pictures ? .8 : 0;
+  if (pictures) { u.tSkyFrom.value = pictures.from.value; u.tSkyTo.value = pictures.to.value; u.uSkyFade.value = pictures.fade.value; }
   u.uGlitter.value = atmosphere.glitter;
-  u.uMoon.value = atmosphere.moonDisk;
-  u.uRain.value = rain;
   u.uGlitterColor.value.copy(atmosphere.glitterColor);
   u.uGlitterDir.value.copy(glitterDirection);
 }

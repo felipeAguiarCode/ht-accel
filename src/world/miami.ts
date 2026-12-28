@@ -255,8 +255,8 @@ export const MIAMI_THEME: WorldTheme = {
     const stripNight = strip.color.clone().multiplyScalar(0.65);
     return {
       update(elapsed) { bay.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, glitter, rain) {
-        setWaterAtmosphere(bay, atmosphere, glitter, rain);
+      setAtmosphere(atmosphere, glitter) {
+        setWaterAtmosphere(bay, atmosphere, glitter);
         const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.1, 0.9);
         strip.color.copy(stripDay).lerp(stripNight, night);
         for (const material of buildings) {

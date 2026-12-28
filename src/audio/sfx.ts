@@ -518,6 +518,19 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
           playNoise(kit, out, now + 0.03, 0.08, 0.03 * strength, 2400, 'bandpass', 900);
           break;
         }
+        // R410: over a crest the road noise lifts away with a short breath of air; the landing thumps, the springs
+        // give and the tyres chirp as they take the weight.
+        case 'jump':
+          playNoise(kit, out, now, 0.34, 0.07, 1500, 'bandpass', 700, 0.8);
+          break;
+        case 'land': {
+          const strength = clamp(event.severity ?? 0.6, 0.2, 1);
+          playTone(kit, out, 58, now, 0.24, 0.2 + 0.24 * strength, 'sine', 30);
+          playNoise(kit, out, now, 0.14, 0.08 + 0.1 * strength, 300, 'lowpass');
+          playSample('sfx-tire-squeal-short', { offset: 1.2 + Math.random(), duration: 0.24, volume: 0.14 + 0.2 * strength, rate: 1.2 })
+            || playNoise(kit, out, now + 0.02, 0.12, 0.05 * strength, 2100, 'bandpass', 800);
+          break;
+        }
         case 'two-wheel-fail':
           playSample('sfx-crash-2', { volume: 0.22, rate: 1.2 }) || playNoise(kit, out, now, 0.2, 0.14, 500, 'lowpass');
           playTone(kit, out, 58, now, 0.26, 0.26, 'sine', 30);

@@ -2,14 +2,13 @@
 export const HUD_PARTS = [
   ['drift', 'Drift Box System', '.rh-chain, .rh-feed, .rh-banked, .rh-call:not(.duel)'],
   ['corner', 'Curve Warning System', '.rh-corner'],
-  ['speed', 'Speedometer', '.rh-tach > svg, .rh-tach::before, .rh-tach-readout > strong, .rh-tach-readout > small'],
+  ['speed', 'Speedometer', '.rh-tach-readout'],
   ['rpm', 'Tachometer', '.rh-revs'],
   ['gear', 'Gear indicator', '.rh-gear'],
-  ['gearbox', 'Shift pattern', '.rh-gearbox'],
-  ['shift', 'Shift light', '.rh-shift'],
+  ['shift', 'Shift light', '.rh-shift, .rh-rev-lamp'],
   ['map', 'Minimap', '.rh-map'],
   ['stage', 'Stage name', '.rh-stage-head'],
-  ['route', 'Route progress', '.rh-route, .rh-route-cap, .bh-route'],
+  ['route', 'Route progress', '.rh-route, .rh-route-cap'],
   ['time', 'Race clock', '.rh-time, .bh-pos-time'],
   ['challenge', 'Mission', '.rh-challenge'],
   ['checkpoint', 'Checkpoint bonus', '.rh-check'],
@@ -19,21 +18,11 @@ export const HUD_PARTS = [
   ['comic', 'Comic sound effects', '#sfx-layer'],
   ['start', 'Starting lights', '.rh-start, .rh-go'],
   ['banner', 'Race announcements', '#race-banner'],
-  ['crash', 'Crash overlay', '.crash-cam'],
-  ['duel', 'Duel bars', '.bh-top'],
-  ['rival', 'Rival portrait', '.bh-rbox'],
   ['position', 'Race position', '.bh-pos-rank'],
-  ['laps', 'Lap and distance', '.bh-pos-km, .bh-remain'],
+  ['laps', 'Distance remaining', '.bh-pos-km, .rh-nav-distance'],
   ['gap', 'Rival advantage', '.bh-adv'],
-  ['marker', 'Rival markers', '.bh-marker, .bh-edge'],
-  ['battle-calls', 'Duel callouts', '.rh-call.duel, .bh-pops'],
-  ['talk', 'Rival dialogue', '.bh .tc'],
-  ['phone', 'Rival messages', '.rp:not(.heart-phone)'],
-  ['passenger', 'Passenger contact', '.hp-handset'],
-  ['request', 'Passenger messages', '.hp-message, .hp-detail'],
-  ['contract', 'Trip requirement', '.hp-trip'],
-  ['rating', 'Passenger rating', '.hp-stars, .hp-rating'],
-  ['fork', 'Taxi route choices', '.rh-heart-preview'],
+  ['marker', 'Rival car labels', '.bh-nameplate'],
+  ['battle-calls', 'Duel callouts', '.rh-call.duel'],
 ] as const;
 
 export type HudPart = typeof HUD_PARTS[number][0];
@@ -55,7 +44,6 @@ export function createHudPreferences(read: (key: string, fallback: string) => st
   const get = (part: HudPart) => isAssist(part) ? assist === part : !hidden.has(part);
   function apply() {
     const selectors: string[] = HUD_PARTS.filter(([part]) => !get(part)).map(([, , selector]) => selector);
-    if (hidden.has('request') && hidden.has('contract') && hidden.has('rating')) selectors.push('.hp-bubble');
     style.textContent = selectors.length ? selectors.join(', ') + ' { display: none !important; }' : '';
   }
   apply();

@@ -112,6 +112,7 @@ function tileTexture(): THREE.CanvasTexture {
 
 /** The tunnel materials (merged into the world's materials, so the world disposes them). */
 export function tunnelMaterials(circuit: CircuitConfig): Materials {
+  if (circuit.tunnels.length === 0) return {};
   const base = content.tracks[circuit.id]?.base ?? circuit.id;
   const mountainLamps = ['touge', 'sakura', 'kurotake'].includes(base);
   return {
@@ -168,6 +169,7 @@ function slab(outline: readonly (readonly [number, number])[], ...holes: (readon
 
 /** The parts of the circuit's tunnels that fall in `chunk`. */
 export function addTunnels(chunk: Chunk, circuit: CircuitConfig, materials: Materials, parallelCentre?: number): void {
+  if (circuit.tunnels.length === 0) return;
   const { w, wall, crown, arch } = bore();
   const cubes = new THREE.BoxGeometry(1, 1, 1);
   const plane = new THREE.PlaneGeometry(1, 1);

@@ -1,12 +1,6 @@
 /**
- * Loading screen before a race (R187), in the manner of the PS2 racers: "NOW LOADING", a progress bar and the
- * controls explained while the race loads. With a keyboard it shows a miniature keyboard with the bound keys lit
- * and what each one does; with a controller, a controller drawn only in lines with a callout per button. Keys and
- * buttons follow the player's bindings.
- *
- * It cannot be skipped (R196): it stays until everything is preloaded (circuit, car, shader compilation, engine
- * sounds) and for at least `LOADING.minimum` seconds, so the controls can be read, then it goes on by itself.
- * The current preload stage and the progress bar sit beneath the guide.
+ * Full-screen racing photography with progress tied to the actual preload.
+ * The optional control guide follows the active device and bindings.
  */
 import { keyLabel, type Bindings, type Device, type PadBindings, type PadStyle } from '../input';
 import type { RacingWheelProfile } from '../racingWheel';
@@ -17,9 +11,27 @@ export const LOADING = {
   minimum: 5.5,
   /** Fade out (s). */
   fade: 0.35,
+  /**
+   * R412: once loaded, it leaves after this many frames in a row shorter than `calmFrame` ms (the graphics card has no
+   * work left from the preparation), or after `calmLimit` s without them (a machine that never runs that fast).
+   */
+  calmFrames: 8,
+  calmFrame: 45,
+  calmLimit: 6,
 };
 
-/** What the loading screen waits for, in order (they move the progress bar; not listed on screen, R203). */
+/** Counts the frames in a row the machine keeps up with; true once it can start (or has been waited for long enough). */
+export function createCalm(): (now: number) => boolean {
+  let last = -1, since = -1, steady = 0;
+  return now => {
+    if (since < 0) since = now;
+    else steady = now - last <= LOADING.calmFrame ? steady + 1 : 0;
+    last = now;
+    return steady >= LOADING.calmFrames || now - since >= LOADING.calmLimit * 1000;
+  };
+}
+
+/** Steps reflected in the progress bar and status label. */
 export const LOADING_STEPS = ['circuit', 'car', 'shaders', 'sound'] as const;
 export type LoadingStep = typeof LOADING_STEPS[number];
 const STEP_LABEL: Record<LoadingStep, string> = {
@@ -39,9 +51,7 @@ export interface LoadingControls {
 
 export interface LoadingContent extends LoadingControls {
   circuit: string;
-  circuitJp: string;
   photo: string;
-  vehiclePhoto: string;
   course: string;
   car: string;
   tip: string;
@@ -56,7 +66,7 @@ export interface LoadingScreen {
   readonly mode: GuideMode;
   show(content: LoadingContent, done: () => void): void;
   setControls(content: LoadingControls): void;
-  /** One preload step finished (ticked off in the footer, moves the bar). */
+  /** One preload step finished. Advances the progress bar. */
   stepDone(step: LoadingStep): void;
   /** Everything is loaded: the bar fills and the screen leaves once past `LOADING.minimum`. */
   markReady(): void;
@@ -75,10 +85,12 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
   const element = document.createElement('section');
   element.className = 'ld-root';
   element.hidden = true;
-  element.setAttribute('aria-label', 'Loading race');
+  element.setAttribute('aria-label', 'Carregando corrida');
   parent.appendChild(element);
   let active = false;
   let ready = false;
+  let calm = false;
+  let settled = createCalm();
   let started = 0;
   let progress = 0;
   let frame = 0;
@@ -112,15 +124,16 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
     shownControls = undefined;
   }
 
-  function tick(): void {
+  function tick(now = performance.now()): void {
     if (!active) return;
+    if (ready) calm = settled(now);
     const t = elapsed();
     // The bar follows the steps done and the time (it never reaches the end before both are through).
     const steps = stepsDone.size / LOADING_STEPS.length;
     const time = Math.min(1, t / LOADING.minimum);
-    const goal = ready ? Math.min(time, 1) : Math.min(0.92, Math.min(time, 0.25 + steps * 0.67));
+    const goal = ready && calm ? Math.min(time, 1) : Math.min(0.92, Math.min(time, 0.25 + steps * 0.67));
     progress += (Math.max(goal, progress) - progress) * 0.12;
-    if (ready && t >= LOADING.minimum) progress = 1;
+    if (ready && calm && t >= LOADING.minimum) progress = 1;
     if (bar) bar.style.setProperty('--ld-progress', `${(progress * 100).toFixed(1)}%`);
     const value = String(Math.round(progress * 100));
     if (percent && percent.textContent !== `${value}%`) {
@@ -128,7 +141,7 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
       bar?.setAttribute('aria-valuenow', value);
     }
     element.classList.toggle('loaded', ready);
-    if (ready && t >= LOADING.minimum) { finish(); return; }
+    if (ready && calm && t >= LOADING.minimum) { finish(); return; }
     frame = requestAnimationFrame(tick);
   }
 
@@ -160,7 +173,7 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
         };
         const rows = [['Direção', input(profile.axes.steering)], ['Acelerador', input(profile.axes.throttle)],
           ['Freio / iniciar drift', input(profile.axes.brake)], ['Subir marcha', button('shiftUp')], ['Reduzir marcha', button('shiftDown')],
-          ['Pausa', button('pause')], ['Câmera', key('camera')], ['Freio de mão', key('driftTap')], ['Duas rodas', key('twoWheel')], ['Olhar para trás', key('rearView')]];
+          ['Pausa', button('pause')], ['Câmera', key('camera')], ['Freio de mão', key('driftTap')], ['Olhar para trás', key('rearView')]];
         diagram = `<div class="ld-wheel-layout"><div class="ld-wheel-art" aria-hidden="true"><i></i></div>${bindingList(rows)}</div>`;
       } else if (mode === 'touch') {
         diagram = bindingList([['Direção', '◁ / ▷'], ['Acelerador', 'GAS'], ['Freio', 'BRAKE'], ['Freio de mão', 'DRIFT'],
@@ -180,15 +193,17 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
       mode = 'none';
       element.innerHTML = `
         <div class="ld-frame">
+          <img class="ld-race-art" src="${escape(content.photo)}" alt="" fetchpriority="high" decoding="async">
           <header class="ld-head">
-            <img class="ld-race-art" src="${escape(content.photo)}" alt="" fetchpriority="high" decoding="async">
-            <img class="ld-car-art" src="${escape(content.vehiclePhoto)}" alt="" decoding="async">
-            <div class="ld-title"><b>NOW LOADING</b><em>ロード中</em></div>
-            <div class="ld-race"><b>${escape(content.circuit)}</b><span>${escape(content.circuitJp)} · ${escape(content.course)}</span><small>${escape(content.car)}</small></div>
+            <div class="ld-race"><b>${escape(content.circuit)}</b><span>${escape(content.course)}</span><small>${escape(content.car)}</small></div>
           </header>
-          <section class="ld-controls"></section>
-          <p class="ld-tip"><b>TIP</b>${escape(content.tip)}</p>
+          <details class="ld-guide">
+            <summary>Controles</summary>
+            <section class="ld-controls"></section>
+          </details>
+          <p class="ld-tip">${escape(content.tip)}</p>
           <footer class="ld-foot">
+            <div class="ld-title"><i aria-hidden="true"></i><b>CARREGANDO</b></div>
             <div class="ld-progress">
               <div class="ld-bar" role="progressbar" aria-label="Carregamento da corrida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-bar><i></i></div>
               <span class="ld-status" data-status></span>
@@ -196,8 +211,6 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
             <span class="ld-percent" data-percent aria-hidden="true">0%</span>
           </footer>
         </div>`;
-      const carArt = element.querySelector<HTMLImageElement>('.ld-car-art')!;
-      carArt.addEventListener('error', () => carArt.remove(), { once: true });
       this.setControls(content);
       bar = element.querySelector<HTMLElement>('[data-bar]');
       percent = element.querySelector<HTMLElement>('[data-percent]');
@@ -206,7 +219,8 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
       element.hidden = false;
       element.classList.remove('leaving', 'loaded');
       active = true;
-      ready = false;
+      ready = calm = false;
+      settled = createCalm();
       progress = 0;
       stepsDone.clear();
       onDone = done;

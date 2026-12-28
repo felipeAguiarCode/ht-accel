@@ -51,16 +51,9 @@ Casas, fachadas, prédios, árvores, folhagem e rochas são gerados pelo jogo. O
 
 O papel das lanternas da Hanafubuki tem emissão à noite. As barreiras dos mirantes usam concreto mais claro. As fontes e as notas de licença ficam em `source-assets/environment/` e `dist/assets/licenses/`. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
-### Céus noturnos (R283)
+### Céu
 
-Dois arquivos em `dist/assets/sky/`, adaptados das texturas do [Solar System Scope](https://www.solarsystemscope.com/textures/), de **INOVE**, baseadas em dados da NASA, sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). As cópias e a nota de licença ficam em `source-assets/sky/` (`solarsystemscope-textures.license.txt`).
-
-| Arquivo | Origem | Licença |
-| --- | --- | --- |
-| `moon.jpg` | `2k_moon.jpg`: a face visível da Lua reprojetada num disco de 512 px, em cinza | CC BY 4.0 |
-| `milkyway.jpg` | `8k_stars_milky_way.jpg`: só o brilho difuso da Via Láctea (estrelas tiradas por mediana, desfoque e níveis), 2048 × 1024, em cinza | CC BY 4.0 |
-
-O shader tinge as duas texturas conforme o circuito. Ele também desenha o degradê, o brilho do horizonte, a poluição luminosa, as estrelas, as nuvens, a névoa e os relâmpagos (`src/render/skyDome.ts`).
+O jogo gera nuvens, névoa e luz solar por código em todas as pistas.
 
 ### Ghost Line (R357)
 

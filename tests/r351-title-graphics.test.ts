@@ -10,5 +10,5 @@ test('the game has no graphics controls on the title, options, pause or test dri
   assert.doesNotMatch(menu, /data-gfx|stepGraphics/);
   assert.doesNotMatch(read('src/ui/pauseMenu.ts'), /quality: choice/);
   assert.doesNotMatch(read('development/studio/studio.js'), /field\(n, 'Qualidade'/);
-  assert.match(read('src/main.ts'), /renderer\.setQuality\('ultra'\)/);
+  assert.match(read('src/main.ts'), /renderer\.setQuality\(quality\)/);
 });

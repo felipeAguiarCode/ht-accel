@@ -48,7 +48,6 @@ let carId = base.cars[0].id,
 let seed = 73451,
   gear = 'auto',
   quality = 'ultra',
-  route = 'LLLL',
   garageInfo = '',
   picked = null,
   transition = 0;
@@ -492,7 +491,7 @@ function changePoint(id, pos) {
 function mapChange(key, index, value, height) {
   const t = track(),
     segments = structuredClone(t.segments ?? []);
-  if (key === 'checkpoint' && !t.areas) {
+  if (key === 'checkpoint') {
     const cp = [...t.checkpoints];
     cp[index] = Math.max((cp[index - 1] ?? 0) + 1, Math.min((cp[index + 1] ?? t.length) - 1, value));
     putTrack('checkpoints', cp);
@@ -502,7 +501,7 @@ function mapChange(key, index, value, height) {
     if (key === 'end')
       s.end = Math.max(s.start + 1, Math.min(segments[index + 1]?.start ?? t.length, value));
     if (key === 'grade') {
-      const startY = mapGeometry(rawTrack(), doc.tracks[trackId] ?? {}, route).track.elevation(s.start);
+      const startY = mapGeometry(rawTrack(), doc.tracks[trackId] ?? {}).track.elevation(s.start);
       s.grade = Math.max(-35, Math.min(35, ((height - startY) / (s.end - s.start)) * 100));
     }
     putTrack('segments', segments);
@@ -602,7 +601,7 @@ function render() {
         if (token === transition) $('#viewMessage').textContent = 'Modelo: ' + e.message;
       });
   } else if (view === 'map') {
-    drawMap($('#map'), rawTrack(), doc.tracks[trackId] ?? {}, distance, seg, mapChange, route);
+    drawMap($('#map'), rawTrack(), doc.tracks[trackId] ?? {}, distance, seg, mapChange);
     $('#viewMessage').textContent = Math.round(distance) + ' m · ' + t.name;
   }
   controls();
@@ -885,7 +884,7 @@ function controls() {
 }
 async function testOptions() {
   const data = await dialog('Opções da corrida', (n) => {
-    const v = { course, seed, quality, gear, route };
+    const v = { course, seed, quality, gear };
     field(n, 'Dificuldade', course, (x) => (v.course = x), { choices: base.courses.map((c) => c.id) });
     field(n, 'Semente', seed, (x) => (v.seed = x));
     field(n, 'Câmbio', gear, (x) => (v.gear = x), {
@@ -894,20 +893,14 @@ async function testOptions() {
         ['manual', 'MT'],
       ],
     });
-    if (track().areas) field(n, 'Rota L/R', route, (x) => (v.route = x.toUpperCase()));
     return () => v;
   });
   if (data) {
-    if (!/^[LR]{4}$/.test(data.route)) {
-      errors(Error('Use quatro letras L/R'));
-      return;
-    }
-    ({ course, seed, quality, gear, route } = data);
+    ({ course, seed, quality, gear } = data);
     render();
   }
 }
 async function run(kind) {
-  if (track().areas) { errors(Error('O modo Táxi está suspenso nesta edição.')); return; }
   stopAudio();
   race.stop();
   const token = ++pendingRace;
@@ -923,7 +916,6 @@ async function run(kind) {
     quality,
     gear,
     distance,
-    route,
     bubble: mode === 'traffic',
   };
   raceReady = false;

@@ -138,8 +138,8 @@ export function expresswayTheme(id: ExpresswayId): WorldTheme {
         update(elapsed) {
           water.uniforms.time.value = elapsed;
         },
-        setAtmosphere(atmosphere, sun, rain) {
-          setWaterAtmosphere(water, atmosphere, sun, rain);
+        setAtmosphere(atmosphere, sun) {
+          setWaterAtmosphere(water, atmosphere, sun);
           const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.1, 0.9);
           office.uniforms.uNight.value = night;
           office.uniforms.uLight.value.setRGB(1, 1, 1).lerp(nightLight, night);

@@ -36,6 +36,6 @@ export const AUTUMN_RING: CircuitConfig = {
   })),
   profile: { length: RACE_LAPS * AUTUMN_LAP, roadHalfWidth: 5.5, edgeLineOffset: 5.3, shoulderHalfWidth: 6.5, railOffset: 9, gradeShare: 0.6 },
   track: () => track, lanes: [-2.65, 2.65], trafficScale: 0, timeScale: { start: 1, bonus: 1 },
-  defaultTime: 'day', startBanner: ['AUTUMN RING MINI', 'START / FINISH'], finishBanner: ['FINISH', 'AUTUMN RING MINI'],
+  startBanner: ['AUTUMN RING MINI', 'START / FINISH'], finishBanner: ['FINISH', 'AUTUMN RING MINI'],
   previewShare: [0.01, 0.04, 0.1, 0.18, 0.27], tunnels: [], tunnelHill: false, accent: '#ffae56',
 };

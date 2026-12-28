@@ -1,4 +1,5 @@
 import recordings from '../../dist/assets/audio/engine/recorded/index.json';
+import { profiles as proceduralProfiles } from '../../dist/assets/audio/engine/procedural/index.json';
 import { engineSoundOf, type GameState } from '../game';
 import { content } from '../content/catalog';
 import type { AudioLibrary } from './assets';
@@ -6,23 +7,27 @@ import { clamp, setSmooth } from './core';
 
 interface RecordingLayer { id: string; rpm: number; coast?: string }
 interface EngineProfile { layers: readonly RecordingLayer[]; rev: string }
-export const ENGINE_PROFILES: Readonly<Record<string, EngineProfile>> = recordings.profiles;
+export const ENGINE_PROFILES: Readonly<Record<string, EngineProfile>> = { ...recordings.profiles, ...proceduralProfiles };
 const CAR_PROFILES: Readonly<Record<string, string>> = recordings.cars;
 
-export function engineRecordingKey(carId: string): string {
+export function engineRecordingKey(carId: string, skin?: string): string {
   const edit = content.cars[carId];
+  if (edit?.props?.engineSound === undefined && Object.hasOwn(proceduralProfiles, carId)) {
+    const variant = `${carId}-${skin}`;
+    return Object.hasOwn(proceduralProfiles, variant) ? variant : carId;
+  }
   const exact = edit?.props?.engineSound === undefined ? CAR_PROFILES[carId] ?? CAR_PROFILES[edit?.base ?? ''] : undefined;
   const requested = exact ?? engineSoundOf(carId);
   return requested === 'electric' || Object.hasOwn(ENGINE_PROFILES, requested) ? requested : 'i4';
 }
 
-export function engineRevId(carId: string): string | undefined {
-  return ENGINE_PROFILES[engineRecordingKey(carId)]?.rev;
+export function engineRevId(carId: string, skin?: string): string | undefined {
+  return ENGINE_PROFILES[engineRecordingKey(carId, skin)]?.rev;
 }
 
 export interface EngineInput { throttle: number }
 export interface EngineSound {
-  setCar(carId: string): Promise<void>;
+  setCar(carId: string, skin?: string): Promise<void>;
   update(state: GameState, input: EngineInput, dt: number): void;
   silence(): void;
   dispose(): void;
@@ -108,8 +113,8 @@ export function createEngineSound(context: AudioContext, library: AudioLibrary, 
   }
 
   return {
-    setCar(carId) {
-      const next = engineRecordingKey(carId);
+    setCar(carId, skin) {
+      const next = engineRecordingKey(carId, skin);
       if (next === key) return loading;
       key = next;
       playing = false;

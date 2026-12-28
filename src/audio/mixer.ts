@@ -77,7 +77,6 @@ export interface Mixer {
   /** 0..1 depth inside a tunnel: reverb on the engine and effects. */
   setTunnel(amount: number): void;
   /** Crash slow motion (R199) 0..1: the whole mix muffled (lowpass on the master) and the music lowered. */
-  setSlowMotion(amount: number): void;
   readonly tunnel: number;
   /** RMS level of the final mix (0..1), for diagnostics. */
   level(): number;
@@ -124,12 +123,7 @@ export function createMixer(context: AudioContext, initial: Volumes = DEFAULT_VO
   compressor.attack.value = 0.012;
   compressor.release.value = 0.22;
   // Crash slow motion (R199): a lowpass on the whole mix, open (no effect) the rest of the time.
-  const slowFilter = context.createBiquadFilter();
-  slowFilter.type = 'lowpass';
-  slowFilter.frequency.value = 20000;
-  slowFilter.Q.value = 0.9;
-  let slowMotion = 0;
-  master.connect(slowFilter).connect(compressor).connect(context.destination);
+  master.connect(compressor).connect(context.destination);
   const analyser = context.createAnalyser();
   analyser.fftSize = 2048;
   compressor.connect(analyser);
@@ -206,13 +200,6 @@ export function createMixer(context: AudioContext, initial: Volumes = DEFAULT_VO
       tunnel = value;
       setSmooth(reverbReturn.gain, TUNNEL_REVERB.wet * value, context, 0.12);
     },
-    setSlowMotion(amount) {
-      const value = clamp(amount, 0, 1);
-      if (Math.abs(value - slowMotion) < 0.002) return;
-      slowMotion = value;
-      setSmooth(slowFilter.frequency, 20000 * Math.pow(650 / 20000, value), context, 0.08);
-      setSmooth(buses.music.gain, busLevel('music') * (1 - 0.55 * value), context, 0.1);
-    },
     level() {
       analyser.getFloatTimeDomainData(samples);
       let sum = 0;
@@ -240,7 +227,7 @@ export function createMixer(context: AudioContext, initial: Volumes = DEFAULT_VO
       return out;
     },
     dispose() {
-      [master, slowFilter, compressor, analyser, low, high, convolver, reverbTone, reverbReturn, engineSend, sfxSend, jingles, ...Object.values(buses), ...Object.values(busAnalysers ?? {})].forEach(node => node.disconnect());
+      [master, compressor, analyser, low, high, convolver, reverbTone, reverbReturn, engineSend, sfxSend, jingles, ...Object.values(buses), ...Object.values(busAnalysers ?? {})].forEach(node => node.disconnect());
     },
   };
 }

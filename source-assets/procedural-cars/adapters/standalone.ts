@@ -14,7 +14,7 @@ type Rig = {
   setWheels?(style: string): void;
   setWindows(amount: number): void;
   openDoors(amount: number): void;
-  openHood(amount: number): void;
+  openHood?(amount: number): void;
   openTrunk?(amount: number): void;
   openDriver?(amount: number): void;
   openSpoiler?(amount: number): void;
@@ -26,6 +26,9 @@ type Rig = {
   setPods?(amount: number): void;
   setPop?(amount: number): void;
   setRoof?(amount: number | boolean): void;
+  setRoofPanel?(installed: boolean): void;
+  setRoofInstalled?(installed: boolean): void;
+  setBoards?(installed: boolean): void;
   setWing?(on: boolean): void;
   setLadder?(on: boolean): void;
   setScreen?(installed: boolean): void;
@@ -33,6 +36,7 @@ type Rig = {
   steer(input: number): void;
   setDisplay?(rpm: number): void;
   setRPM?(rpm: number, load: number): void;
+  setBass?(level: number): void;
   setBeacons?(on: boolean): void;
   updateBeacons?(seconds: number): void;
 };
@@ -42,6 +46,7 @@ export function standaloneSpec<R extends Rig>(
   display: ((model: R, root: Group, doors: number, hood: number, trunk: number, detail: number) => AnimationClip) | undefined,
   beep: () => void, palette: Finish[],
   setSiren?: (enabled: boolean) => void,
+  selectHorn?: (style: string) => void,
 ) {
   return {
     id,
@@ -85,14 +90,14 @@ export function standaloneSpec<R extends Rig>(
           rig.openDoors(amount);
           rig.openDriver?.(Math.max(doors, driver));
         } },
-        { button: 'hood', key: 'o', duration: huracan ? 745 : 850, set: amount => {
-          rig.openHood(amount);
-          if (amount === 0) viewer.setPart('engineScreen', false);
-        } },
         { button: 'windows', key: 'g', duration: rig.switchGlass ? 0 : huracan ? 730 : 520, initial: convertible,
           set: rig.switchGlass ? amount => rig.switchGlass!(!amount) : rig.setWindows },
         { button: 'rims', key: '', duration: 0, set: applyWheels },
       ];
+      if (rig.openHood) parts.push({ button: 'hood', key: 'o', duration: huracan ? 745 : 850, set: amount => {
+        rig.openHood!(amount);
+        if (amount === 0) viewer.setPart('engineScreen', false);
+      } });
       if (rig.openTrunk) parts.push({ button: 'trunk', key: 'k', duration: huracan ? 801 : 850, set: rig.openTrunk });
       if (rig.openDriver) parts.push({ button: 'driverDoor', key: '', duration: 900, set: amount => {
         driver = amount;
@@ -114,6 +119,9 @@ export function standaloneSpec<R extends Rig>(
         } : undefined,
       });
       if (rig.setWing) parts.push({ button: 'wing', key: 'j', duration: 0, initial: true, set: amount => rig.setWing!(!!amount) });
+      if (rig.setRoofPanel) parts.push({ button: 'roof', key: '', duration: 0, set: amount => rig.setRoofPanel!(!amount) });
+      if (rig.setRoofInstalled) parts.push({ button: 'roof', key: '', duration: 0, set: amount => rig.setRoofInstalled!(!!amount) });
+      if (rig.setBoards) parts.push({ button: 'boards', key: '', duration: 0, initial: true, set: amount => rig.setBoards!(!!amount) });
       if (rig.setLadder) parts.push({ button: 'ladder', key: '', duration: 0, initial: true, set: amount => rig.setLadder!(!!amount) });
       if (rig.setScreen) parts.push({ button: 'engineScreen', key: 'u', duration: 0, set: amount => rig.setScreen!(!amount),
         press: () => {
@@ -135,7 +143,7 @@ export function standaloneSpec<R extends Rig>(
 
       return {
         car: rig.car, paint, parts,
-        rig: { steer: rig.steer, setDisplay },
+        rig: { steer: rig.steer, setDisplay, setBass: rig.setBass },
         lights(on: boolean, braking: boolean) { low = on; brake = braking; applyLights(); },
         lampModes: () => ({ low, high, fog: fog && !parkingLights }),
         ...(rig.updateBeacons ? { tick(_dt: number, now: number) {
@@ -149,9 +157,9 @@ export function standaloneSpec<R extends Rig>(
         },
         resetAccessories: stopSiren,
         actions: [
-          { button: 'horn', run: beep },
+          { button: 'horn', run() { selectHorn?.(style); beep(); } },
           ...(!display ? [{ button: 'display', run() {
-            const panelIds = ['doors', 'hood', 'trunk', 'spoiler'].filter(id => parts.some(part => part.button === id));
+            const panelIds = ['doors', 'hood', 'trunk', 'spoiler', 'intakes'].filter(id => parts.some(part => part.button === id));
             const open = !panelIds.every(part => viewer.isOpen(part));
             for (const part of panelIds) viewer.setPart(part, open);
           } }] : []),

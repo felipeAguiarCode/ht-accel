@@ -42,47 +42,44 @@ export interface ControlCard {
   vehicle?: VehicleAction | typeof VEHICLE_PAD_MODIFIER;
   fixed?: 'steer' | 'pause' | 'menus';
   label: string;
-  jp: string;
   icon: string;
   /** Small line under the label (the right stick that always leans, a handbrake the pad never had). */
   note?: string;
 }
 
-const card = (action: Action | PadAction, label: string, jp: string, icon: string, note?: string): ControlCard => ({ action, label, jp, icon, note });
+const card = (action: Action | PadAction, label: string, icon: string, note?: string): ControlCard => ({ action, label, icon, note });
 
 /** Keyboard: driving controls on the left, gears, camera shortcuts and pause on the right. */
 export const KEYBOARD_CARDS: readonly ControlCard[] = [
-  card('steerLeft', 'LEFT', '左ハンドル', MENU_ICONS.steerLeft),
-  card('steerRight', 'RIGHT', '右ハンドル', MENU_ICONS.steerRight),
-  card('throttle', 'THROTTLE', 'アクセル', MENU_ICONS.throttle),
-  card('brake', 'BRAKE', 'ブレーキ', MENU_ICONS.brake),
-  card('driftTap', 'DRIFT TAP', 'サイドブレーキ', MENU_ICONS.driftTap),
-  card('pause', 'PAUSE', 'ポーズ', CONTROL_ICONS.pause),
-  card('shiftUp', 'SHIFT UP', 'シフトアップ', MENU_ICONS.shiftUp),
-  card('shiftDown', 'SHIFT DOWN', 'シフトダウン', MENU_ICONS.shiftDown),
-  card('camera', 'CAMERA', '視点切替', MENU_ICONS.cameraKey),
-  card('rearView', 'LOOK BACK', '視点', MENU_ICONS.rearView, 'HOLD'),
-  card('twoWheel', 'TWO WHEELS', '片輪走行', MENU_ICONS.twoWheel, 'HOLD + STEER'),
+  card('steerLeft', 'LEFT', MENU_ICONS.steerLeft),
+  card('steerRight', 'RIGHT', MENU_ICONS.steerRight),
+  card('throttle', 'THROTTLE', MENU_ICONS.throttle),
+  card('brake', 'BRAKE', MENU_ICONS.brake),
+  card('driftTap', 'DRIFT TAP', MENU_ICONS.driftTap),
+  card('pause', 'PAUSE', CONTROL_ICONS.pause),
+  card('shiftUp', 'SHIFT UP', MENU_ICONS.shiftUp),
+  card('shiftDown', 'SHIFT DOWN', MENU_ICONS.shiftDown),
+  card('camera', 'CAMERA', MENU_ICONS.cameraKey),
+  card('rearView', 'LOOK BACK', MENU_ICONS.rearView, 'HOLD'),
 ];
 
 /** Joystick: mappable driving actions and fixed steering, pause and menu controls. */
 export const PAD_CARDS: readonly ControlCard[] = [
-  { fixed: 'steer', label: 'STEER', jp: 'ハンドル', icon: CONTROL_ICONS.steer, note: 'FIXED' },
-  card('throttle', 'THROTTLE', 'アクセル', MENU_ICONS.throttle),
-  card('brake', 'BRAKE', 'ブレーキ', MENU_ICONS.brake),
-  card('driftTap', 'DRIFT TAP', 'サイドブレーキ', MENU_ICONS.driftTap, 'OPTIONAL'),
-  card('twoWheel', 'TWO WHEELS', '片輪走行', MENU_ICONS.twoWheel, '+ RIGHT STICK'),
-  card('shiftUp', 'SHIFT UP', 'シフトアップ', MENU_ICONS.shiftUp),
-  card('shiftDown', 'SHIFT DOWN', 'シフトダウン', MENU_ICONS.shiftDown),
-  card('camera', 'CAMERA', '視点切替', MENU_ICONS.cameraKey),
-  card('rearView', 'LOOK BACK', '視点', MENU_ICONS.rearView, 'HOLD'),
-  { fixed: 'pause', label: 'PAUSE', jp: 'ポーズ', icon: CONTROL_ICONS.pause, note: 'FIXED' },
-  { fixed: 'menus', label: 'MENUS', jp: 'メニュー', icon: CONTROL_ICONS.menus, note: 'FIXED' },
+  { fixed: 'steer', label: 'STEER', icon: CONTROL_ICONS.steer, note: 'FIXED' },
+  card('throttle', 'THROTTLE', MENU_ICONS.throttle),
+  card('brake', 'BRAKE', MENU_ICONS.brake),
+  card('driftTap', 'DRIFT TAP', MENU_ICONS.driftTap, 'OPTIONAL'),
+  card('shiftUp', 'SHIFT UP', MENU_ICONS.shiftUp),
+  card('shiftDown', 'SHIFT DOWN', MENU_ICONS.shiftDown),
+  card('camera', 'CAMERA', MENU_ICONS.cameraKey),
+  card('rearView', 'LOOK BACK', MENU_ICONS.rearView, 'HOLD'),
+  { fixed: 'pause', label: 'PAUSE', icon: CONTROL_ICONS.pause, note: 'FIXED' },
+  { fixed: 'menus', label: 'MENUS', icon: CONTROL_ICONS.menus, note: 'FIXED' },
 ];
 
-const VEHICLE_CARDS: ControlCard[] = vehicleActionIds.map(action => ({ vehicle: action, label: VEHICLE_ACTIONS[action].label, jp: '', icon: CONTROL_ICONS.controls }));
+const VEHICLE_CARDS: ControlCard[] = vehicleActionIds.map(action => ({ vehicle: action, label: VEHICLE_ACTIONS[action].label, icon: CONTROL_ICONS.controls }));
 const VEHICLE_PAD_CARDS: ControlCard[] = [
-  { vehicle: VEHICLE_PAD_MODIFIER, label: 'Botão modificador', jp: '', icon: CONTROL_ICONS.gamepad, note: 'SEGURE PARA ACIONAR A PEÇA' },
+  { vehicle: VEHICLE_PAD_MODIFIER, label: 'Botão modificador', icon: CONTROL_ICONS.gamepad, note: 'SEGURE PARA ACIONAR A PEÇA' },
   ...VEHICLE_CARDS,
 ];
 export const cardsOf = (device: SetupDevice, section: ControlSection = 'driving'): readonly ControlCard[] => section === 'vehicle'
@@ -93,17 +90,17 @@ export const slotsOf = (device: SetupDevice) => device === 'keyboard' ? KEY_SLOT
 export const CARD_ROWS = 6;
 export const BUTTONS = ['save', 'defaults', 'guide', 'wheel', 'vehicle', 'back'] as const;
 export type SetupButton = typeof BUTTONS[number];
-export const BUTTON_TEXT: Record<SetupButton, { label: string; jp: string; icon: string }> = {
-  save: { label: 'SAVE', jp: '保存', icon: CONTROL_ICONS.save },
-  defaults: { label: 'DEFAULTS', jp: '初期設定', icon: CONTROL_ICONS.defaults },
-  guide: { label: 'TECHNIQUES', jp: '操作ガイド', icon: CONTROL_ICONS.guide },
-  wheel: { label: 'CALIBRATE WHEEL', jp: '', icon: CONTROL_ICONS.gamepad },
-  vehicle: { label: 'AÇÕES DO CARRO', jp: '', icon: CONTROL_ICONS.controls },
-  back: { label: 'BACK', jp: '戻る', icon: CONTROL_ICONS.back },
+export const BUTTON_TEXT: Record<SetupButton, { label: string; icon: string }> = {
+  save: { label: 'SAVE', icon: CONTROL_ICONS.save },
+  defaults: { label: 'DEFAULTS', icon: CONTROL_ICONS.defaults },
+  guide: { label: 'TECHNIQUES', icon: CONTROL_ICONS.guide },
+  wheel: { label: 'CALIBRATE WHEEL', icon: CONTROL_ICONS.gamepad },
+  vehicle: { label: 'AÇÕES DO CARRO', icon: CONTROL_ICONS.controls },
+  back: { label: 'BACK', icon: CONTROL_ICONS.back },
 };
-export const DEVICE_TEXT: Record<SetupDevice, { label: string; jp: string }> = {
-  keyboard: { label: 'KEYBOARD', jp: 'キーボード' },
-  gamepad: { label: 'CONTROLLER', jp: 'コントローラー' },
+export const DEVICE_TEXT: Record<SetupDevice, { label: string }> = {
+  keyboard: { label: 'KEYBOARD' },
+  gamepad: { label: 'CONTROLLER' },
 };
 /** The unsaved-changes question when leaving (R336). */
 export const LEAVE_CHOICES = ['save', 'discard', 'stay'] as const;
@@ -240,7 +237,7 @@ export function controlsBodyHtml(view: ControlsView): string {
   const { draft } = view;
   const section = view.section ?? 'driving';
   const status = padStatus(view.pad);
-  const tabs = SETUP_DEVICES.map((device, index) => `<button type="button" class="cab-ctl-tab" data-ctl-tab="${index}" data-device="${device}">${icon(CONTROL_ICONS[device])}<span><b>${DEVICE_TEXT[device].label}</b><small>${DEVICE_TEXT[device].jp}</small></span><em class="cab-ctl-inuse">EM USO</em></button>`).join('');
+  const tabs = SETUP_DEVICES.map((device, index) => `<button type="button" class="cab-ctl-tab" data-ctl-tab="${index}" data-device="${device}">${icon(CONTROL_ICONS[device])}<span><b>${DEVICE_TEXT[device].label}</b></span><em class="cab-ctl-inuse">EM USO</em></button>`).join('');
   const list = cardsOf(draft.device, section);
   const cards = list.map((each, index) => {
     const labels = each.vehicle ? [vehicleChip(draft, each.vehicle, view.pad)] : each.action ? chipLabels(draft, each.action, view.pad) : [];
@@ -248,10 +245,10 @@ export function controlsBodyHtml(view: ControlsView): string {
       ? labels.map((label, slot) => `<button type="button" class="cab-ctl-chip${label ? '' : ' empty'}" data-ctl-card="${index}" data-ctl-slot="${slot}"><b>${label ? escape(label) : '—'}</b></button>`).join('')
       : fixedLabels(each.fixed!, view.pad).map((label, slot) => `<span class="cab-ctl-chip fixed" data-ctl-fixed="${index}" data-ctl-part="${slot}"><b>${escape(label)}</b></span>`).join('');
     return `<li class="cab-ctl-card${editable(each) ? '' : ' fixed'}" data-ctl-index="${index}" data-action="${each.action ?? each.vehicle ?? each.fixed}" style="--i:${index}">
-      ${icon(each.icon)}<span class="cab-ctl-name"><b>${each.label}</b><small>${each.jp}${each.note ? ` · <em>${each.note}</em>` : ''}</small></span>
+      ${icon(each.icon)}<span class="cab-ctl-name"><b>${each.label}</b>${each.note ? `<small><em>${each.note}</em></small>` : ''}</span>
       <span class="cab-ctl-chips">${chips}</span></li>`;
   }).join('');
-  const buttons = BUTTONS.map((id, index) => `<button type="button" class="cab-ctl-button" data-ctl-button="${index}" data-button="${id}">${icon(BUTTON_TEXT[id].icon)}<span><b>${id === 'vehicle' && section === 'vehicle' ? 'CONDUÇÃO' : BUTTON_TEXT[id].label}</b><small>${BUTTON_TEXT[id].jp}</small></span></button>`);
+  const buttons = BUTTONS.map((id, index) => `<button type="button" class="cab-ctl-button" data-ctl-button="${index}" data-button="${id}">${icon(BUTTON_TEXT[id].icon)}<span><b>${id === 'vehicle' && section === 'vehicle' ? 'CONDUÇÃO' : BUTTON_TEXT[id].label}</b></span></button>`);
   const sectionButton = buttons.splice(BUTTONS.indexOf('vehicle'), 1)[0];
   return `<div class="cab-ctl" data-device="${draft.device}" data-section="${section}">
     <div class="cab-ctl-head"><div class="cab-ctl-tabs" role="tablist">${tabs}</div>${sectionButton}
@@ -260,7 +257,7 @@ export function controlsBodyHtml(view: ControlsView): string {
     <p class="cab-ctl-note" data-r="ctlNote" aria-live="polite"></p>
     <div class="cab-ctl-buttons">${buttons.join('')}</div>
     <div class="cab-ctl-modal" data-r="ctlModal" hidden><div class="cab-ctl-ask" role="alertdialog" aria-label="Alterações não salvas">
-      <b>ALTERAÇÕES NÃO SALVAS</b><small>変更が保存されていません</small>
+      <b>ALTERAÇÕES NÃO SALVAS</b>
       <div class="cab-ctl-ask-row">${LEAVE_CHOICES.map((choice, index) => `<button type="button" class="cab-ctl-leave" data-ctl-leave="${index}">${LEAVE_TEXT[choice]}</button>`).join('')}</div>
     </div></div>
   </div>`;

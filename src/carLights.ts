@@ -1,5 +1,5 @@
 import { content } from './content/catalog';
-import { CARS, TAXIS, type CarConfig } from './game';
+import { CARS, type CarConfig } from './game';
 
 /**
  * Headlights per car (R253): where each car's front lamps sit on its own model, so the glow, the beam and the
@@ -106,7 +106,6 @@ const MODEL_HEADLAMPS: Record<string, LampPoint> = {
   'honda-nsx': [0.611, 0.599, 1.907],
   'porsche-911': [0.58, 0.685, 1.862],
   'porsche-930': [0.615, 0.675, 1.82],
-  'miami-cab': [0.62, 0.71, 2.468],
   'police-fairheaven': [0.62, 0.73, 2.404],
   'police-negotiator': [0.54, 0.685, 2.323],
   'police-phoenix': [0.68, 0.62, 2.36],
@@ -118,7 +117,6 @@ const MODEL_HEADLAMPS: Record<string, LampPoint> = {
 
 export const CAR_HEADLAMPS: Readonly<Record<string, LampPoint>> = {
   ...MODEL_HEADLAMPS,
-  ...Object.fromEntries(TAXIS.flatMap(taxi => taxi.taxiBase ? [[taxi.id, MODEL_HEADLAMPS[taxi.taxiBase]]] : [])),
 };
 
 /** A car without a measured lamp (a future car): a typical spot, a little behind the nose. */
@@ -218,7 +216,6 @@ const REAR_LAYOUTS: Readonly<Record<string, RearLayout>> = {
   'honda-nsx': [0.58, 0.76, 0.35, [-0.54, 0.54], 0.30],
   'porsche-911': [0.52, 0.54, 0.22, [-0.52, 0.52]],
   'porsche-930': [0.44, 0.56, 0.28, [-0.52]],
-  'miami-cab': [0.7, 0.84, 0.28, [-0.62], 0.31],
   'police-fairheaven': [0.68, 0.76, 0.31, [-0.60, 0.60], 0.29],
   'police-negotiator': [0.6, 0.64, 0.31, [-0.56], 0.29],
   'police-phoenix': [0.56, 0.73, 0.23, [-0.51, 0.51], 0.41],
@@ -229,7 +226,7 @@ const REAR_LAYOUTS: Readonly<Record<string, RearLayout>> = {
 };
 
 export function rearLayout(car: CarConfig): RearLayout {
-  return REAR_LAYOUTS[car.taxiBase ?? car.id] ?? REAR_LAYOUTS[content.cars[car.id]?.base] ?? [0.65, 0.65, 0.46];
+  return REAR_LAYOUTS[car.id] ?? REAR_LAYOUTS[content.cars[car.id]?.base] ?? [0.65, 0.65, 0.46];
 }
 
 type RearLens = readonly [x: number, y: number, width: number];
@@ -252,10 +249,12 @@ const REAR_CLUSTERS: Readonly<Record<string, readonly RearLens[] | undefined>> =
 
 export function rearLensLayout(car: CarConfig): readonly RearLens[] {
   const [x, y, width] = rearLayout(car);
-  return REAR_CLUSTERS[car.taxiBase ?? content.cars[car.id]?.base ?? car.id] ?? [[x, y, width]];
+  return REAR_CLUSTERS[content.cars[car.id]?.base ?? car.id] ?? [[x, y, width]];
 }
 
 const COOL_HEADLAMPS = new Set([
+  'anthracite', 'bassline', 'deora-ii', 'rd-02',
+  'celero-gt', 'chicane', 'hollowback', 'porsche-917-rsai', 'power-rage',
   'bmw-m3-gtr-e46', 'alpine-vision-gt', 'mercedes-amg-vision-gt', 'jaguar-vision-gt-coupe',
   'lambo-v12-vision-gt', 'mazda-lm55-vision-gt', 'mclaren-ultimate-vision-gt', 'peugeot-l750r-vision-gt',
   'bmw-m2', 'bmw-m4', 'bmw-m5', 'bmw-m3-e46', 'bmw-m3-e92', 'mercedes-sls-amg', 'nissan-370z',
@@ -265,12 +264,19 @@ const COOL_HEADLAMPS = new Set([
   'mclaren-570s', 'mclaren-elva', 'police-thunderbolt', 'police-urban10', 'police-saba',
 ]);
 
-export function hasCoolHeadlamps(car: Pick<CarConfig, 'id' | 'taxiBase'>): boolean {
-  return COOL_HEADLAMPS.has(car.taxiBase ?? content.cars[car.id]?.base ?? car.id);
+export function hasCoolHeadlamps(car: Pick<CarConfig, 'id'>): boolean {
+  return COOL_HEADLAMPS.has(content.cars[car.id]?.base ?? car.id);
 }
 
 const FLAME_HUES = [0.015, 0.57, 0.36, 0.755];
 const CUSTOM_FLAMES: Readonly<Record<string, readonly [number, number, number]>> = {
+  anthracite: [.76, .88, .58],
+  'rd-02': [.22, .96, .55],
+  'celero-gt': [.965, .92, .58],
+  chicane: [.565, .95, .57],
+  hollowback: [.03, .97, .56],
+  'porsche-917-rsai': [.25, .92, .55],
+  'power-rage': [.085, .97, .56],
   'ferrari-laferrari': [.036, .96, .57],
   'ferrari-f50': [.046, .98, .57],
   'mclaren-artura': [.488, .94, .56],

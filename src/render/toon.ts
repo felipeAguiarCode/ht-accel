@@ -8,6 +8,9 @@
 import * as THREE from 'three';
 import { DRY_ASPHALT_FRAGMENT, DRY_ASPHALT_VERTEX } from '../procedural/asphalt';
 import { applyMountainTerrain } from '../procedural/mountainDepth';
+import { applyMouldedTrack } from '../procedural/orangeTrack/surface';
+import { applyKingdomRock } from '../procedural/kingdoms/rock';
+import { applySubsurface } from './subsurface';
 import { addCarSurface } from './carSurface';
 import type { VehicleReflections } from './vehicleReflections';
 import { ROAD_ALBEDO, ROAD_FRAGMENT, ROAD_VERTEX, type RoadSurfaceRenderer } from './roadSurface';
@@ -111,7 +114,7 @@ export interface ToonOptions {
 
 /** Keep the stepped diffuse shading. Each real light contributes a reflection with its own colour,
  * shadow and falloff, including the sun, headlamps and roadside fixtures. */
-function addSurfaceReflection(material: THREE.MeshToonMaterial, finish: 'asphalt' | 'metal', road?: RoadSurfaceRenderer): void {
+function addSurfaceReflection(material: THREE.MeshToonMaterial, finish: 'asphalt' | 'metal' | 'moulded', road?: RoadSurfaceRenderer): void {
   const compile = material.onBeforeCompile.bind(material);
   const baseKey = material.customProgramCacheKey();
   material.customProgramCacheKey = () => baseKey + '-' + finish + (road ? '-road-finish' : '');
@@ -139,8 +142,10 @@ function addSurfaceReflection(material: THREE.MeshToonMaterial, finish: 'asphalt
         float facing = saturate(dot(n, light.direction));
         float sheen = ${finish === 'metal'
           ? 'pow(ndh, 58.0) * (0.28 + 0.55 * grazing)'
+          : finish === 'moulded'
+            ? 'pow(ndh, 46.0) * (0.10 + 0.42 * grazing) + pow(ndh, 9.0) * 0.07 * grazing'
           : road
-            ? 'pow(ndh, mix(17.0, 54.0, asphaltFilm)) * (0.035 + (0.2 + 0.36 * asphaltFilm) * grazing * grazing) * (0.55 + 0.65 * asphaltGrain)'
+            ? 'pow(ndh, 17.0) * (0.035 + 0.2 * grazing * grazing) * (0.55 + 0.65 * asphaltGrain)'
             : 'pow(ndh, 20.0) * (0.025 + 0.17 * grazing * grazing) * (0.55 + 2.0 * min(surface.diffuseColor.g, 0.35))'};
         result.directSpecular += light.color * facing * sheen;
       }
@@ -148,7 +153,6 @@ function addSurfaceReflection(material: THREE.MeshToonMaterial, finish: 'asphalt
       #define RE_Direct surfaceLight
     `).replace('#include <opaque_fragment>', `
       outgoingLight += reflectedLight.directSpecular;
-      ${road ? 'outgoingLight += wetAsphaltLight(normal, normalize(vViewPosition));' : ''}
       #include <opaque_fragment>
     `);
   };
@@ -212,7 +216,7 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
       shader.vertexShader = DRY_ASPHALT_VERTEX + shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n vPavement = uv;');
       shader.fragmentShader = DRY_ASPHALT_FRAGMENT + shader.fragmentShader.replace('#include <alphamap_fragment>',
-        '#include <alphamap_fragment>\n if (dryRoad > 0.5 || packedSnow > 0.5) diffuseColor.rgb = dryPavement(diffuseColor.rgb);');
+        '#include <alphamap_fragment>\n diffuseColor.rgb = dryPavement(diffuseColor.rgb);');
     };
   }
   if (finish) addSurfaceReflection(toon, finish, finish === 'asphalt' ? options.roadSurface : undefined);
@@ -231,6 +235,9 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
       `);
     };
   }
+  applyMouldedTrack(source, toon);
+  applySubsurface(source, toon);
+  applyKingdomRock(source, toon);
   applyMountainTerrain(source, toon);
   cache.set(source, toon);
   cache.set(toon, toon);

@@ -11,11 +11,10 @@ import { headlightLevel } from '../src/render/vehicleOptics.ts';
 const root = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => fs.readFileSync(resolve(root, ...parts), 'utf8');
 
-test('night intros keep the headlights on even with a low road-light setting', () => {
-  assert.equal(headlightLevel(0, 1, false), 1);
-  assert.equal(headlightLevel(0.2, 1, true), 1);
-  assert.equal(headlightLevel(0.6, 0, false), 0.6);
-  assert.equal(headlightLevel(0, 0, true), 0.8);
+test('versus introductions turn the lamps on even in full daylight', () => {
+  assert.equal(headlightLevel(0, false), 0);
+  assert.equal(headlightLevel(0.6, false), 0.6);
+  assert.equal(headlightLevel(0, true), 0.8);
 });
 
 test('the procedural chassis have distinct measured optics and exhaust ports', () => {
@@ -25,7 +24,14 @@ test('the procedural chassis have distinct measured optics and exhaust ports', (
     assert.ok(optics && optics.front[0] < -1.6, car.id);
     assert.ok(optics.rear.every(([x, y]) => x > 1.5 && y > .25), car.id);
     if (car.engineSound === 'electric') assert.deepEqual(optics.exhaust, [], car.id);
-    else assert.ok(optics.exhaust.length && optics.exhaust.every(([x, y]) => x > 1.65 && y < .7), car.id);
+    else if (optics.exhaustDirections) {
+      assert.equal(optics.exhaust.length, 8, car.id);
+      assert.equal(optics.exhaustDirections.length, optics.exhaust.length, car.id);
+      for (const [index, [, height, side]] of optics.exhaust.entries()) {
+        assert.ok(height > .18 && Math.abs(side) > .8, car.id);
+        assert.ok(optics.exhaustDirections[index][2] * side > 0, car.id);
+      }
+    } else assert.ok(optics.exhaust.length && optics.exhaust.every(([x, y]) => x > 1.65 && y < .7), car.id);
     assert.equal(new Set(optics.exhaust.map(point => point.join(','))).size, optics.exhaust.length, car.id);
     tints.add(flameHsl(car.id).join(','));
   }

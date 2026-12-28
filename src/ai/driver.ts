@@ -19,7 +19,7 @@
  * Pure: a seeded xorshift, never `Math.random`; no DOM, no physics.
  */
 import { DRIFT_MIN_SPEED, topSpeed, type GameInput, type GameState } from '../game';
-import { COMMON, type HandlingConfig } from '../physics/handling';
+import { COMMON, gripAt, type HandlingConfig } from '../physics/handling';
 import { ROAD_HALF_WIDTH, type Track } from '../track';
 import { LANES, type TrafficCar } from '../traffic';
 import { trafficHalfWidth, trafficLateralVelocity, trafficVelocity } from '../wreck';
@@ -129,6 +129,9 @@ export interface AiOutput {
   /** Something is about to be hit (reflex in progress). */
   hazard: boolean;
 }
+
+/** R410: the share of the slide's cornering budget a rival plans with; the rest is its room to correct the line. */
+const SLIDE_SHARE = 0.86;
 
 /** A bend worth throwing the car sideways for (|κ|), and its shortest length (m). */
 export const DRIFT_BEND = { curvature: 0.0009, length: 80, minKmh: 95 } as const;
@@ -297,7 +300,7 @@ export function pursuitSteer(state: GameState, track: Track, handling: HandlingC
   const wanted = clamp(across / v, -STEER.maxHeading, STEER.maxHeading);
   const kappa = track.curvature(clamp(state.distance + 0.25 * v, track.start, track.end));
   const rate = v * kappa + STEER.headingGain * (wanted - moving);
-  const gripAccel = handling.gripAccel * (state.perf?.grip ?? 1) * gripShare;
+  const gripAccel = gripAt(handling, v) * (state.perf?.grip ?? 1) * gripShare;
   const cap = Math.min(v * Math.tan(COMMON.maxSteerAngle) / handling.wheelbase, COMMON.understeerAssist * gripAccel / v);
   // Grip law: rate = wheel·cap − straighten·heading·weight, the weight full for a light wheel or one turning back
   // toward the road. One fixed-point pass is plenty.
@@ -443,7 +446,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   // The plan always weighs the car on four wheels (its two-wheel option separately): otherwise, once up on two
   // wheels, it would find it no longer needs them and drop back down in the middle of the gap.
   const planHalf = slideHalf(state.yawOffset);
-  const canLean = kmh > 66 && !drifting && driver.drift.phase === 'none' && driver.leanState.cooldown <= 0 && ctx.mode !== 'rolling';
+  const canLean = false;
   if (duel) {
     const approach = Math.max(18, v) * horizon;
     for (const obstacle of obstacles) {
@@ -603,11 +606,18 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   const gripShare = Math.min(leanScale.grip, leaning ? TWO_WHEEL.grip : 1);
   const gripAccel = ctx.handling.gripAccel * (state.perf?.grip ?? 1) * gripShare;
   const driftAccel = ctx.handling.driftAccel * (state.perf?.grip ?? 1);
+  // The grip a bend is taken with depends on the speed it is taken at (gripAt): two passes settle it.
+  const bendGrip = (k: number) => {
+    let grip = gripAccel;
+    for (let pass = 0; pass < 2; pass++) grip = gripAccel * gripAt(ctx.handling, cornerSpeed(k, grip, margin)) / ctx.handling.gripAccel;
+    return grip;
+  };
   const margin = clamp(skill.cornerMargin + 0.025 * recovery, 0.5, 0.995) * fx.cornerScale * (leaning ? 0.88 : 1);
   const brakeMargin = clamp(skill.brakeMargin + 0.025 * recovery, 0.4, 0.98);
   const slideTo = driver.drift.phase === 'entry' || driver.drift.phase === 'hold' ? driver.drift.bendEnd : -Infinity;
   const plan = planSpeed(ctx.track, state.distance, v, {
-    budget: (_k, d) => (d <= slideTo ? driftAccel : gripAccel), margin, brakeMargin, reaction,
+    // Sideways there is no brake to lean on, only the pedal and the scrub: a bend that tightens is seen to earlier.
+    budget: (k, d) => (d <= slideTo ? driftAccel * SLIDE_SHARE : bendGrip(k)), margin, brakeMargin: slideTo > 0 ? brakeMargin * 0.45 : brakeMargin, reaction,
   });
   let speedTarget = plan.target;
   if (ctx.mode === 'cruise') speedTarget = Math.min(speedTarget, (ctx.cruiseKmh ?? 110) / 3.6);
@@ -640,6 +650,8 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   // Drift: decide once per bend, by personality, if the slide costs little and the road ahead is clear; showing
   // off (R236) it slides every bend it can, and pays a little more for it.
   if (drift.phase === 'hold' && !drifting) drift.phase = 'none';
+  // A slide it never meant (a short stab at the brake in a bend): catch it instead of riding it out (R410).
+  if (drift.phase === 'none' && drifting) { drift.phase = 'exit'; drift.timer = 0; drift.countered = drift.brakeOut = drift.weaving = false; }
   if (state.collisionCooldown > 0 && drift.phase !== 'none') drift.phase = 'none';
   const weaveOffset = aim - state.lateral;
   if (drift.phase === 'none' && duel && driver.profile.drift >= .48 && kmh > 115 && kmh < 247 &&
@@ -664,8 +676,8 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
     const bend = findBend(ctx.track, state.distance, 0, v * 1.2 + 30);
     if (bend && bend.end - bend.start >= DRIFT_BEND.length && bend.end !== drift.decided && state.distance >= bend.start - v * 0.45 && state.distance <= bend.start + 25) {
       drift.decided = bend.end;
-      const vGrip = cornerSpeed(bend.peak, gripAccel, margin);
-      const vDrift = cornerSpeed(bend.peak, driftAccel, margin);
+      const vGrip = cornerSpeed(bend.peak, bendGrip(bend.peak), margin);
+      const vDrift = cornerSpeed(bend.peak, driftAccel * SLIDE_SHARE, margin);
       const loss = 1 - vDrift / Math.max(1, Math.min(v, vGrip));
       const allowed = 0.06 + 0.2 * driver.profile.drift + (show.on ? SHOW.boldLoss : 0);
       driver.stats.bends += 1;
@@ -736,10 +748,13 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
     // Path heading wanted relative to the road, measured into the bend (the carve range of the wheel 0.15..1).
     // In the snake (R236) it swings across its line, out to the side it slides toward.
     const holdTarget = show.act === 'snake' ? show.center + drift.side * SHOW.snake.swing : driver.target;
-    const inward = clamp(drift.side * (holdTarget - state.lateral) / Math.max(20, 1.1 * v), -0.018, 0.033);
+    const inward = clamp(drift.side * (holdTarget - state.lateral) / Math.max(20, (drift.weaving ? 0.55 : 1.1) * v), -0.02, drift.weaving ? 0.06 : 0.036);
     const into = clamp(COMMON.carvePivot + inward / COMMON.carveSteerAngle + fx.intoExtra, 0.15, 1);
     steer = drift.side * into;
-    throttle = clamp(0.8 + err * 0.08, 0.6, 1);
+    // R410: a slide no longer slows the car by itself, so the pedal holds the pace (never shut: that would end it).
+    throttle = clamp(0.8 + err * 0.16, 0.14, 1);
+    // Well over what the bend ahead takes: drag the brake without letting the slide go (a firm pedal would end it).
+    if (err < -3) brake = clamp(-err * 0.06, 0, COMMON.brakeInSlide);
     const ending = state.distance > drift.bendEnd - v * 0.25;
     const tooSlow = kmh < 85;
     const tooLong = drift.held > (show.on ? SHOW.boldHold : 8);

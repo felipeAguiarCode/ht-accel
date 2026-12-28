@@ -63,7 +63,7 @@ export function createMobileWarning(parent: HTMLElement = document.body): Mobile
   element.setAttribute('aria-describedby', 'mw-text');
   element.hidden = true;
   element.innerHTML = `<section class="mw-card">
-      <p class="mw-over">モバイル非対応 · COMPATIBILITY</p>
+      <p class="mw-over">COMPATIBILITY</p>
       <h2 id="mw-title">BUILT FOR DESKTOP</h2>
       ${ART}
       <p id="mw-text" class="mw-text">This game is designed for a larger screen with a <b>keyboard</b> or <b>controller</b>. The menus, HUD, and controls may be hard to use on a phone.</p>

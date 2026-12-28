@@ -62,14 +62,6 @@ CC0: https://creativecommons.org/publicdomain/zero/1.0/
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 Changes: the paper lantern is emissive and the concrete barrier has a lighter finish.
 
-Night skies (R283), in sky/:
-Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/):
-moon.jpg, milkyway.jpg — Moon and Milky Way textures by Solar System Scope (INOVE), based on
-NASA data. https://www.solarsystemscope.com/textures/
-Changes: the Moon's near side reprojected on a 512 px grey disc; the Milky Way reduced to its
-diffuse glow (stars removed by a median filter, blurred, levels stretched), 2048 x 1024 grey.
-Stars, clouds, haze, horizon glow and lightning are drawn by the game's sky shader.
-
 Ghost Line (R357), in environment/:
 Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), Sketchfab models
 fetched through Objaverse 1.0 (https://huggingface.co/datasets/allenai/objaverse):
@@ -441,7 +433,6 @@ GAME LOGO
   MIDNIGHT MIAMI DRIFT logo (title screen): the project's own artwork, supplied by the game's author
   (assets/ui/midnight-miami-drift-logo.webp).
   License card helmet (white with pink stripes, driver license portrait): the project's own artwork,
-  supplied by the game's author (assets/ui/license-helmet.webp; loose background specks cleaned, cropped, 320x320).
   Circuit select pictures (assets/ui/circuits/*.webp): captures of the game itself, made by
   development/headless/scenarios/circuit-shots.mjs (R310). The car select's turntable garage is built by the game (R311).
   Title screen background (assets/ui/title-drift.webp): a capture of the game itself (two cars drifting through
@@ -461,7 +452,6 @@ MUSIC
   character-select mood as eurobeat; no melody, lyrics, title or sound of any other game), pre-rendered once by
   `npm run music -- --menu` into audio/music/rising-dream-again.mp3 with the manifest audio/music/menu.json.
 
-RIVAL PORTRAITS
   The duel rivals' faces and expressions (assets/faces/<id>/*.webp): sprite sheets provided by the project owner
   (source-assets/rivals), cut into one portrait per expression by development/assets/crop-rival-sheets.py (background keyed out,
   cropped, resized). One sheet had a shop's lettering painted out of its car door and the driver's cap.
@@ -611,3 +601,10 @@ Nissan 240SX Fastback ’92 — Nissan 240SX, por InstaSky. CC BY 4.0. https://s
 Dodge Viper GTS ACR ’99 — 1996 Dodge Viper GTS (SR2), por ilvskf. CC BY 4.0. https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a Conversão da carroceria GTS SR II para a configuração ACR de 1999. Rodas de raios duplos modeladas no projeto e alojamentos dos faróis de neblina escurecidos. Geometria Draco e texturas preparadas para os três níveis de detalhe.
 RUF CTR Yellowbird — Porsche 911 (930) Turbo 1975, por Lexyc16. CC BY 4.0. https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136 Conversão a partir da carroceria 930, com para-choques na cor da carroceria, traseira estreitada e rodas de cinco raios modeladas no projeto. Geometria Draco e texturas preparadas para os três níveis de detalhe.
 RUF BTR Widebody e RUF SCR 3.2 — FREE 1975 Porsche 911 (930) Turbo, por Karol Miklas (Lionsharp Studios). CC BY 4.0. https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e Conversões com acabamentos de época, pintura editável, rodas animadas e lentes de freio separadas.
+
+ROCK SOUNDTRACK (menus and races)
+* Lost Souls, by Portrayal. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+  Source: https://commons.wikimedia.org/wiki/File:Portrayal_-_01_-_Lost_Souls.ogg
+* Gazapo, by Belafonte Sensacional. CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+  Source: https://commons.wikimedia.org/wiki/File:Gazapo_-_Belafonte_Sensacional_(song).ogg
+Both recordings were transcoded and split into overlapping chunks for playback in the game.

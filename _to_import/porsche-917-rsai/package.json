@@ -1,0 +1,20 @@
+{
+  "name": "porsche-917-rsai",
+  "type": "module",
+  "private": true,
+  "version": "2.0.0",
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.170.0",
+    "esbuild": "0.25.12",
+    "typescript": "5.8.3"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --test test/model.test.mjs test/audio.test.mjs"
+  }
+}

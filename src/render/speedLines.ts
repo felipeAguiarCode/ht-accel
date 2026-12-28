@@ -66,7 +66,8 @@ export const SPEED_LINES = {
   /** How far in the points reach: at low level they stay near the edges, at full speed they get long. */
   tipNear: 0.4,
   tipFar: 0.82,
-  maxAlpha: 0.92 * (content.effects.lines ?? 1),
+  /** R409: they stay as an accent at the edges; the speed itself is on the road (DECK_RUSH in surface.ts). */
+  maxAlpha: 0.5 * (content.effects.lines ?? 1),
   /** Outer (thick) end width in px at 1280 wide. */
   width: [0.7, 3.8] as const,
   /** Chance a streak comes with a near-parallel sibling (anime bundles). */

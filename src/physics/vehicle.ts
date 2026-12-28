@@ -23,7 +23,8 @@ import { GRADE_SHARE, RAIL_OFFSET, ROSSO_TRACK, createFlatSample, type Track } f
 import { LANES, stepAirScrapes, stepTraffic, type TrafficCar, type TrafficState } from '../traffic';
 import { bestWake, stepDraft, wakeOf, type WakeSource } from '../slipstream';
 import { createDirector, resetDirector, stepDirector, type DirectorState } from './director';
-import { handlingScale, leanAmount, resetTwoWheel, stepTwoWheel, twoWheelImpact, widthScale, type TwoWheelEvent, type TwoWheelState } from '../twoWheel';
+import { JUMP, resetAir, stepAir } from './air';
+import { resetTwoWheel, twoWheelImpact, widthScale, type TwoWheelEvent, type TwoWheelState } from '../twoWheel';
 import { COMMON, getHandling, type HandlingConfig } from './handling';
 import { contactBlame } from './contact';
 import type { Rapier } from './rapier';
@@ -413,22 +414,30 @@ function createCarWorld(R: Rapier, track: Track) {
       const local = ((distance % lap) + lap) % lap;
       return [local - lap, local, local + lap];
     }) : distances;
+    // Expand to small groups of segments. Cars that briefly cross a boundary don't churn
+    // their Rapier colliders, and overlapping windows are traversed just once.
+    const batch = 6;
     const windows = centres.map(distance => [
-      Math.max(0, Math.floor((distance - RAIL_WINDOW_BEHIND - railBase) / railStep)),
-      Math.min(count - 1, Math.ceil((distance + RAIL_WINDOW_AHEAD - railBase) / railStep)),
-    ]);
-    const key = windows.map(([first, last]) => `${first}:${last}`).join(',');
+      Math.max(0, Math.floor((distance - RAIL_WINDOW_BEHIND - railBase) / (railStep * batch)) * batch),
+      Math.min(count - 1, Math.ceil((distance + RAIL_WINDOW_AHEAD - railBase) / (railStep * batch)) * batch),
+    ]).filter(([first, last]) => first <= last).sort((a, b) => a[0] - b[0]);
+    const merged: number[][] = [];
+    for (const window of windows) {
+      const previous = merged.at(-1);
+      if (previous && window[0] <= previous[1] + 1) previous[1] = Math.max(previous[1], window[1]);
+      else merged.push(window);
+    }
+    const key = merged.map(([first, last]) => `${first}:${last}`).join(',');
     if (key === lastWindows) return;
     lastWindows = key;
-    const inside = (index: number) => windows.some(([first, last]) => index >= first && index <= last);
+    const inside = (index: number) => merged.some(([first, last]) => index >= first && index <= last);
     const kept: number[] = [];
     for (const index of activeRails) {
       if (inside(index)) kept.push(index);
       else for (const side of railSegments) removeRail(side[index]);
     }
     const wanted: number[] = [];
-    for (const [first, last] of windows) for (let index = first; index <= last; index++) wanted.push(index);
-    wanted.sort((a, b) => a - b);
+    for (const [first, last] of merged) for (let index = first; index <= last; index++) wanted.push(index);
     const active = new Set(kept);
     for (const index of wanted) {
       if (active.has(index)) continue;
@@ -606,6 +615,8 @@ function createCarWorld(R: Rapier, track: Track) {
     }
     const speed = Math.max(state.speed, pose.minimumSpeed);
     placeCar(rig, pose.distance, pose.lateral, 0, speed / 3.6);
+    resetAir(state.air);
+    state.airHeight = 0;
     resetDirector(rig.director);
     rig.ghost = GHOST_TIME;
     rig.collider?.setCollisionGroups(carGroups(rig));
@@ -696,10 +707,12 @@ function createCarWorld(R: Rapier, track: Track) {
     rig.spin = rig.spinApplied = rig.shoveX = rig.shoveZ = 0;
     // A new race or car starts flat on four wheels.
     resetTwoWheel(state.twoWheel, false);
+    resetAir(state.air);
+    state.airHeight = 0;
     placeCar(rig, state.distance, state.lateral, state.yawOffset, state.speed / 3.6, courseOffset);
   }
 
-  /** Before the solver: rules, lean, steering, engine, slipstream and the director's commands as velocities. */
+  /** Before the solver: rules, steering, engine, slipstream and the director's commands as velocities. */
   function preStep(rig: CarRig, state: GameState, rawInput: GameInput, dt: number, traffic: TrafficState, wakes: WakeSource[]): boolean {
     rig.trafficHit = null;
     rig.carHit = null;
@@ -709,30 +722,27 @@ function createCarWorld(R: Rapier, track: Track) {
     if (!start) return false;
     const { input, events } = start;
     const body = rig.body!;
-    // Two-wheel driving: the lean, then its small handling penalties (steering, grip, engine, brakes), all 1 flat.
-    const twoWheel = state.twoWheel;
-    const leanEvents = stepTwoWheel(twoWheel, {
-      modifier: !!input.lean, direction: input.leanDirection ?? 0, speedKmh: state.speed, steering: state.steering,
-      brake: input.brake, drifting: state.drifting, controllable: state.collisionCooldown <= 0 && rig.ghost <= 0,
-      lateralAccel: (state.speed / 3.6) * body.angvel().y, scraping: state.scraping,
-    }, start.dt);
-    pushLeanEvents(events, leanEvents, twoWheel);
-    applyWidth(rig, widthScale(twoWheel));
-    const lean = handlingScale(twoWheel);
-    const leanInput = rig.leanInput;
-    leanInput.throttle = input.throttle; leanInput.brake = input.brake; leanInput.handbrake = input.handbrake;
-    leanInput.steer = input.steer * lean.steer;
-    smoothSteering(state, leanInput, start.dt, COMMON.steerRateGrip, COMMON.steerRateDrift);
+    smoothSteering(state, input, start.dt, COMMON.steerRateGrip, COMMON.steerRateDrift);
 
     // Slipstream (R208): tucked in behind traffic or the other duel car.
     stepDraft(state, bestWake(state, traffic.cars, wakes), start.dt);
 
+    // R410: over a crest the car leaves the ground: less grip and hardly any brake until it lands.
+    const crest = (track.grade(state.distance + JUMP.reach) - track.grade(state.distance - JUMP.reach)) / (2 * JUMP.reach);
+    const flight = stepAir(state.air, start.dt, state.speed / 3.6, crest, state.distance, rig.touchingRails.size > 0 || widthScale(state.twoWheel) < 1
+      || !state.drifting && Math.abs(track.curvature(state.distance)) * (state.speed / 3.6) ** 2 > JUMP.leaning);
+    if (flight) events.push({ type: flight, severity: flight === 'land' ? state.air.impact : undefined });
+    state.airHeight = state.air.height;
+    const flying = state.air.airborne;
+
     // Longitudinal: engine, gearbox, drag and brakes from the rules, on the measured planar speed.
     integrateSpeed(state, input, start.dt, {
+      ...(flying ? { brakeScale: JUMP.brake } : {}),
       shoulderLoss: (state.offRoad ? COMMON.offRoadLoss : 0) + (rig.touchingRails.size ? 11 * smoothstep(6, 55, state.speed / 3.6) : 0),
       driftEngineScale: COMMON.driftEngineScale,
+      driftLoss: COMMON.driftDrag + (rig.director.phase !== 'entry' ? 0 : state.driftEntryKind === 'brake' || state.driftEntryKind === 'button' ? COMMON.driftBite : COMMON.flickBite)
+        + COMMON.driftWall * smoothstep(COMMON.driftWallFrom, COMMON.driftWallFull, state.speed / Math.max(1, topSpeed(state))),
       gradeAccel: GRADE_SHARE ? -9.81 * 3.6 * GRADE_SHARE * track.grade(state.distance) : 0,
-      accelScale: lean.accel, brakeScale: lean.brake, lean: leanAmount(twoWheel),
     });
     const speed = state.speed / 3.6;
 
@@ -747,9 +757,9 @@ function createCarWorld(R: Rapier, track: Track) {
     const command = stepDirector(rig.director, rig.handling, {
       dt: start.dt, speed, beta: wrap(course - yaw), yawRate, courseOffset: rig.lastCourseOffset,
       curvatureAhead: track.curvature(state.distance + COMMON.curvatureLookAhead * speed),
-      lateral: state.lateral, edgeExtra: track.roadWiden?.(state.distance), steering: state.steering, throttle: input.throttle, brake: input.brake,
+      lateral: state.lateral, edgeExtra: track.roadWiden?.(state.distance), steering: state.steering, wheel: input.steer, throttle: input.throttle, brake: input.brake,
       drifting: state.drifting, driftDirection: state.driftDirection, entryKind: state.driftEntryKind,
-      gripScale: lean.grip * (state.perf?.grip ?? 1),
+      gripScale: (state.perf?.grip ?? 1) * (flying ? JUMP.grip : 1),
     });
     const scrubbed = Math.max(0, speed - command.scrub * start.dt);
     if (scrubbed !== speed) state.speed = scrubbed * 3.6;
@@ -895,7 +905,6 @@ function createCarWorld(R: Rapier, track: Track) {
       }
     }
     state.railContact = rig.touchingRails.size > 0;
-    if (state.rules === 'heart' && state.railContact) state.taxiRailContact = true;
     state.scraping = state.railContact || rig.touchingObstacles.size > 0;
     const obstacle = rig.touchingObstacles.size ? obstacleByHandle.get(rig.touchingObstacles.values().next().value!) : undefined;
     state.scrapeSide = obstacle ? Math.sign(obstacle.lateral - state.lateral) || 1
@@ -1006,7 +1015,6 @@ function createCarWorld(R: Rapier, track: Track) {
       body.setLinvel({ x: vx * keep, y: 0, z: vz * keep }, true);
       state.lateral = lateral;
       state.speed = Math.min(speed * 3.6, ceiling);
-      if (state.rules === 'heart') state.taxiRailContact = true;
       state.railContact = true;
       state.scraping = true;
       state.scrapeSide = railSide;

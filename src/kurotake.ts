@@ -78,7 +78,7 @@ export const KUROTAKE: CircuitConfig = {
     heading: pieceHeading(-300, LENGTH + 900, PIECES, 30),
     elevation: kurotakeElevation, start: -300, end: LENGTH + 800, step: 2,
   })),
-  trafficScale: 0, timeScale: { start: 1, bonus: 1 }, defaultTime: 'day',
+  trafficScale: 0, timeScale: { start: 1, bonus: 1 },
   courses: {
     free: { name: 'CEDAR PRACTICE', jp: '練習走行', tag: 'FREE RUN · 練習', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
       text: 'Learn the braking points and link the forest bends with a generous clock.', time: { start: 197, bonus: 174 } },

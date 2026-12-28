@@ -1,8 +1,0 @@
-Caminhão-baú de trânsito
-LCT 3000 '07 — Daniel Zhabotinsky
-https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Objaverse 1.0: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-149/3be03b6a43aa41898c9ca806b8787052.glb
-Verificado em 2026-12-10.
-traffic-box-truck.glb  SHA-256 a77f386a822382e648b2423819f6e40614856521226a1952c442bd96d68e7312
-Orientado para a pista e preparado para pintura variável. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.

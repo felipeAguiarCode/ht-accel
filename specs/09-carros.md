@@ -358,3 +358,25 @@ Testes: `tests/menus-r321-r334.test.ts` (largura dos mapas nos GLB, registro do 
 - [x] Instalar um Ford GT jogável e conferir na garagem e em corrida os modelos usados.
 
 **Como ficou:** Os modelos do Celica Supra e do 2000GT foram substituídos pelos de Пень e Nieve5677. O Celica recebeu aros de quatro raios e separação de painéis, vidros e lentes. O MF10 recebeu níveis de detalhe de 70.486 e 9.632 triângulos. A garagem da Ford ganhou o GT de 2005 de vecarz com seis marchas e máxima de 330 km/h no jogo. Os três downloads oficiais têm atribuição CC BY 4.0. A comparação visual, os testes em corrida com as quatro rodas girando, os freios de dia e de noite e a troca de cor do GT preservando as faixas foram conferidos no navegador. Build, tipos e os 694 testes da suíte passaram.
+
+## R398 · 2026-12-27 10:29 · ✅ Feito
+
+> veja na _to_import quais carros ainda não foram importados, descompacte cada um em uma pasta com nome do carro (não deixe os arquivos soltos) faça todo processo de importação e configuração do carro no jogo (efeitos de escapamento, rodas, etc....)
+
+**Critérios de aceite:**
+- [x] Cada pacote ainda não importado de _to_import fica descompactado numa pasta com o nome do carro
+- [x] Celero GT, Chicane, Hollowback, Porsche 917 RSAI e Power Rage aparecem na garagem e correm
+- [x] Skins, rodas, kit, peças móveis, painel, faróis, lanternas e chama do escapamento ligados nas posições medidas
+- [x] Som próprio por versão, retratos, créditos e procedência atualizados
+
+**Como ficou:** Os cinco pacotes de `_to_import` que ainda não estavam no jogo (Celero GT, Chicane, Hollowback, Porsche 917-RS AI e Power Rage) foram extraídos cada um na sua pasta e entraram na garagem, nas corridas e nos rivais. Bone Shaker e Twin Mill já estavam. Os zips ficaram como estavam.
+
+Cada carro tem a fábrica original, três versões com rodas próprias, kit aerodinâmico, portas, capô e asa nos controles, faróis, lanternas e saídas de escape medidas no modelo, três perfis de som, retratos e créditos com SHA-256. Chama, freio e faróis conferidos de perto nos cinco.
+
+Memória estável ao alternar os cinco na garagem por três voltas.
+
+Corrida de quatro carros em Ultra: de 54,1 a 56,9 FPS (Twin Mill, de controle, 57,1). 0 erros de console.
+
+O ano do 917-RS AI (2025) não foi confirmado em fonte externa. Potência e câmbio são calibração de jogo.
+
+Arquivos: `source-assets/procedural-cars/`, `src/content/proceduralGarage.ts`, `proceduralOptics.ts`, `vehicleSetup.ts`. Testes: `tests/cars.test.ts`; `npm test` 525/525.

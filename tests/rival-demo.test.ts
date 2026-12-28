@@ -66,9 +66,9 @@ test('R264: the poses: straight and smokeless on grip, sideways in smoke in the 
   }
 });
 
-test('R264 (R332): no longer wired: the RIVAL SELECT shows the rival car parked in the bay, not driving the demo', () => {
+test('the demo remains detached from the menus and race renderer', () => {
   const menu = read('ui', 'arcadeMenu.ts');
-  assert.match(menu, /host\.setView\(\{ shot: 'rival', rival: \{ id: car\.id, paint: rivalPaint\(rival\), accent: rivalAccent\(rival\) \} \}\)/);
+  assert.doesNotMatch(menu, /shot: 'rival'|RIVAL SELECT/);
   const renderer = read('renderer.ts');
   // R332 took the demo out (the module stays, unused): the rival stands still in its parking bay.
   assert.doesNotMatch(renderer, /rivalDemo|stepRivalDemo|forceRivalDemo/);

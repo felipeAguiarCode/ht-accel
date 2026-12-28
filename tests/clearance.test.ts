@@ -45,25 +45,3 @@ test('scenery clearance preserves headroom under canopies and rejects low overha
   assert.ok(!clearance.blocksAtHeight(verge.x, verge.z, 3, verge.y + 5, verge.y + 10, width));
   assert.ok(!clearance.blocksAtHeight(verge.x, verge.z, 0.5, verge.y + 1, verge.y + 2.2, width));
 });
-
-test('R188: no forest pine of Tsukimi Touge stands on or over the road, in a tunnel or on the hill over it', () => {
-  const circuit = selectCircuit('touge');
-  setClearZones(tunnelClearZones(circuit));
-  const clearance = createRoadClearance(SHOULDER_HALF_WIDTH);
-  const massif = buildMassif();
-  const pines = forestPines(massif, clearance);
-  assert.ok(pines.length > 5000, `the mountain keeps its forest (${pines.length})`);
-  for (const pine of pines) {
-    const gap = clearance.distance(pine.x, pine.z) - pine.height * PINE_RADIUS - SHOULDER_HALF_WIDTH;
-    assert.ok(gap >= PINE_ROAD_ROOM - 1e-6, `pine at ${pine.x.toFixed(0)},${pine.z.toFixed(0)} only ${gap.toFixed(2)} m off the shoulder`);
-  }
-  // The old placement (the coarse 20 m distance field alone) let some stand on the road: the check is what keeps them off.
-  const coarse = forestPines(massif, null).filter(pine => clearance.distance(pine.x, pine.z) < SHOULDER_HALF_WIDTH + pine.height * PINE_RADIUS);
-  assert.ok(coarse.length > 0);
-  // Shirakaba Tunnel (4300–4650 m) and the hill over it stay clear.
-  for (const pine of pines) {
-    const along = clearance.nearestAlong(pine.x, pine.z);
-    if (along > 4290 && along < 4660) assert.ok(clearance.distance(pine.x, pine.z) > 40, `pine on the tunnel hill at ${along.toFixed(0)} m`);
-  }
-  setClearZones([]);
-});

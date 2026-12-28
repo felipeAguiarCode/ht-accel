@@ -111,3 +111,50 @@ export function stagesByLength(list: readonly [id: string, name: string, jp: str
     return stage;
   });
 }
+
+/**
+ * Height through [distance, height] knots (R403): a monotone cubic, so the road keeps climbing or falling between two
+ * knots of the same slope sign and only levels out at a crest or a dip. Tabulated at 1 m.
+ */
+export function heightProfile(knots: readonly (readonly [distance: number, height: number])[]): (distance: number) => number {
+  const slopes = knots.slice(1).map(([at, height], i) => (height - knots[i][1]) / (at - knots[i][0]));
+  const tangents = knots.map((_, i) => {
+    const before = slopes[i - 1], after = slopes[i];
+    if (before === undefined || after === undefined || before * after <= 0) return 0;
+    const near = knots[i][0] - knots[i - 1][0], far = knots[i + 1][0] - knots[i][0];
+    return 3 * (near + far) / ((2 * far + near) / before + (far + 2 * near) / after);
+  });
+  const first = knots[0][0], count = Math.ceil(knots[knots.length - 1][0] - first) + 2;
+  const heights = new Float64Array(count);
+  for (let i = 0, knot = 0; i < count; i++) {
+    const at = Math.min(first + i, knots[knots.length - 1][0]);
+    while (knot < knots.length - 2 && at > knots[knot + 1][0]) knot++;
+    const [from, low] = knots[knot], [to, high] = knots[knot + 1];
+    const span = to - from, t = (at - from) / span, t2 = t * t, t3 = t2 * t;
+    heights[i] = (2 * t3 - 3 * t2 + 1) * low + (t3 - 2 * t2 + t) * span * tangents[knot]
+      + (3 * t2 - 2 * t3) * high + (t3 - t2) * span * tangents[knot + 1];
+  }
+  return distance => {
+    const x = Math.min(count - 1.000001, Math.max(0, distance - first));
+    const i = Math.floor(x);
+    return heights[i] + (heights[i + 1] - heights[i]) * (x - i);
+  };
+}
+
+/** The brow of a jump (R410): how high it stands and half the length of road it takes (m). */
+export const BROW = { height: 0.95, reach: 52 } as const;
+
+/**
+ * Brows on a course: the road swells gently, breaks at the top and falls away, so a car at speed leaves the ground
+ * (src/physics/air.ts). Both ends meet the road's own slope.
+ */
+export function withBrows(height: (distance: number) => number, brows: readonly number[], size: { height: number; reach: number } = BROW): (distance: number) => number {
+  return distance => {
+    let y = height(distance);
+    for (const at of brows) {
+      const u = (distance - at) / size.reach;
+      if (u > -1 && u < 1) y += size.height * Math.cos(u * Math.PI / 2) ** 2;
+    }
+    return y;
+  };
+}

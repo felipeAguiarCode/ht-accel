@@ -2,17 +2,9 @@ import * as THREE from 'three';
 import type { CircuitConfig } from '../circuits';
 import { DIVIDER_MODEL, expresswayDividers } from '../expresswayDividers';
 import { getRoadSample } from '../track';
-import { reflectRoadside } from '../render/roadSurface';
-import { addInstances, canvasTexture, getMatrix, getSignTexture, type Chunk, type Materials } from '../world/common';
+import { addInstances, canvasTexture, getMatrix, type Chunk, type Materials } from '../world/common';
 import type { RoadClearance } from '../world/clearance';
 import { directionSign, warningSign } from './roadSigns';
-
-const ADS = [
-  ['APEX WORKS', 'MOTORSPORT ENGINEERING', '#ffb153', '#252130'],
-  ['NIGHT SHIFT', 'TYRES & SERVICE', '#79e9e1', '#102932'],
-  ['CORSIA SPORT', 'ROAD & TRACK', '#ff7674', '#2e202b'],
-  ['ROSSO COAST', 'ARCADE TOUR', '#ffe48a', '#253740'],
-] as const;
 
 function separatorGeometry(): THREE.BufferGeometry {
   const shape = new THREE.Shape();
@@ -29,14 +21,13 @@ function separatorGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
-/** Add furniture in suitable stretches. Per-circuit geometry and adverts are shared by all sections. */
+/** Add furniture in suitable stretches. Per-circuit geometry is shared by all sections. */
 export function createRoadsideDetails(circuit: CircuitConfig, materials: Materials, clearance: RoadClearance | null,
   roofAt?: (distance: number) => number | null) {
   const cube = new THREE.BoxGeometry(1, 1, 1);
   const plane = new THREE.PlaneGeometry(1, 1);
   const separator = separatorGeometry();
-  const boards: (THREE.Material | undefined)[] = [];
-  const { length, shoulderHalfWidth, roadHalfWidth, railOffset } = circuit.profile;
+  const { shoulderHalfWidth, roadHalfWidth, railOffset } = circuit.profile;
   const urban = /highway|expressway|wangan|^c1-|yokohane|hanshin|aonami|miami|shiosai|monaco/.test(circuit.id);
   const open = (s: number) => !circuit.tunnels.some(t => s > t.start - 95 && s < t.end + 95);
   const withinRoad = (s: number, x: number, radius: number, height: number) => {
@@ -50,11 +41,6 @@ export function createRoadsideDetails(circuit: CircuitConfig, materials: Materia
       Math.abs(circuit.track().curvature(s)) < .003);
     return at === undefined ? [] : [{ at, stage: circuit.stages[index + 1]?.name ?? stage.name }];
   }) : [];
-  const adverts = circuit.stages.flatMap((stage, index) => {
-    const at = [stage.start + 410, stage.start + 710, stage.start + 1040].find(s => s < stage.end - 190 && open(s) &&
-      Math.abs(circuit.track().curvature(s)) < .004);
-    return at === undefined ? [] : [{ at, index }];
-  });
   const dividers = expresswayDividers(circuit);
   const marker = dividers.length ? new THREE.MeshBasicMaterial({
     map: canvasTexture(128, 96, ctx => {
@@ -70,7 +56,7 @@ export function createRoadsideDetails(circuit: CircuitConfig, materials: Materia
 
   return {
     draw(chunk: Chunk) {
-      const { start, end, group, detail } = chunk;
+      const { start, end, group } = chunk;
       const here = (s: number) => s >= start && s < end;
       const box = (s: number, x: number, y: number, w: number, h: number, d: number, angle = 0) =>
         getMatrix(s, -x, y, new THREE.Vector3(w, h, d), angle, circuit.track());
@@ -89,24 +75,6 @@ export function createRoadsideDetails(circuit: CircuitConfig, materials: Materia
         structure.push(box(guide.at, 0, 6.2, width + .14, 2.52, .15));
         const face = new THREE.MeshBasicMaterial({ map: directionSign(guide.stage.toUpperCase(), 'ROUTE CONTINUES') });
         addInstances(group, plane, face, [box(guide.at - .32, 0, 6.2, width, 2.42, 1, Math.PI)]);
-      }
-      for (const ad of adverts) {
-        if (!here(ad.at)) continue;
-        const x = (ad.index % 2 ? -1 : 1) * Math.max(railOffset + 2.5, shoulderHalfWidth + 3);
-        const anchor = Math.sign(x) * (railOffset + .47);
-        const width = urban ? 10.5 : 5.8;
-        const y = urban ? 7.8 : 3.4;
-        if (withinRoad(ad.at, x, 1.35, y + width * .154) || withinRoad(ad.at, anchor, .46, y)) continue;
-        const angle = Math.PI + Math.sign(x) * .68;
-        for (const offset of [-.9, .9]) {
-          structure.push(box(ad.at + offset, anchor, (y - 1.9) / 2, .23, y + 1.9, .28));
-          structure.push(box(ad.at + offset, (anchor + x) * .5, y - .53, Math.abs(x - anchor) + .21, .21, .31));
-        }
-        structure.push(box(ad.at, x, y, width + .18, width * .307, .21, angle));
-        const index = ad.index % ADS.length;
-        const [title, subtitle, tint, background] = ADS[index];
-        const face = boards[index] ??= new THREE.MeshBasicMaterial({ map: getSignTexture(title, subtitle, tint, 512, background) });
-        addInstances(detail, plane, face, [box(ad.at - .16, x, y, width, width * .3, 1, angle)]);
       }
       const concrete: THREE.Matrix4[] = [], markers: THREE.Matrix4[] = [];
       for (const barrier of dividers) {
@@ -139,7 +107,6 @@ export function createRoadsideDetails(circuit: CircuitConfig, materials: Materia
       if (marker) addInstances(group, plane, marker, markers);
       const posts = addInstances(group, cube, materials.metalMeshes ?? materials.metal, structure);
       const bases = addInstances(group, cube, materials.concrete, footing);
-      reflectRoadside(posts, bases, barrier);
     },
     dispose() {
       for (const geometry of [cube, plane, separator]) geometry.dispose();

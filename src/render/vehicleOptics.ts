@@ -76,8 +76,8 @@ export function headTint(cool: boolean) {
   return cool ? '#e4efff' : '#fff1dc';
 }
 
-export function headlightLevel(roadLight: number, introNight: number, versus: boolean) {
-  return Math.max(roadLight, introNight, versus ? 0.8 : 0);
+export function headlightLevel(roadLight: number, versus: boolean) {
+  return Math.max(roadLight, versus ? 0.8 : 0);
 }
 
 export const tailTint = '#ff1d32';

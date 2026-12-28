@@ -1,12 +1,4 @@
-/**
- * The rival's license card (R212): when the rival pulls up next to the player at the start line, a laminated card
- * slides in with its face, name, nickname (latin and katakana), the model of its car and its top speed,
- * its status against the player and a line it says. Original design (a street-racing "license", not any game's
- * rival box); styles in src/styles/battle.css.
- * With the card, the rival says its pre-race line (R228): since R238/R239 a minimalist phone rings over the card,
- * centred on it, and the line lands as a text message floating in 3D above the license; some send two or three,
- * typed one after the other (R243).
- */
+/** Introduces the opponent in Point-to-Point with their car and pre-race messages. */
 import { faceBox } from '../battle/faces';
 import { createIntroSms, type PhoneSound, type TalkSpeaker } from './rivalTalk';
 
@@ -32,8 +24,6 @@ export interface RivalCard {
   skippable(on: boolean, confirmKey: string): void;
   /** The rival's pre-race line (R228): the phone rings over the card, then the messages land (R238, R239, R243). */
   say(speaker: TalkSpeaker, lines: readonly string[]): void;
-  /** Use the same ringing phone and floating messages over the moving cars. */
-  rolling(speaker: TalkSpeaker, lines: readonly string[], car: string, sounds: RollingIntroSounds, passAt: number): void;
   /** Runs the ring and the message on the scene's clock. */
   update(dt: number): void;
   /** The line being said (debug and tests). */
@@ -41,54 +31,23 @@ export interface RivalCard {
   hide(): void;
 }
 
-interface RollingIntroSounds { engine: string; pass: string }
-const ENGINE_SOUNDS = ['ゴロロ', 'ブォオン', 'ギュルル', 'ヴォォン', 'グルル', 'ブロロ', 'ウォォン', 'ゴオオ', 'バルル', 'ドロロ', 'ブオッ'];
-const PASS_SOUNDS = ['ズバッ', 'ビューン', 'ゴウッ', 'ビュッ', 'ザッ', 'グワッ', 'シュン', 'キュッ', 'ギュン', 'バシュッ', 'ヒュン', 'ダッ', 'ビュウン'];
-
-export function rollingIntroSoundsAt(index: number): RollingIntroSounds {
-  return { engine: ENGINE_SOUNDS[index % ENGINE_SOUNDS.length], pass: PASS_SOUNDS[index % PASS_SOUNDS.length] };
-}
-
 const escape = (value: string) => value.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]!));
-
-/** A stable licence number for a rival id. */
-function licenseNumber(id: string): string {
-  let hash = 2166136261;
-  for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
-  return `RC-${String(hash % 10000).padStart(4, '0')}`;
-}
 
 export function createRivalCard(parent: HTMLElement, sound?: (cue: PhoneSound) => void): RivalCard {
   const root = document.createElement('div');
   root.className = 'rc-root hidden';
-  root.innerHTML = '<div class="rc-skip"></div><div class="rc-intro-name"><b></b><span></span></div><div class="rc-intro-sound" aria-hidden="true"></div><div class="rc-slot"></div>';
+  root.innerHTML = '<div class="rc-skip"></div><div class="rc-slot"></div>';
   parent.append(root);
   const slot = root.querySelector<HTMLElement>('.rc-slot')!;
   const skip = root.querySelector<HTMLElement>('.rc-skip')!;
-  const introName = root.querySelector<HTMLElement>('.rc-intro-name')!;
-  const introSound = root.querySelector<HTMLElement>('.rc-intro-sound')!;
   const sms = createIntroSms(sound);
-  let rollingTime = 0;
-  let passTime = 0;
-  let passWord = '';
-  const showSound = (word: string, delay: number, style: string) => {
-    const beat = document.createElement('span');
-    beat.className = `rc-intro-beat ${style}`;
-    for (const [position, char] of [...word].entries()) {
-      const glyph = document.createElement('i');
-      glyph.textContent = char;
-      glyph.style.setProperty('--beat', `${delay + position * .14}s`);
-      beat.append(glyph);
-    }
-    introSound.append(beat);
-  };
   return {
     show(data) {
       root.classList.remove('hidden');
       root.style.setProperty('--rival', data.color ?? '#3ddc6a');
       slot.innerHTML = `
         <article class="rc-card">
-          <header class="rc-head"><b>RIVAL LICENSE</b><span>公道ライセンス</span><em>${licenseNumber(data.id)}</em></header>
+          <header class="rc-head"><b>ADVERSÁRIO</b></header>
           <div class="rc-body">
             <div class="rc-face"></div>
             <dl class="rc-info">
@@ -118,35 +77,12 @@ export function createRivalCard(parent: HTMLElement, sound?: (cue: PhoneSound) =
       if (!sms.root.isConnected) slot.append(sms.root);
       sms.say(speaker, lines);
     },
-    rolling(speaker, lines, car, sounds, passAt) {
-      root.classList.remove('hidden');
-      root.classList.add('rc-rolling');
-      root.style.setProperty('--rival', speaker.color);
-      introName.querySelector('b')!.textContent = speaker.nick;
-      introName.querySelector('span')!.textContent = car;
-      const portrait = faceBox(speaker.id, speaker.nick, { label: false, expression: 'talk' });
-      portrait.classList.add('rc-speaker');
-      slot.replaceChildren(portrait, sms.root);
-      if (lines.length) sms.say(speaker, lines);
-      rollingTime = 0;
-      passTime = passAt;
-      passWord = sounds.pass;
-      introSound.replaceChildren();
-      showSound(sounds.engine, .32, 'rc-intro-engine');
-    },
-    update(dt) {
-      sms.update(dt);
-      if (root.classList.contains('rc-rolling')) {
-        rollingTime += dt;
-        if (rollingTime >= passTime) { showSound(passWord, 0, 'rc-intro-pass'); passTime = Infinity; }
-      }
-    },
+    update(dt) { sms.update(dt); },
     get line() { return sms.line; },
     hide() {
       root.classList.add('hidden');
-      root.classList.remove('can-skip', 'rc-rolling');
+      root.classList.remove('can-skip');
       sms.clear();
-      introSound.replaceChildren();
       slot.replaceChildren();
       skip.textContent = '';
     },

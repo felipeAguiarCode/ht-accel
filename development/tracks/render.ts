@@ -358,7 +358,7 @@ export function circuitSnippet(plan: TrackPlan, stats: TrackStats, options: { mo
   out.push(`      elevation: ${c}Elevation,`);
   out.push(`      start: -300, end: ${C}_LENGTH + 800, step: 2,`);
   out.push('    })),');
-  out.push(`    trafficScale: ${spec.trafficScale}, timeScale: { start: ${spec.timeScale.start}, bonus: ${spec.timeScale.bonus} }, defaultTime: 'night',`);
+  out.push(`    trafficScale: ${spec.trafficScale}, timeScale: { start: ${spec.timeScale.start}, bonus: ${spec.timeScale.bonus} },`);
   out.push(`    courses: ${C}_COURSES,`);
   out.push(`    startBanner: ['NOME', 'SUBTÍTULO'], finishBanner: ['GOAL', 'CHEGADA'],`);
   out.push(`    previewShare: ${tuple([0.04, 0.3, 0.55, 0.78, 0.18])},`);

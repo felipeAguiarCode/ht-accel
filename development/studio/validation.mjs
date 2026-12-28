@@ -199,8 +199,6 @@ export function validate(c, b) {
         'grid',
         'segments',
         'checkpoints',
-        'areas',
-        'bends',
         'props',
         'groups',
       ],
@@ -225,11 +223,10 @@ export function validate(c, b) {
     }
     if (t.checkpoints) {
       list(t.checkpoints, base.checkpoints.length, base.checkpoints.length, 'checkpoints');
-      check(!base.areas && ordered([0, ...t.checkpoints, base.length]), 'Checkpoints fora de ordem');
+      check(ordered([0, ...t.checkpoints, base.length]), 'Checkpoints fora de ordem');
     }
     let end = 0;
     for (const s of t.segments ?? []) {
-      check(!base.areas, 'O traçado de Taxi Rush usa os conectores das rotas');
       keys(s, ['start', 'end', 'radius', 'turn', 'grade'], 'segmento');
       number(s.start, end, base.length - 1, 'início');
       number(s.end, s.start + 1, base.length, 'fim');
@@ -238,25 +235,6 @@ export function validate(c, b) {
       check([-1, 0, 1].includes(s.turn), 'Sentido inválido');
       end = s.end;
     }
-    if (t.areas)
-      check(
-        base.areas &&
-          t.areas.length === base.areas.length &&
-          t.areas.every((r, i) => r.length === base.areas[i].length && r.every(safeText)),
-        'Rotas de táxi inválidas',
-      );
-    if (t.bends)
-      check(
-        base.areas &&
-          t.bends.length === base.areas.length &&
-          t.bends.every(
-            (r, i) =>
-              Array.isArray(r) &&
-              r.length === base.areas[i].length &&
-              r.every((v) => Number.isFinite(v) && v >= 0 && v <= 2),
-          ),
-        'Curvatura das áreas inválida',
-      );
     const seen = new Set();
     for (const p of t.props ?? []) {
       keys(
@@ -346,25 +324,14 @@ export function validate(c, b) {
     check(trackIds.has(key), 'Ambiente sem pista');
     keys(
       e,
-      [...colors, 'keyIntensity', 'fogNear', 'fogFar', 'environment', 'glitter', 'time', 'weather'],
+      [...colors, 'keyIntensity', 'fogNear', 'fogFar', 'environment', 'glitter', 'time'],
       'ambiente',
     );
     for (const k of colors) if (k in e) check(palette(e[k]), 'Cor inválida');
     for (const k of ['keyIntensity', 'fogNear', 'fogFar', 'environment', 'glitter'])
       if (k in e) number(e[k], 0, 100000, k);
     if ('fogNear' in e && 'fogFar' in e) check(e.fogFar > e.fogNear, 'Fim da névoa deve superar o início');
-    if (e.time) check(['day', 'night', 'cycle'].includes(e.time), 'Horário inválido');
-    if (e.weather) {
-      const length = b.tracks.find((t) => t.id === (c.tracks[key]?.base ?? key)).stages.length;
-      list(e.weather, length, length, 'clima');
-      check(
-        e.weather.every(
-          (x) =>
-            x === null || ['clear', 'fog', 'birds', 'meteors', 'eclipse-in', 'eclipse-out'].includes(x),
-        ),
-        'Evento de clima inválido',
-      );
-    }
+    delete e.time;
   }
   keys(c.traffic, ['courses', 'fleet', 'frequency'], 'tráfego');
   if (c.traffic.frequency !== undefined) number(c.traffic.frequency, 0.1, 5, 'frequência');

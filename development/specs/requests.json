@@ -4647,6 +4647,258 @@
     "Instalar um Ford GT jogável e conferir na garagem e em corrida os modelos usados."
    ],
    "note": "Os modelos do Celica Supra e do 2000GT foram substituídos pelos de Пень e Nieve5677. O Celica recebeu aros de quatro raios e separação de painéis, vidros e lentes. O MF10 recebeu níveis de detalhe de 70.486 e 9.632 triângulos. A garagem da Ford ganhou o GT de 2005 de vecarz com seis marchas e máxima de 330 km/h no jogo. Os três downloads oficiais têm atribuição CC BY 4.0. A comparação visual, os testes em corrida com as quatro rodas girando, os freios de dia e de noite e a troca de cor do GT preservando as faixas foram conferidos no navegador. Build, tipos e os 694 testes da suíte passaram."
+  },
+  {
+   "id": 398,
+   "ts": "2026-12-27T10:29:49.378Z",
+   "theme": "09-carros",
+   "status": "feito",
+   "text": "veja na _to_import quais carros ainda não foram importados, descompacte cada um em uma pasta com nome do carro (não deixe os arquivos soltos) faça todo processo de importação e configuração do carro no jogo (efeitos de escapamento, rodas, etc....)",
+   "criteria": [
+    "Cada pacote ainda não importado de _to_import fica descompactado numa pasta com o nome do carro",
+    "Celero GT, Chicane, Hollowback, Porsche 917 RSAI e Power Rage aparecem na garagem e correm",
+    "Skins, rodas, kit, peças móveis, painel, faróis, lanternas e chama do escapamento ligados nas posições medidas",
+    "Som próprio por versão, retratos, créditos e procedência atualizados"
+   ],
+   "note": "Os cinco pacotes de `_to_import` que ainda não estavam no jogo (Celero GT, Chicane, Hollowback, Porsche 917-RS AI e Power Rage) foram extraídos cada um na sua pasta e entraram na garagem, nas corridas e nos rivais. Bone Shaker e Twin Mill já estavam. Os zips ficaram como estavam.\n\nCada carro tem a fábrica original, três versões com rodas próprias, kit aerodinâmico, portas, capô e asa nos controles, faróis, lanternas e saídas de escape medidas no modelo, três perfis de som, retratos e créditos com SHA-256. Chama, freio e faróis conferidos de perto nos cinco.\n\nMemória estável ao alternar os cinco na garagem por três voltas.\n\nCorrida de quatro carros em Ultra: de 54,1 a 56,9 FPS (Twin Mill, de controle, 57,1). 0 erros de console.\n\nO ano do 917-RS AI (2025) não foi confirmado em fonte externa. Potência e câmbio são calibração de jogo.\n\nArquivos: `source-assets/procedural-cars/`, `src/content/proceduralGarage.ts`, `proceduralOptics.ts`, `vehicleSetup.ts`. Testes: `tests/cars.test.ts`; `npm test` 525/525."
+  },
+  {
+   "id": 399,
+   "ts": "2026-12-27T10:29:49.453Z",
+   "theme": "03-camera-e-velocidade",
+   "status": "feito",
+   "text": "a camera default desse jogo sempre ao iniciar qualquer tipo de corrida é a alta",
+   "criteria": [
+    "Toda corrida, em qualquer modo, começa com a câmera Alta",
+    "O botão de câmera continua trocando durante a corrida"
+   ],
+   "note": "Toda corrida começa na câmera ALTA, em qualquer modo, e reiniciar volta a ela. C e Y continuam trocando durante a prova; a escolha não fica salva. A opção CAR CAMERA saiu do OPTIONS do menu principal, onde não teria efeito, e continua na pausa.\n\nConferido no jogo em CHECKPOINT RUSH, SPRINT DUEL, SPRINT GRID e CIRCUIT RACE: começa na ALTA, C troca, reiniciar volta à ALTA.\n\nArquivos: `src/render/camera.ts` (`DEFAULT_CAMERA`), `src/main.ts`. Testes: `tests/camera.test.ts`; `npm test` 525/525."
+  },
+  {
+   "id": 400,
+   "ts": "2026-12-27T10:34:46.963Z",
+   "theme": "06-hud-e-pontuacao",
+   "status": "feito",
+   "text": "estude quadro a quadro como é esse velocimetro https://www.youtube.com/watch?v=GsYTnsVQ3WU&pp=ygUNYXV0b21vZGVsaXN0YQ%3D%3D\nveja as aniamça~]oes, tamanho que ocupa em tela e etc, e implemente no nosso",
+   "criteria": [
+    "Estudo quadro a quadro do velocímetro do vídeo: posição, tamanho na tela, elementos e animações, com medidas",
+    "O velocímetro do jogo segue a mesma disposição, proporção na tela e animações, com desenho próprio",
+    "Nenhum texto cortado ou sobreposto nas resoluções testadas, sem perda de FPS"
+   ],
+   "note": "Velocímetro refeito a partir do estudo quadro a quadro do vídeo: mesma disposição, proporção na tela e tempos de animação, com desenho próprio. Conta-giros grande no canto inferior direito, arco de marchas com placa que desliza, velocidade em sete segmentos, setas de curva e luz REV.\n\nTamanho no jogo: 32,9% da altura da tela em 1024 × 768 e em 1920 × 1080 (igual ao vídeo) e 30,2% em 1100 × 900. Nenhum texto cortado nas três.\n\nTroca de marcha medida no jogo: a placa vazia desliza entre 50 e 84 ms, o número novo está aceso em 234 ms, o ponteiro cai em 0,1 s na subida e mergulha a 72% na redução.\n\nArquivos: `src/ui/raceGauges.ts`, `src/styles/hud.css`. Testes: `tests/gearbox.test.ts`; `npm test` 525/525."
+  },
+  {
+   "id": 401,
+   "ts": "2026-12-27T10:59:16.705Z",
+   "theme": "04-efeitos-drift-e-colisao",
+   "status": "feito",
+   "text": "Análise quadro a quadro do vídeo que te mandei pra você ver como a fumaça funciona e importe no nosso",
+   "criteria": [
+    "Estudo quadro a quadro da fumaça dos pneus do vídeo: quando nasce, forma, cor, crescimento, duração e dissolução, com medidas",
+    "A fumaça dos pneus do jogo segue o mesmo comportamento e estilo, com arte própria",
+    "Sem perda de FPS num drift com fumaça, comparado no mesmo ponto antes e depois"
+   ],
+   "note": "Fumaça dos pneus refeita a partir do estudo quadro a quadro do vídeo: leque branco afiado no pneu de fora, colunas de riscos verticais no drift forte, riscos finos no lento, nuvenzinhas na largada. Nasce em 0,1 s e some em até meio segundo. Arte própria, desenhada por código.\n\nCorrigidos no caminho: o lado de fora da curva estava invertido na emissão; em curva peraltada a fumaça nascia enterrada ou no ar; o traço de tinta do carro aparecia por cima da fumaça.\n\nCusto do quadro no drift (Ultra, 1920 × 1080, alternado): mediana de 7,30 para 7,65 ms, dentro dos 16,7 ms de 60 FPS. Desenhos vivos: de 164 para 29.\n\nArquivos: `src/effects.ts`, `src/procedural/smokeAtlas.ts`, `src/renderer.ts` (`wheelContacts`), `src/render/post.ts`; cenário `tyre-smoke`. Testes: `tests/drift-effects.test.ts`; `npm test` 525/525."
+  },
+  {
+   "id": 402,
+   "ts": "2026-12-27T11:39:41.046Z",
+   "theme": "10-pistas-e-fases",
+   "status": "feito",
+   "text": "https://youtu.be/iduVyPmzb_E?is=lO1VSiYGnnT7w7po\n\nAnálise quadro a quadro e veja como são as pistas, guardrails e checkpoints \n\nAdaptar ao nosso jogo, lembre se de tudo ser procedural",
+   "criteria": [
+    "Estudo quadro a quadro do vídeo: superfície e perfil da pista, guard-rails e checkpoints, com medidas",
+    "Pista, guard-rails e checkpoints do jogo adaptados a esse estilo, com desenho próprio",
+    "Tudo gerado por código (geometria e texturas procedurais), sem imagem ou modelo de terceiros",
+    "Varredura de superfície e espaço livre das pistas aprovada (rosso-validate-track), sem perda de FPS"
+   ],
+   "note": "Pistas, guard-rails, placas de curva e checkpoints refeitos nos cinco circuitos a partir do estudo quadro a quadro do vídeo. Tudo gerado por código em `src/procedural/orangeTrack/`, com desenho próprio.\n\n- Pista de plástico em peças coloridas de cerca de 76 m, com emendas, riscos finos e discos azuis.\n- Guard-rail que sobe em curva da própria pista, com traços de luz e faixa amarela e preta em algumas curvas. A linha de contato do carro não mudou.\n- Placas de quatro setas verdes que piscam a cada 0,6 s.\n- Checkpoint com torre de um lado, placa acesa e chamas; largada e chegada com pórtico de duas torres.\n\nAs setas verdes de impulso do vídeo ficaram de fora, porque mudariam a corrida. Fotos dos menus, do carregamento e vídeo do título refeitos com a pista nova.\n\nTambém corrigido um defeito antigo: o contorno de tinta marcava faixas escuras no chão ao longe. Sobra um pouco de pontilhado na crista das subidas.\n\nVarredura de superfície e espaço livre: 57.836 sondagens, 0 achados. Trechos pilotados em três circuitos sem batida. O quadro ficou de 0 a 0,6 ms mais caro (6,2 a 7,9 ms antes; 6,4 a 8,4 depois, em Ultra 1920 × 1080), na metade dos 16,7 ms de 60 FPS, com 7 a 29 chamadas de desenho a menos.\n\nNota técnica: `.docs/technical/moulded-track-shader.md`. Testes: `tests/toy-track.test.ts` (4 novos); `npm test` 525/525."
+  },
+  {
+   "id": 403,
+   "ts": "2026-12-27T13:36:07.139Z",
+   "theme": "10-pistas-e-fases",
+   "status": "feito",
+   "text": "Crie 3 novas pistas completas, de reinos diferentes e use essas imagens como referência , tudo procedural, se precisar coisas novas geradas procedural gere\n\n(Três imagens anexas: 1) Deora II numa pista laranja em meio a selva densa, paredões de rocha e cachoeiras, com uma pista azul descendo junto à queda d'água; 2) complexo de pistas laranja entrelaçadas acima das nuvens, com looping alto, treliças metálicas brancas, arco branco gigante, balões e um pico rochoso; 3) descida íngreme à noite por um cânion de rocha escura, com paredes e ponte de gelo iluminadas de azul e lava acesa no fundo.)",
+   "criteria": [
+    "Três circuitos novos, cada um de um reino diferente e reconhecível pela imagem de referência: selva com cachoeiras, estádio nas nuvens, cânion de gelo e lava à noite",
+    "Cada pista completa: traçado próprio com subidas, descidas e curvas peraltadas, trechos com nome, checkpoints, largada, chegada, cenário, céu e luz próprios",
+    "Aparecem no CIRCUIT SELECT com cartão, mapa e fotos, e correm nos modos de corrida do jogo",
+    "Tudo gerado por código (geometria, texturas, água, gelo, nuvens, vegetação), sem imagem, modelo ou logotipo de terceiros",
+    "Varredura de superfície e espaço livre aprovada nas três (rosso-validate-track), capturas de elevação e cenário conferidas, FPS comparável ao dos circuitos atuais"
+   ],
+   "note": "Três circuitos ponto a ponto, todos por código: Reino da Selva (12.480 m), Reino das Nuvens (11.920 m) e Reino do Gelo (10.560 m), cada um com quatro trechos, cenário, céu, relógios, fotos de cartão e de carregamento. Peças novas em `src/procedural/kingdoms/`; nenhuma imagem de referência entrou no jogo. Os loopings são cenário: o modelo de pista não permite dirigir de cabeça para baixo.\n\nVarredura de superfície e espaço livre dos oito circuitos: 68.273 sondagens, 0 achados. Capturas de elevação e de posicionamento do cenário conferidas. Memória estável em três voltas por cinco circuitos. Testes: `tests/kingdoms.test.ts` (5). Detalhes em `docs/verification.md`, R403."
+  },
+  {
+   "id": 404,
+   "ts": "2026-12-27T13:41:42.906Z",
+   "theme": "05-iluminacao-e-horario",
+   "status": "feito",
+   "text": "Quero céu HDRI em todas pistas",
+   "criteria": [
+    "Todas as pistas jogáveis (as cinco atuais e as três novas do R403) usam um céu HDRI: um panorama 360° em alta faixa dinâmica, com valores de luz acima de 1 (sol, bordas de nuvem, lava, luar)",
+    "O mesmo panorama ilumina a cena e aparece nos reflexos da pintura, dos vidros e das rodas, não é só o fundo",
+    "Cada pista tem o seu panorama, reconhecível e coerente com o lugar e com a hora do dia dela",
+    "Panorama gerado por código, como o resto do cenário (regra do usuário: tudo procedural), sem foto nem arquivo de terceiros",
+    "Sem emenda visível, sem faixas de cor, sem pixel estourado na tela inteira, com o sol do panorama na direção da luz e das sombras",
+    "Tempo de carregamento e FPS medidos antes e depois"
+   ],
+   "note": "Céu HDRI nos oito circuitos: panorama de 360° em valores acima de 1, com nuvens volumétricas, sol ou lua e estrelas, que também ilumina os carros e aparece nos reflexos. É pintado por código (`src/render/hdri/`); nenhuma foto HDRI foi baixada.\n\nO quadro ficou de 0 a 1,3 ms mais caro, já com R405 a R408 juntos. Nota técnica: `.docs/technical/procedural-hdri-sky.md`. Testes: `tests/skies.test.ts`. Detalhes em `docs/verification.md`, R404."
+  },
+  {
+   "id": 405,
+   "ts": "2026-12-27T13:43:21.323Z",
+   "theme": "05-iluminacao-e-horario",
+   "status": "feito",
+   "text": "Vamos melhorar as iluminações das pistas com Subfarce scaterring",
+   "criteria": [
+    "O plástico da pista (tabuleiro e paredes) passa a espalhar a luz por dentro: contra o sol a parede acende na cor da peça, a borda da sombra fica quente e saturada em vez de cinza, e as luzes embutidas vazam para o plástico em volta",
+    "Vale para todas as pistas jogáveis, as cinco atuais e as três novas do R403",
+    "Os materiais translúcidos do cenário novo usam o mesmo efeito: gelo, neve e folhagem",
+    "A luz que atravessa segue as luzes da cena (sol ou luar, faróis), sem brilhar dentro de sombra fechada",
+    "Capturas antes e depois no mesmo ponto; FPS medido antes e depois"
+   ],
+   "note": "Espalhamento de luz por dentro do material no plástico da pista, no gelo, na neve e nas folhas: contra o sol a parede acende na cor da peça, a borda da sombra fica quente e as luzes vazam para o plástico em volta. Sem passe nem textura nova. Nota técnica: `.docs/technical/subsurface-toon.md`. Detalhes em `docs/verification.md`, R405."
+  },
+  {
+   "id": 406,
+   "ts": "2026-12-27T13:43:21.573Z",
+   "theme": "05-iluminacao-e-horario",
+   "status": "feito",
+   "text": "Color grade, deixe um estilo de cor vibrante e mais cinematográfica",
+   "criteria": [
+    "A imagem final da corrida ganha uma gradação de cor vibrante e cinematográfica: cores mais vivas sem estourar, sombras e altas luzes com temperaturas diferentes, contraste com curva suave",
+    "Pretos sem perder detalhe e brancos sem estourar; laranja da pista, pintura dos carros e verdes continuam reconhecíveis",
+    "Vale em todas as pistas e qualidades; HUD e menus (HTML) ficam com as cores próprias",
+    "Capturas antes e depois no mesmo ponto; FPS medido antes e depois"
+   ],
+   "note": "Gradação de cor vibrante: contraste em S, cores apagadas mais vivas, sombras frias, luzes quentes e cantos 18% mais escuros. Faz parte do tone mapping (`src/render/colorGrade.ts`), sem passe extra, e vale também na qualidade leve. HUD e menus mantêm as cores. Testes: `tests/color-look.test.ts`. Detalhes em `docs/verification.md`, R406 e R408."
+  },
+  {
+   "id": 407,
+   "ts": "2026-12-27T13:49:30.967Z",
+   "theme": "05-iluminacao-e-horario",
+   "status": "feito",
+   "text": "Quero efeito de bloom imersivo nos cenários sem ficar estourado",
+   "criteria": [
+    "As fontes de luz do cenário (sol, bordas de nuvem, água, lava, gelo iluminado, luzes da pista e dos portais) ganham um halo largo e suave que se mistura ao ar",
+    "Sem estourar: as cores no centro do halo continuam legíveis, sem mancha branca, e áreas claras comuns (nuvem, neve, pista ao sol) não viram fonte de brilho",
+    "Funciona de dia e de noite, em todas as pistas",
+    "Parcela de pixels estourados (branco puro) medida antes e depois nos mesmos pontos",
+    "FPS medido antes e depois"
+   ],
+   "note": "Bloom largo em volta do sol, da lua, da lava, do gelo, da água e das lâmpadas, com transição suave, doação máxima por pixel e mistura que não passa do branco (`src/render/bloom.ts`). Branco puro contra o sol: 5,69% → 1,88% na Forja, 2,95% → 0,47% no Vulcão, 3,45% → 0,75% no Anel do Âmbar. A qualidade leve continua sem bloom. Nota técnica: `.docs/technical/film-look-bloom.md`."
+  },
+  {
+   "id": 408,
+   "ts": "2026-12-27T13:50:28.136Z",
+   "theme": "05-iluminacao-e-horario",
+   "status": "feito",
+   "text": "Quero correção de cor para deixar mais cinematográfico",
+   "criteria": [
+    "Correção de cor por pista e por trecho, antes da gradação do R406: exposição, balanço de branco, ponto de preto e de branco, e separação de cor entre sombras e altas luzes próprias do lugar e da hora",
+    "O visual é de filme: contraste com profundidade, cor do ambiente coerente entre pista, carro, cenário e céu, sem parecer um filtro por cima",
+    "Laranja da pista, pintura dos carros e textos do cenário continuam reconhecíveis; HUD e menus não mudam",
+    "Pixels em preto puro e em branco puro medidos antes e depois nos mesmos pontos, sem aumentar de forma visível",
+    "Vale em todas as pistas e qualidades, sem passe extra; FPS antes e depois"
+   ],
+   "note": "Correção de cor por circuito (exposição e balanço de branco), com pontos ao longo da pista e passagem sem degrau (`src/render/looks.ts`), dentro do tone mapping. Nos três reinos novos, em 14 capturas: 0% de branco puro e no máximo 0,10% de preto puro. Detalhes em `docs/verification.md`, R406 e R408."
+  },
+  {
+   "id": 409,
+   "ts": "2026-12-27T15:05:44.327Z",
+   "theme": "03-camera-e-velocidade",
+   "status": "feito",
+   "text": "Análise quadro a quadro as gifs em questão https://pin.it/MPTfAgcoJ Veja como é a câmera e efeito do drift e fator de efeito de velocidade e aplique no nosso jogo",
+   "criteria": [
+    "Os GIFs do link são analisados quadro a quadro, com medidas registradas: posição e tamanho do carro na tela, horizonte, giro e atraso da câmera no drift, desfoque, linhas e fumaça",
+    "A câmera de corrida do jogo segue o que foi medido, em corrida normal e no drift, mantendo a câmera alta como padrão ao iniciar",
+    "O efeito visual do drift segue o que foi medido, gerado por código e com desenho próprio",
+    "O efeito de velocidade cresce com a velocidade como na referência e não esconde a pista nem o HUD",
+    "A dirigibilidade não muda",
+    "Capturas antes e depois nas mesmas situações, com FPS medido antes e depois"
+   ],
+   "note": "Câmera ALTA com o enquadramento medido no GIF (carro com cerca de 31% da largura, horizonte a 43–45%); a vista antiga virou ALTA AFASTADA. Nas curvas peraltadas a câmera inclina para dentro (antes, para fora). Velocidade em riscos no asfalto de 90 a 300 km/h, com desfoque de tela e linhas nas bordas mais leves. Fumaça mais baixa no drift e marcas de pneu que acompanham a pista inclinada.\n\nTestes: `tests/arcade-handling.test.ts`, `tests/camera.test.ts`. Detalhes em `docs/verification.md`, R409."
+  },
+  {
+   "id": 410,
+   "ts": "2026-12-27T15:19:50.359Z",
+   "theme": "02-direcao-fisica-controles",
+   "status": "feito",
+   "text": "Eu quero que você analise quadro a quadro desses dois vídeos abaixo, que são do mesmo jogo, eles Code Game, que eles são jogos mais arcade. Eu quero que você analise a jogabilidade deles, quero que você analise posições da câmera quando ele está correndo, como é o efeito de velocidade, o que tem para dar efeito de velocidade, como a câmera se posiciona num drift, como o drift é fluido, como que a jogabilidade arcade garante a diversão. Quero que você estude quadro a quadro, com base nos vídeos que eu estou te passando, a jogabilidade por completo desse jogo e você adapte e implemente no nosso. Eu quero uma jogabilidade arcade gostosa, fluida, que dê um jeito épico toda vez que ele for fazer alguma coisa tipo um drift, algo do tipo. Então estuda como que esses vídeos aí, quadro a quadro, eles garantem um efeito de velocidade contínua e o drift seja ao mesmo tempo que mentiroso, mas épico e divertido. Analise também o efeito de shake nos carros, de como a carroceria se mexe, se balança, como os drifts são fluidos, e observe também como o salto dos carros em determinados momentos e relevos se comportam, como que As marcas que deixam drift no chão, que deixam marcações, como é feito o grip do carro na própria pista, como as rodas comportam, como elas giram, os efeitos que dão velocidade. Analisa tudo isso, quadro a quadro dos vídeos que eu te mandei anexo, e adapte por completo para a gente deixar essa mecânica arcade focada em alta velocidade e drifts épicos e fluidos. https://youtu.be/DSH-ZQCh15c?is=c8KroPa2o3LyDNrt https://youtu.be/R1_veKpOXsU?is=-VpgacNTvPcIHsNx https://youtu.be/QEzatGFboM8?is=JedTqmo2ZdaWT8kd",
+   "criteria": [
+    "Os três vídeos são analisados quadro a quadro, com medidas anotadas: câmera em corrida e no drift, entrada, sustentação e saída do drift (ângulo, tempo, perda de velocidade), balanço da carroceria, salto e aterrissagem no relevo, marcas de pneu, giro e esterço das rodas, efeitos de velocidade",
+    "O drift entra rápido, segura fluido na curva inteira e sai sem tranco, com pouca perda de velocidade, seguindo os tempos e ângulos medidos; funciona no teclado e no controle",
+    "O grip mantém o carro colado na linha em alta velocidade, e a curva em grip e em drift é comparada antes e depois por uma medição em passo fixo",
+    "A carroceria rola, mergulha, levanta e assenta como na referência; o carro sai do chão nos relevos, pousa com compressão da suspensão e continua dirigível",
+    "Rodas giram e esterçam de acordo com a velocidade e com o contraesterço no drift; as marcas de pneu ficam no chão com o desenho medido, também em curva peraltada",
+    "Efeito de velocidade contínuo, que cresce com a velocidade sem esconder a pista nem o HUD",
+    "A IA e os modos do jogo continuam funcionando com a nova dirigibilidade: relógios, batidas e voltas conferidos nos oito circuitos",
+    "Capturas antes e depois nas mesmas situações e FPS antes e depois"
+   ],
+   "note": "Direção arcade refeita a partir dos três vídeos: o drift chega a 35° em 0,35 s (antes 0,49 s), perde 6,1% da velocidade (antes 11,4%), ganha velocidade de lado e fecha em 0,44 s (antes 1,35 s). Curva em grip a 310 km/h sem batida. Saltos em cristas nas oito pistas.\n\nA IA ficou de 1% a 7% mais rápida e os relógios não mudaram, então a folga aumentou. FPS na Forja a 250 km/h em drift: 60 antes e depois, com 1% mais lento de 57,5–59,2 para 59,2–59,5. Quatro rivais juntos terminam nas oito pistas sem respawn. Nota técnica: `.docs/technical/track-frame-jumps.md`. Testes: `tests/arcade-handling.test.ts`. Detalhes em `docs/verification.md`, R410."
+  },
+  {
+   "id": 411,
+   "ts": "2026-12-27T16:27:37.861Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "Eu quero que na tela inicial, antes de tudo, tenha um load pré-inicial ali, já deixe pré-carregado ali algumas imagens do menu e alguns carros ali, independente de qual for o modo, porque hoje demora muito para aparecer os carros, então já aqueça isso.",
+   "criteria": [
+    "Ao abrir o jogo, antes do título, aparece uma tela de carregamento inicial com progresso real, no estilo do jogo; ela sai sozinha quando termina e nunca prende o jogador se um arquivo falhar",
+    "Durante ela são carregadas e decodificadas as imagens dos menus (modos, Arcade, cartões dos carros e das pistas), que aparecem sem espera ao entrar em cada tela",
+    "Durante ela alguns carros da garagem são carregados e aquecidos (modelo montado, texturas e shaders na placa), qualquer que seja o modo escolhido depois, incluindo o carro salvo do jogador",
+    "Tempo até o carro aparecer na SELEÇÃO DE CARRO e ao trocar de carro medido antes e depois; os carros aquecidos aparecem sem espera visível",
+    "Os carros que não couberem no carregamento inicial continuam aquecendo em segundo plano nos menus, sem travar a animação",
+    "Tempo total do carregamento inicial, memória e FPS dos menus e da corrida medidos antes e depois"
+   ],
+   "note": "Tela de carregamento antes do título, com progresso real (física, imagens dos menus, os 12 carros a partir do salvo e as telas até a corrida). Sai sozinha, no máximo aos 40 s, e um arquivo que falha não a prende.\n\nTroca de carro, antes → depois: primeiro 3.455 → 9 ms, mediana 7.224 → 14 ms, pior 17.087 → 24 ms; com shaders inéditos, pior 26.475 → 21 ms. O preço: título em 19,8 s com a máquina livre (antes 6,3 a 6,5 s) e memória de 29 → 396 a 504 MB no título. Depois de uma corrida os carros são preparados de novo, com trocas de cerca de 0,5 s (pior 1,0 s).\n\nCódigo: `src/ui/bootScreen.ts`, `src/ui/warmMenus.ts`, `src/renderer.ts` (`prepareGarage`). Testes: `tests/r411-r412-warm-start.test.ts`. Nota técnica: `.docs/technical/preload-and-warmup.md`. Detalhes em `docs/verification.md`, R411."
+  },
+  {
+   "id": 412,
+   "ts": "2026-12-27T16:45:38.415Z",
+   "theme": "11-sistema",
+   "status": "feito",
+   "text": "As vezes na contagem inicial da corrida o jogo trava, veja o que dá pra melhorar",
+   "criteria": [
+    "Causa das travadas na contagem inicial identificada com medição quadro a quadro, da saída da tela de carregamento até os primeiros segundos de corrida, nos quatro modos",
+    "Pior quadro da contagem medido antes e depois, também com shaders que a placa nunca viu (primeira visita)",
+    "Nenhuma travada visível na contagem: o que estreava nela passa a ser preparado durante a tela de carregamento",
+    "A contagem, as câmeras de abertura e a largada continuam iguais para o jogador"
+   ],
+   "note": "Causa: efeitos de tela e shaders desenhados pela primeira vez na contagem, com a imagem parada enquanto o driver os procura no cache em disco. Agora a largada inteira é ensaiada, sem aparecer, durante o NOW LOADING.\n\nPior quadro da contagem com shaders inéditos, antes → depois: `race` 3.883 → 50 ms, `challenge` 7.183 → 50 ms. Estreias na contagem: 0 nos quatro modos; no `grid` ainda há quadros de 67 a 100 ms no primeiro quarto de segundo, com a tela de carregamento sumindo. Contagem, câmeras e largada iguais.\n\nCódigo: `src/ui/warmOverlays.ts`, `src/main.ts` (`rehearseStart`), `src/renderer.ts` (`rehearse`). Testes: `tests/r411-r412-warm-start.test.ts`; cenários `start-debuts` e `start-stalls`. Detalhes em `docs/verification.md`, R412."
+  },
+  {
+   "id": 413,
+   "ts": "2026-12-27T22:59:07.650Z",
+   "theme": "11-sistema",
+   "status": "feito",
+   "text": "Quero que você veja o que você consegue melhorar, do que você precisa descarregar da memória quando não é mais necessário e o que dá para pré-aquecer antes de determinados menus, até para a corrida ser mais fluida também.",
+   "criteria": [
+    "Inventário medido do que cada fase mantém na memória (JavaScript, geometrias, texturas e memória de vídeo): título, garagem, telas de pista e transmissão, NOW LOADING, corrida, resultado e volta aos menus",
+    "O que uma fase não usa mais é liberado quando ela termina, com a memória de cada fase medida antes e depois",
+    "Várias corridas seguidas, em circuitos diferentes, voltando aos menus entre elas, não acumulam memória",
+    "O que a próxima tela vai precisar é preparado na tela anterior, sem travar a animação dela: circuito escolhido, carro do jogador e carro do rival, som",
+    "Tempo do NOW LOADING e da troca de carro depois de uma corrida medidos antes e depois",
+    "Fluidez da corrida medida antes e depois: FPS médio, 1% pior e quadros longos, incluindo pausas do coletor de lixo",
+    "Nada muda na aparência nem na jogabilidade"
+   ],
+   "note": "Voltar de uma corrida para a garagem deixou de travar, o jogo ocupa de 0,8 a 1 GB a menos nos menus, e os rivais chegam prontos à corrida.\r\n\r\n**O que passou a sair da memória**\r\n- As imagens que geram as texturas dos carros saem depois de enviadas à placa: de 641 para 128 MB. Se a placa as pedir de novo, são redesenhadas iguais.\r\n- O volume de sombreamento das rodas, 9 MB por carro, fica compactado.\r\n- Na corrida, os carros que não estão na pista saem da placa de vídeo, mas continuam montados.\r\n- As texturas de pinturas que o carro não está usando saem da placa na largada.\r\n\r\n**O que passou a ser reaproveitado ou adiantado**\r\n- Os rivais correm com os carros já montados da garagem e os devolvem no fim.\r\n- O som do motor é lido na tela de transmissão.\r\n- O ensaio do painel recomeça assim que o carregamento termina, em vez de completar uma volta que não valia.\r\n\r\n**Medido, antes → depois**\r\n- Menus depois da 1ª corrida: 4.509 a 4.540 → 3.466 a 3.744 MB (placa mais página).\r\n- Trocar de carro na volta da corrida, pior quadro de cada troca: 361 a 22.986 → 70 a 161 ms.\r\n- Colocar os rivais na pista: 1,6 a 2,6 s → 0,02 a 0,14 s.\r\n\r\n**O que não mudou**\r\n- Memória dentro da corrida: 2.415 a 2.426 → 2.418 a 2.646 MB. O que se economizou paga os carros guardados.\r\n- Fluidez na corrida: cerca de 57 FPS nas duas versões. O coletor de lixo não pesa em nenhuma.\r\n- Tempo total do NOW LOADING: o mínimo de 5,5 s cobre as duas. Na primeira visita ele ainda depende do driver de vídeo.\r\n\r\n**Tentado e retirado:** montar o circuito na tela de transmissão. Numa primeira visita ela congelava 3,5 s.\r\n\r\n**Aparência:** 36 fotos (12 carros, 3 pinturas) iguais às de antes, com diferença máxima de 1 nível em 255.\r\n\r\nArquivos principais: `src/renderer.ts` (`borrowBody`, `returnBody`, `sleepCar`, `trimCar`), `source-assets/procedural-cars/adapters/drawnTexture.ts` e `packedField.ts`, `scripts/procedural-cars.mjs`, `src/render/proceduralCar.ts`, `src/ui/warmOverlays.ts`. Ferramentas novas: `memory-phases` e `body-reuse`. Nota técnica: `.docs/technical/car-memory.md`.\r\n\r\nTestes: `tests/r413-memory.test.ts` (11 novos); `npm test` 570/570."
+  },
+  {
+   "id": 414,
+   "ts": "2026-12-28T10:18:52.467Z",
+   "theme": "11-sistema",
+   "status": "pendente",
+   "text": "Leve tudo para um novo repo chamado ht-accel",
+   "criteria": [
+    "Existe um repositório novo ht-accel na mesma conta do GitHub, com todo o histórico da main",
+    "Todo o trabalho que ainda não tinha commit (R403 a R413 e anteriores) está nele",
+    "Os três vídeos do Git LFS estão no repositório novo",
+    "O commit da main no GitHub é o mesmo da pasta local, sem nada pendente no git status",
+    "O repositório antigo continua como estava"
+   ],
+   "note": ""
   }
  ]
 }

@@ -57,8 +57,10 @@ export function disposeResources(resources: Resources, options: { keep?: Resourc
   for (const texture of resources.textures) {
     if (texture === ramp || keep?.textures.has(texture)) continue;
     texture.dispose();
+    // R413: asking for a released canvas draws it again (adapters/drawnTexture.ts), here for nothing.
+    if (!closeImages) continue;
     const image = texture.image as unknown;
-    if (closeImages && typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap && !retainedImages.has(image)) {
+    if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap && !retainedImages.has(image)) {
       image.close();
       retainedImages.add(image);
     }

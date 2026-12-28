@@ -1,4 +1,4 @@
-// draft-duel: the slipstream in an SP BATTLE (R292). The rival is put just ahead in the player's lane at speed, so
+// draft-duel: the slipstream in a Race duel (R292). The rival is put just ahead in the player's lane at speed, so
 // the player drafts it for real (the counter, the tunnel, the streaks, with the duel's HUD); then just behind, so
 // the rival drafts the player and its own streaks show, filmed from behind both cars.
 // options: --circuit=coast --rival=agent-nitro --at=1500 --kmh=230 --gap=11
@@ -6,7 +6,7 @@ import { startRace } from '../driver.mjs';
 
 export default async function draftDuel(game, { circuit = 'coast', rival = 'agent-nitro', at = '1500', kmh = '230', gap = '11' } = {}) {
   await startRace(game, { circuit, course: 'free' });
-  await game.debug('battle', { rival, rule: 'sp', course: 'free', distance: 'full' });
+  await game.debug('battle', { rival, rule: 'grid', course: 'free' });
   for (let i = 0; i < 400; i++) {
     const state = await game.getState();
     if (state.loading) await game.debug('skipLoading');

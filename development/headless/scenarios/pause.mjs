@@ -21,28 +21,23 @@ const readRows = (game, where) => game.evaluate(`(() => [...document.querySelect
   selected: row.classList.contains('selected'),
 })))()`);
 
+const readTitle = (game, where) => game.evaluate(`document.querySelector(${JSON.stringify(ROWS[where].root)} + ' h2')?.textContent ?? ''`);
+
+/** Wait (up to 6 s) for a page's title: on a busy GPU a page can take longer than any fixed pause to open. */
+async function titleBecomes(game, where, matches) {
+  for (let i = 0; i < 60 && !matches(await readTitle(game, where)); i++) await game.sleep(100);
+}
+
 async function visit(game, where, path, report, depth = 0) {
   await game.sleep(500);
   const name = `${where}-${path.join('-') || 'top'}`;
   await game.shot(name);
   const rows = await readRows(game, where);
   const cut = await clippedText(game, ROWS[where].root, { boxSelector: 'body', ignore: ['.cab-watermark', '.cab-ring > :not(.selected)', '.cab-tab:not(.selected)'] });
-  const title = await game.evaluate(`document.querySelector(${JSON.stringify(ROWS[where].root)} + ' h2')?.textContent ?? ''`);
+  const title = await readTitle(game, where);
   report.push({ page: name, title, rows: rows.map(row => `${row.icon ? '◆' : '·'} ${row.label}${row.sub ? ' ▶' : ''}`), withoutIcon: rows.filter(row => !row.icon).map(row => row.label), cut });
   console.log(name, JSON.stringify(report.at(-1)));
-  if (path.at(-1) === 'display') {
-    const row = rows.find(item => item.label === 'CLIMA');
-    assert.ok(row, 'The main menu exposes the race weather preference');
-    let current = rows.find(item => item.selected)?.index ?? 0;
-    while (current !== row.index) {
-      await game.press(current < row.index ? 'ArrowDown' : 'ArrowUp', 120);
-      current += current < row.index ? 1 : -1;
-    }
-    await game.press('ArrowRight', 150);
-    assert.equal(await game.evaluate(`localStorage.getItem('rosso-race-weather')`), 'rain');
-    await game.press('ArrowLeft', 150);
-    assert.equal(await game.evaluate(`localStorage.getItem('rosso-race-weather')`), 'dry');
-  }
+  if (path.at(-1) === 'display') assert.ok(rows.every(row => row.label !== 'CLIMA'));
   if (depth >= 3) return;
   for (const row of rows) {
     if (!row.sub || row.back) continue;
@@ -51,8 +46,10 @@ async function visit(game, where, path, report, depth = 0) {
     for (let i = current; i < row.index; i++) await game.press('ArrowDown', 120);
     for (let i = current; i > row.index; i--) await game.press('ArrowUp', 120);
     await game.press('Enter', 450);
+    await titleBecomes(game, where, now => now && now !== title);
     await visit(game, where, [...path, row.label.split(' ')[0].toLowerCase()], report, depth + 1);
     await game.press('Escape', 450);
+    await titleBecomes(game, where, now => now === title);
     const back = await readRows(game, where);
     if (back.length !== rows.length) throw new Error(`${name}: ESC from ${row.label} did not come back here (${back.length} rows, expected ${rows.length})`);
   }
@@ -264,7 +261,7 @@ async function visitVehicle(game, circuit) {
 async function visitDebug(game, circuit) {
   await withStorage(game, { 'rosso-driver-name': 'DEBUG', 'rosso-battle-boost': 'true', 'rosso-handicap': '' });
   await game.waitFor(state => state.assetsReady, 90000);
-  await game.debug('race', { circuit, course: 'free', game: 'sp' });
+  await game.debug('race', { circuit, course: 'free', game: 'grid' });
   await game.debug('skipLoading');
   await waitForRaceStart(game);
   assert.equal((await game.debug('battleState')).band.policy, 'battle');
@@ -307,13 +304,12 @@ export default async function pause(game, { where = 'pause,options', circuit = '
     await withStorage(game, { 'rosso-driver-name': 'TESTE' });
     await game.waitFor(state => state.assetsReady, 90000);
     await game.sleep(2500);
-    await game.press('Enter', 900); // coin
-    await game.press('Enter', 300); // START
+    await game.press('Enter', 300); // START (no coin any more: a second ENTER would already choose a mode)
     for (let i = 0; i < 30 && await game.screen() !== 'mode'; i++) await game.sleep(150);
     await game.sleep(600);
     // MODE: ARCADE, LICENSE, OPTIONS…
-    const selectedMode = () => game.evaluate(`document.querySelector('#garage .cab-mode.selected')?.dataset.mode ?? ''`);
-    for (let i = 0; i < 6 && await selectedMode() !== 'options'; i++) await game.press('ArrowRight', 500);
+    const selectedMode = () => game.evaluate(`document.querySelector('#garage .cab-selection-card.selected')?.dataset.mode ?? ''`);
+    for (let i = 0; i < 6 && await selectedMode() !== 'options'; i++) await game.press('ArrowDown', 500);
     await game.press('Enter', 300);
     for (let i = 0; i < 30 && await game.screen() !== 'options'; i++) await game.sleep(150);
     if (await game.screen() !== 'options') throw new Error(`did not reach OPTIONS (at ${await game.screen()}, mode ${await selectedMode()})`);

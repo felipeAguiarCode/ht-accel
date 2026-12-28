@@ -111,7 +111,7 @@ export default async function visionGtImport(game, { batch } = {}) {
   assert.equal(await game.evaluate(`document.querySelector('.cab-maker[data-slot="0"]')?.getAttribute('data-brand')`), 'concepts');
   await game.debug('studioSetup', 1920, 'manual', 0);
   for (const [index, { id, name, rival, mouths }] of newConcepts.entries()) {
-    const rule = index % 2 ? 'race4' : 'sp';
+    const rule = index % 2 ? 'race4' : 'grid';
     await game.debug('battle', { rival, rule, car: id, course: 'free' });
     await waitForRaceStart(game, { skipVersus: true });
     await game.debug('teleport', 560, 125, 3, 0);
@@ -146,7 +146,7 @@ export default async function visionGtImport(game, { batch } = {}) {
     await game.shot(`${id}-race`);
   }
   if (batch === 'latest') return;
-  for (const rule of ['sp', 'race4']) {
+  for (const rule of ['grid', 'race4']) {
     await game.debug('battle', { rival: 'silver-eye', rule, car: 'bmw-m3-gtr-e46', course: 'free' });
     await waitForRaceStart(game, { skipVersus: true });
     const from = await game.getState();

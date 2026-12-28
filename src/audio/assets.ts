@@ -17,6 +17,7 @@ export interface AudioAsset {
 export interface AudioIndex { baseUrl: string; files: AudioAsset[] }
 
 export const RECORDED_ENGINE_INDEX = 'assets/audio/engine/recorded/index.json';
+export const PROCEDURAL_ENGINE_INDEX = 'assets/audio/engine/procedural/index.json';
 
 export interface AudioLibrary {
   readonly ready: Promise<void>;
@@ -41,7 +42,7 @@ export interface AudioLibrary {
 }
 
 export function createAudioLibrary(
-  context: BaseAudioContext, indexUrl = 'assets/audio/audio-index.json', engineIndexUrl?: string,
+  context: BaseAudioContext, indexUrl = 'assets/audio/audio-index.json', engineIndexUrls: string | readonly string[] = [],
 ): AudioLibrary {
   const assets = new Map<string, { asset: AudioAsset; url: string }>();
   const buffers = new Map<string, AudioBuffer | null>();
@@ -59,7 +60,7 @@ export function createAudioLibrary(
   }
 
   const effectsReady = readIndex(indexUrl).catch(error => { console.warn('Audio samples unavailable', error); });
-  const engineReady = engineIndexUrl ? readIndex(engineIndexUrl).catch(() => undefined) : Promise.resolve();
+  const engineReady = Promise.all([engineIndexUrls].flat().map(url => readIndex(url).catch(() => undefined)));
   const ready = Promise.all([effectsReady, engineReady]).then(() => undefined);
 
   function load(id: string): Promise<AudioBuffer | null> {

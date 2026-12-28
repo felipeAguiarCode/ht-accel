@@ -84,3 +84,70 @@ Tudo é feito com malhas aditivas, sem luz nova, então não recompila material.
 - [x] Destacar Noite a cada nova seleção de pista e aplicar o horário confirmado à corrida.
 
 **Como ficou:** Após confirmar a pista, o jogador vê o menu Horário da corrida com Noite selecionada. As setas mostram a iluminação no próprio circuito e Enter ou um clique confirma a escolha. Voltar da etapa seguinte preserva a escolha confirmada.
+
+## R404 · 2026-12-27 13:41 · ✅ Feito
+
+> Quero céu HDRI em todas pistas
+
+**Critérios de aceite:**
+- [x] Todas as pistas jogáveis (as cinco atuais e as três novas do R403) usam um céu HDRI: um panorama 360° em alta faixa dinâmica, com valores de luz acima de 1 (sol, bordas de nuvem, lava, luar)
+- [x] O mesmo panorama ilumina a cena e aparece nos reflexos da pintura, dos vidros e das rodas, não é só o fundo
+- [x] Cada pista tem o seu panorama, reconhecível e coerente com o lugar e com a hora do dia dela
+- [x] Panorama gerado por código, como o resto do cenário (regra do usuário: tudo procedural), sem foto nem arquivo de terceiros
+- [x] Sem emenda visível, sem faixas de cor, sem pixel estourado na tela inteira, com o sol do panorama na direção da luz e das sombras
+- [x] Tempo de carregamento e FPS medidos antes e depois
+
+**Como ficou:** Céu HDRI nos oito circuitos: panorama de 360° em valores acima de 1, com nuvens volumétricas, sol ou lua e estrelas, que também ilumina os carros e aparece nos reflexos. É pintado por código (`src/render/hdri/`); nenhuma foto HDRI foi baixada.
+
+O quadro ficou de 0 a 1,3 ms mais caro, já com R405 a R408 juntos. Nota técnica: `.docs/technical/procedural-hdri-sky.md`. Testes: `tests/skies.test.ts`. Detalhes em `docs/verification.md`, R404.
+
+## R405 · 2026-12-27 13:43 · ✅ Feito
+
+> Vamos melhorar as iluminações das pistas com Subfarce scaterring
+
+**Critérios de aceite:**
+- [x] O plástico da pista (tabuleiro e paredes) passa a espalhar a luz por dentro: contra o sol a parede acende na cor da peça, a borda da sombra fica quente e saturada em vez de cinza, e as luzes embutidas vazam para o plástico em volta
+- [x] Vale para todas as pistas jogáveis, as cinco atuais e as três novas do R403
+- [x] Os materiais translúcidos do cenário novo usam o mesmo efeito: gelo, neve e folhagem
+- [x] A luz que atravessa segue as luzes da cena (sol ou luar, faróis), sem brilhar dentro de sombra fechada
+- [x] Capturas antes e depois no mesmo ponto; FPS medido antes e depois
+
+**Como ficou:** Espalhamento de luz por dentro do material no plástico da pista, no gelo, na neve e nas folhas: contra o sol a parede acende na cor da peça, a borda da sombra fica quente e as luzes vazam para o plástico em volta. Sem passe nem textura nova. Nota técnica: `.docs/technical/subsurface-toon.md`. Detalhes em `docs/verification.md`, R405.
+
+## R406 · 2026-12-27 13:43 · ✅ Feito
+
+> Color grade, deixe um estilo de cor vibrante e mais cinematográfica
+
+**Critérios de aceite:**
+- [x] A imagem final da corrida ganha uma gradação de cor vibrante e cinematográfica: cores mais vivas sem estourar, sombras e altas luzes com temperaturas diferentes, contraste com curva suave
+- [x] Pretos sem perder detalhe e brancos sem estourar; laranja da pista, pintura dos carros e verdes continuam reconhecíveis
+- [x] Vale em todas as pistas e qualidades; HUD e menus (HTML) ficam com as cores próprias
+- [x] Capturas antes e depois no mesmo ponto; FPS medido antes e depois
+
+**Como ficou:** Gradação de cor vibrante: contraste em S, cores apagadas mais vivas, sombras frias, luzes quentes e cantos 18% mais escuros. Faz parte do tone mapping (`src/render/colorGrade.ts`), sem passe extra, e vale também na qualidade leve. HUD e menus mantêm as cores. Testes: `tests/color-look.test.ts`. Detalhes em `docs/verification.md`, R406 e R408.
+
+## R407 · 2026-12-27 13:49 · ✅ Feito
+
+> Quero efeito de bloom imersivo nos cenários sem ficar estourado
+
+**Critérios de aceite:**
+- [x] As fontes de luz do cenário (sol, bordas de nuvem, água, lava, gelo iluminado, luzes da pista e dos portais) ganham um halo largo e suave que se mistura ao ar
+- [x] Sem estourar: as cores no centro do halo continuam legíveis, sem mancha branca, e áreas claras comuns (nuvem, neve, pista ao sol) não viram fonte de brilho
+- [x] Funciona de dia e de noite, em todas as pistas
+- [x] Parcela de pixels estourados (branco puro) medida antes e depois nos mesmos pontos
+- [x] FPS medido antes e depois
+
+**Como ficou:** Bloom largo em volta do sol, da lua, da lava, do gelo, da água e das lâmpadas, com transição suave, doação máxima por pixel e mistura que não passa do branco (`src/render/bloom.ts`). Branco puro contra o sol: 5,69% → 1,88% na Forja, 2,95% → 0,47% no Vulcão, 3,45% → 0,75% no Anel do Âmbar. A qualidade leve continua sem bloom. Nota técnica: `.docs/technical/film-look-bloom.md`.
+
+## R408 · 2026-12-27 13:50 · ✅ Feito
+
+> Quero correção de cor para deixar mais cinematográfico
+
+**Critérios de aceite:**
+- [x] Correção de cor por pista e por trecho, antes da gradação do R406: exposição, balanço de branco, ponto de preto e de branco, e separação de cor entre sombras e altas luzes próprias do lugar e da hora
+- [x] O visual é de filme: contraste com profundidade, cor do ambiente coerente entre pista, carro, cenário e céu, sem parecer um filtro por cima
+- [x] Laranja da pista, pintura dos carros e textos do cenário continuam reconhecíveis; HUD e menus não mudam
+- [x] Pixels em preto puro e em branco puro medidos antes e depois nos mesmos pontos, sem aumentar de forma visível
+- [x] Vale em todas as pistas e qualidades, sem passe extra; FPS antes e depois
+
+**Como ficou:** Correção de cor por circuito (exposição e balanço de branco), com pontos ao longo da pista e passagem sem degrau (`src/render/looks.ts`), dentro do tone mapping. Nos três reinos novos, em 14 capturas: 0% de branco puro e no máximo 0,10% de preto puro. Detalhes em `docs/verification.md`, R406 e R408.

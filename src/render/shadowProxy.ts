@@ -20,7 +20,7 @@ export function shadowSideOf(material: THREE.Material): THREE.Side {
 }
 
 /** Whether the shadow pass cuts this material with a texture (then the part keeps its own shadow). */
-function cutByTexture(material: THREE.Material): boolean {
+export function cutByTexture(material: THREE.Material): boolean {
   const textured = material as THREE.Material & { map?: THREE.Texture | null; alphaMap?: THREE.Texture | null; displacementMap?: THREE.Texture | null; displacementScale?: number };
   return (material.alphaTest > 0 && (!!textured.map || !!textured.alphaMap)) || material.alphaToCoverage
     || (!!textured.displacementMap && (textured.displacementScale ?? 0) !== 0);

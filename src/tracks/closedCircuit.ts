@@ -11,10 +11,12 @@ export function closedCircuit(points: Vector3[], height: (s: number, x: number, 
   const wrap = (s: number) => ((s % length) + length) % length;
   const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const headings: number[] = [];
+  const elevations = new Float64Array(length + 1);
   for (let i = 0; i <= length; i++) {
     const a = points[wrap(i - 1)], b = points[wrap(i + 1)];
     const h = Math.atan2(b.x - a.x, b.z - a.z);
     headings.push(i ? headings[i - 1] + angle(h - headings[i - 1]) : h);
+    elevations[i] = height(wrap(i), points[i].x, points[i].z);
   }
   function heading(s: number): number {
     const u = wrap(s), i = Math.floor(u);
@@ -25,11 +27,17 @@ export function closedCircuit(points: Vector3[], height: (s: number, x: number, 
     const u = wrap(s), i = Math.floor(u);
     return points[i][axis] + (points[i + 1][axis] - points[i][axis]) * (u - i);
   }
-  const elevation = (s: number) => height(wrap(s), coord(s, 'x'), coord(s, 'z'));
+  function elevation(s: number): number {
+    const u = wrap(s), i = Math.floor(u);
+    return elevations[i] + (elevations[i + 1] - elevations[i]) * (u - i);
+  }
   const curvature = (s: number) => (heading(s - 1) - heading(s + 1)) / 2;
   const grade = (s: number) => (elevation(s + 1) - elevation(s - 1)) / 2;
   function sampleInto(s: number, out: FlatSample) {
-    out.x = coord(s, 'x'); out.z = coord(s, 'z'); out.y = height(wrap(s), out.x, out.z);
+    const u = wrap(s), i = Math.floor(u), t = u - i;
+    out.x = points[i].x + (points[i + 1].x - points[i].x) * t;
+    out.z = points[i].z + (points[i + 1].z - points[i].z) * t;
+    out.y = elevations[i] + (elevations[i + 1] - elevations[i]) * t;
     out.heading = heading(s); out.curvature = curvature(s); out.grade = grade(s);
     return out;
   }
@@ -41,9 +49,9 @@ export function closedCircuit(points: Vector3[], height: (s: number, x: number, 
       // Warm-start on this driver's lap, including through the timing line or a reverse crossing.
       let distance = hint;
       for (let i = 0; i < 8; i++) {
-        sampleInto(distance, scratch);
-        const dx = x - scratch.x, dz = z - scratch.z;
-        const correction = dx * Math.sin(scratch.heading) + dz * Math.cos(scratch.heading);
+        const yaw = heading(distance);
+        const dx = x - coord(distance, 'x'), dz = z - coord(distance, 'z');
+        const correction = dx * Math.sin(yaw) + dz * Math.cos(yaw);
         if (Math.abs(correction) < 0.0001) break;
         distance += Math.max(-16, Math.min(16, correction));
       }

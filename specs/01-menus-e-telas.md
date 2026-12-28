@@ -2092,3 +2092,21 @@ A nota técnica é `.docs/technical/title-video-cover.md`.
 - [x] O Car Select percorre apenas a montadora escolhida e tem um comando para voltar ao Maker Select.
 
 **Como ficou:** O mapa branco é uma imagem estática derivada da Natural Earth. O carrossel mostra as marcas em branco e responde ao volante, às setas e ao mouse. O catálogo e os comandos do Car Select ficam restritos à marca. No navegador foi conferida a navegação dentro da Honda e a troca para Porsche pelo botão de retorno.
+
+## R411 · 2026-12-27 16:27 · ✅ Feito
+
+> Eu quero que na tela inicial, antes de tudo, tenha um load pré-inicial ali, já deixe pré-carregado ali algumas imagens do menu e alguns carros ali, independente de qual for o modo, porque hoje demora muito para aparecer os carros, então já aqueça isso.
+
+**Critérios de aceite:**
+- [x] Ao abrir o jogo, antes do título, aparece uma tela de carregamento inicial com progresso real, no estilo do jogo; ela sai sozinha quando termina e nunca prende o jogador se um arquivo falhar
+- [x] Durante ela são carregadas e decodificadas as imagens dos menus (modos, Arcade, cartões dos carros e das pistas), que aparecem sem espera ao entrar em cada tela
+- [x] Durante ela alguns carros da garagem são carregados e aquecidos (modelo montado, texturas e shaders na placa), qualquer que seja o modo escolhido depois, incluindo o carro salvo do jogador
+- [x] Tempo até o carro aparecer na SELEÇÃO DE CARRO e ao trocar de carro medido antes e depois; os carros aquecidos aparecem sem espera visível
+- [x] Os carros que não couberem no carregamento inicial continuam aquecendo em segundo plano nos menus, sem travar a animação
+- [x] Tempo total do carregamento inicial, memória e FPS dos menus e da corrida medidos antes e depois
+
+**Como ficou:** Tela de carregamento antes do título, com progresso real (física, imagens dos menus, os 12 carros a partir do salvo e as telas até a corrida). Sai sozinha, no máximo aos 40 s, e um arquivo que falha não a prende.
+
+Troca de carro, antes → depois: primeiro 3.455 → 9 ms, mediana 7.224 → 14 ms, pior 17.087 → 24 ms; com shaders inéditos, pior 26.475 → 21 ms. O preço: título em 19,8 s com a máquina livre (antes 6,3 a 6,5 s) e memória de 29 → 396 a 504 MB no título. Depois de uma corrida os carros são preparados de novo, com trocas de cerca de 0,5 s (pior 1,0 s).
+
+Código: `src/ui/bootScreen.ts`, `src/ui/warmMenus.ts`, `src/renderer.ts` (`prepareGarage`). Testes: `tests/r411-r412-warm-start.test.ts`. Nota técnica: `.docs/technical/preload-and-warmup.md`. Detalhes em `docs/verification.md`, R411.

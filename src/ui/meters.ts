@@ -171,12 +171,13 @@ const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
   Subaru: 'jdm-90s',
   Fiat: 'jdm-90s', Volkswagen: 'porsche-classic', Pagani: 'italia-yellow',
   BMW: 'toro-digital',
+  'Hot Wheels': 'toro-digital',
   Alpine: 'mclaren-modern', Jaguar: 'mclaren-modern', Peugeot: 'mclaren-modern',
   'Mercedes-Benz': 'porsche-classic',
   Koenigsegg: 'mclaren-modern',
   RUF: 'porsche-classic',
   Ferrari: 'italia-yellow', Lamborghini: 'toro-digital', McLaren: 'mclaren-modern', Toyota: 'jdm-90s', Mazda: 'jdm-90s',
-  Nissan: 'jdm-90s', Honda: 'jdm-90s', Porsche: 'porsche-classic', 'Miami Cab': 'usa-police', Police: 'usa-police',
+  Nissan: 'jdm-90s', Honda: 'jdm-90s', Porsche: 'porsche-classic', Police: 'usa-police',
 };
 /** Tachometer scales that differ from the rule (the car's real cluster). */
 const TACH_MAX: Record<string, number> = {

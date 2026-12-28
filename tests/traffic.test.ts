@@ -144,24 +144,6 @@ function place(car: TrafficCar, lane: number, distance: number, speed: number) {
   car.changeWait = Infinity;
 }
 
-test('faster traffic queues behind a long truck, then resumes its own speed once the lane is clear', () => {
-  const traffic = createTraffic(3, 12);
-  const truck = traffic.cars.find(car => car.carId === 'traffic-logging-truck')!;
-  const follower = traffic.cars.find(car => car !== truck)!;
-  for (const car of traffic.cars) place(car, 0, 600 + 100 * car.index, 105);
-  place(truck, 2, 360, 48);
-  place(follower, 2, 315, 125);
-  const state = createGame('458', 'auto', 2);
-  for (let tick = 0; tick < 8 / STEP; tick++) {
-    stepTraffic(traffic, state, STEP, false);
-    assert.ok(truck.distance - follower.distance > (truck.length + follower.length) / 2, 'bumper clearance');
-  }
-  assert.ok(Math.abs(follower.speed - truck.speed) < 2, `follower settled at ${follower.speed} km/h`);
-  place(truck, 3, truck.distance, 48);
-  for (let tick = 0; tick < 8 / STEP; tick++) stepTraffic(traffic, state, STEP, false);
-  assert.equal(follower.speed, 125);
-});
-
 test('two cars cannot claim the same merge gap, and a fast player approaching it from behind gets room', () => {
   const traffic = createTraffic(7, 3);
   const [beside, left, right] = traffic.cars;

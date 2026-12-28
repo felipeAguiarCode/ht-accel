@@ -29,14 +29,8 @@ test('R321/R333: the wheel screens do not shake: a critically damped wheel, no k
   assert.equal(crossed, false, 'never past the centre');
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.doesNotMatch(menu, /kickWheel/);
-  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup' \|\| screen === 'course';/);
-  const cabinet = read('src', 'styles', 'cabinet.css');
-  const flash = /@keyframes cab-chev-go \{ 0% \{([^}]*)/.exec(cabinet)?.[1] ?? '';
-  assert.match(flash, /background-color:.*box-shadow:/);
-  assert.doesNotMatch(flash, /transform|translate|rotate/);
-  const deck = /\.cab-body > \.cab-selection-deck \{([^}]+)\}/.exec(cabinet)?.[1] ?? '';
-  assert.ok(deck);
-  assert.doesNotMatch(deck, /transform|rotate/);
+  assert.doesNotMatch(menu.split('function buildSetup')[1].split('type OptionRow')[0], /steeringWheelHtml/);
+
 });
 
 test('R322/R323: the circuit print and the course box are upright boxes (no slanted children)', () => {
@@ -45,17 +39,12 @@ test('R322/R323: the circuit print and the course box are upright boxes (no slan
   assert.match(css, /\.cab-root \.cab-cc-label > \* \{ max-width: 100%; transform: none; \}/);
 });
 
-test('manufacturer selection centres the logo tiles between animated arrows above the steering controls', () => {
-  const css = read('src', 'styles', 'wangan.css');
-  assert.match(css, /\.cab-maker-carousel \.cab-maker-plate\s*\{[^}]*align-items: center/);
-  assert.match(css, /\.cab-maker-ring \{ top: 50%; height: 0; \}/);
-  assert.match(css, /\.cab-maker-carousel \.cab-arrow \{[^}]*animation: wm-chev/);
+test('The Arcade goes directly to the car list and the car screen goes back to Arcade', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  const build = menu.slice(menu.indexOf('function buildMaker'), menu.indexOf('function layoutRing'));
-  assert.doesNotMatch(build, /cab-maker-focus/);
-  assert.match(build, /data-maker-step="-1"[\s\S]*data-maker-step="1"/);
-  assert.match(build, /brandBadge\(brand\)/);
-  assert.match(build, /steeringWheelHtml\(\).*pedalHtml\('brake'\).*pedalHtml\('accel'\)/);
+  assert.match(menu, /'mode', 'arcade', 'car', 'variant', 'paint'/);
+  assert.match(menu, /const cars = \[\.\.\.CARS\]\.sort\(byPower\)/);
+  assert.doesNotMatch(menu, /data-return-arcade|data-customize-car|cab-bench-shot/);
+  assert.doesNotMatch(menu, /buildMaker|selectMaker|'maker'/);
 });
 
 test('R326/R332: the car select and the RIVAL SELECT wait for the hi-res model with a spinner where the car stands', () => {
@@ -66,12 +55,10 @@ test('R326/R332: the car select and the RIVAL SELECT wait for the hi-res model w
   assert.match(menu, /carLoading\(\): \{ x: number; y: number \} \| null;/);
 });
 
-test('R327: the rival board sits lower, the count is gone and each card shows the short model of the rival car', () => {
-  const css = read('src', 'styles', 'wangan.css');
-  assert.match(css, /\.cab-root\[data-screen='rival'\] \.cab-rival-board \{ top: calc\(var\(--u\) \* 27\); \}/);
+test('the setup shows the number of rivals, with no manual selection', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  assert.match(menu, /<span class="cab-cc-label"><em>\$\{escape\(rival\.nick\)\}<\/em><b class="cab-rival-model">\$\{escape\(car\.short\)\}<\/b><\/span>/);
-  assert.match(menu, /data-thumb="\$\{car\.id\}" data-paint="\$\{rivalPaint\(rival\)\}"/);
+  assert.match(menu, /const rivals = rivalsForGame\(mode\);/);
+  assert.doesNotMatch(menu, /buildRivals|cab-rival-card/);
 });
 
 test('Starting a race opens loading before its first asynchronous wait', () => {
@@ -121,7 +108,7 @@ test('R330/R334: on the high quality the governor never goes under 80% of the sc
   assert.equal(loadSteps('high'), HIGH_LOAD_STEPS);
   assert.equal(loadSteps('low'), LOAD_STEPS);
   assert.match(renderer, /const SHADOW_MAP_SIZE = 3072;/);
-  assert.match(read('src', 'main.ts'), /applyLoad\(loadSteps\('ultra'\)\[0\]\);/);
+  assert.match(read('src', 'main.ts'), /applyLoad\(loadSteps\(quality\)\[governor.step\]\);/);
 });
 
 test('R329/R330: registered textures follow the quality\'s anisotropy (16× high, 4× light) and leave when disposed', () => {

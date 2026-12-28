@@ -421,8 +421,8 @@ export const SAKURA_THEME: WorldTheme = {
     const blossomGlow = materials.blossomGlow as THREE.PointsMaterial;
     return {
       update(elapsed) { water.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, glitter, rain) {
-        setWaterAtmosphere(water, atmosphere, glitter, rain);
+      setAtmosphere(atmosphere, glitter) {
+        setWaterAtmosphere(water, atmosphere, glitter);
         const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.15, 0.85);
         lights.opacity = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.2, 0.9);
         lights.visible = lights.opacity > 0.01;

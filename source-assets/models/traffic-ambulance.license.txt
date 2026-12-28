@@ -1,8 +1,0 @@
-Ambulância de trânsito
-2007 Baird C-Series Ambulance — Andrew Duong
-https://sketchfab.com/3d-models/2007-baird-c-series-ambulance-fcc1aed5629849e6bc6d01bd1ca3c7e6
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Objaverse 1.0: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-101/fcc1aed5629849e6bc6d01bd1ca3c7e6.glb
-Verificado em 2026-12-10.
-traffic-ambulance.glb  SHA-256 48cb25b4f27fc7fc9f92236a51f4b91d3ec6311c15a27848b2237e3e82c4d95b
-Pintura original e acabamento fosco da carroceria. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.

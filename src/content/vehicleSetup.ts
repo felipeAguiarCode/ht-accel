@@ -15,6 +15,18 @@ export interface VehicleSkin extends VehicleEdition { color?: string; fixedPaint
 const originalSkin: VehicleSkin = { id: 'original', label: 'Original' };
 const gulf: VehicleSkin = { id: 'gulf', label: 'Gulf', color: '#8ac9e8', fixedPaint: true };
 const skins: Record<string, VehicleSkin[]> = {
+  anthracite: [{ ...originalSkin, label: 'Silencerz' }, { id: 'veil', label: 'Veil', color: '#1d242b', fixedPaint: true }, { id: 'solar', label: 'Solar', color: '#ff6906', fixedPaint: true }],
+  bassline: [{ ...originalSkin, label: 'Teku' }, { id: 'pulse', label: 'Pulse', color: '#5013ae', fixedPaint: true }, { id: 'apex', label: 'Apex', color: '#ff5810', fixedPaint: true }],
+  'bone-shaker': [{ ...originalSkin, label: 'Candy Apple' }, { id: 'maniacs', label: 'Metal Maniacs', color: '#161519', fixedPaint: true }, { id: 'teku', label: 'Teku', color: '#f8f8f0', fixedPaint: true }],
+  'deora-ii': [{ ...originalSkin, label: 'Azul Pacífico' }, { id: 'teku', label: 'Teku', color: '#f7f8fe', fixedPaint: true }, { id: 'sunset', label: 'Sunset', color: '#f56214', fixedPaint: true }],
+  'rd-02': [{ ...originalSkin, label: 'Racing Drones' }, { id: 'ion', label: 'Ion', color: '#e8f4ff', fixedPaint: true }, { id: 'ember', label: 'Ember', color: '#b40d1c', fixedPaint: true }],
+  rivited: [{ ...originalSkin, label: 'Metal Maniacs' }, { id: 'inferno', label: 'Inferno', color: '#c00c13', fixedPaint: true }, { id: 'glacier', label: 'Glacier', color: '#f2faff', fixedPaint: true }],
+  'twin-mill': [{ ...originalSkin, label: 'Candy Red' }, { id: 'teku', label: 'Teku', color: '#f3f4fb', fixedPaint: true }, { id: 'metal', label: 'Metal Maniacs', color: '#292936', fixedPaint: true }],
+  'celero-gt': [{ ...originalSkin, label: 'Vermelho-cereja' }, { id: 'teku', label: 'Teku nº 01', color: '#f4f9ff', fixedPaint: true }, { id: 'apex', label: 'Apex nº 9', color: '#8326b9', fixedPaint: true }],
+  chicane: [{ ...originalSkin, label: 'Teku' }, { id: 'team', label: 'Team Colors', color: '#ff6506', fixedPaint: true }, { id: 'sakura', label: 'Sakura', color: '#311742', fixedPaint: true }],
+  hollowback: [{ ...originalSkin, label: 'Metal Maniacs' }, { id: 'pulse', label: 'Acceleron', color: '#ff6307', fixedPaint: true }, { id: 'rally', label: 'Rally nº 776', color: '#17181c', fixedPaint: true }],
+  'porsche-917-rsai': [{ ...originalSkin, label: 'Test' }, { id: 'gulf', label: 'Gulf nº 20', color: '#77c8ef', fixedPaint: true }, { id: 'hippie', label: 'Hippie nº 03', color: '#55168d', fixedPaint: true }],
+  'power-rage': [{ ...originalSkin, label: 'Teku nº 7' }, { id: 'pulse', label: 'Pulse', color: '#3c176c', fixedPaint: true }, { id: 'carbon', label: 'Carbon', color: '#ffb300', fixedPaint: true }],
   'bmw-m3-gtr-e46': [originalSkin, { id: 'wanted', label: 'Most Wanted', fixedPaint: true }, { id: 'motorsport', label: 'ALMS nº 42', fixedPaint: true }],
   'alpine-vision-gt': [{ ...originalSkin, label: 'Normal nº 05' }, { id: 'gulf', label: 'Gulf nº 36', fixedPaint: true }, { id: 'noir', label: 'Noir nº 75', fixedPaint: true }],
   'mercedes-amg-vision-gt': [originalSkin, { id: 'petrol', label: 'Apex nº 63', fixedPaint: true }, { id: 'red', label: 'Rubi', fixedPaint: true }],
@@ -66,10 +78,27 @@ export const vehicleSkins = (id: string): readonly VehicleSkin[] => {
 export const selectedVehicleSkin = (id: string, setup: VehicleSetup = FACTORY_SETUP) =>
   vehicleSkins(id).find(skin => skin.id === (setup.skin ?? (id === 'porsche-917k' && setup.edition === 'livery' ? 'livery' : 'original')));
 
+export function skinPortrait(id: string, skin: string): string {
+  const gallery = 'assets/ui/vehicles/';
+  return skin === 'original' ? `${gallery}${id}.webp` : `${gallery}skins/${id}-${skin}.webp`;
+}
+
 const sport: VehicleEdition = { id: 'sport', label: 'Sport' };
 const street: VehicleEdition = { id: 'original', label: 'Original' };
 const display: VehicleEdition = { id: 'display', label: 'Exposição' };
 const editions: Record<string, VehicleEdition[]> = {
+  anthracite: [street, display],
+  bassline: [street, display],
+  'bone-shaker': [street, display],
+  'deora-ii': [street, display],
+  'rd-02': [street, display],
+  rivited: [street, display],
+  'twin-mill': [street, display],
+  'celero-gt': [street, display],
+  chicane: [street, display],
+  hollowback: [street, display],
+  'porsche-917-rsai': [street, display],
+  'power-rage': [street, display],
   'bmw-m3-gtr-e46': [street, display],
   'alpine-vision-gt': [street, display],
   'mercedes-amg-vision-gt': [street, display],
@@ -107,10 +136,16 @@ const skinAeroCars = new Set([
   'mercedes-amg-vision-gt',
   'lambo-v12-vision-gt', 'mazda-lm55-vision-gt', 'mclaren-ultimate-vision-gt', 'peugeot-l750r-vision-gt',
 ]);
-export const vehicleHasAeroOption = (id: string, skin = 'original') => !skinAeroCars.has(id) || (skin !== 'original' && skin !== 'plain');
+const skinKitCars = new Set(['anthracite', 'bassline', 'bone-shaker', 'rd-02', 'rivited', 'twin-mill',
+  'celero-gt', 'chicane', 'hollowback', 'power-rage']);
+// The 917 also has markings and fences in its original paint, so its kit is always offered.
+const aeroKitCars = new Set([...skinKitCars, 'porsche-917-rsai']);
+export const vehicleHasAeroOption = (id: string, skin = 'original') =>
+  !(skinAeroCars.has(id) || skinKitCars.has(id)) || (skin !== 'original' && skin !== 'plain');
 
 const wingCars = new Set([
   'bmw-m3-gtr-e46', 'alpine-vision-gt', ...skinAeroCars,
+  'deora-ii', ...aeroKitCars,
   '3000gt-z15a', 'impreza-22b', 'integra-type-r-dc2', 'lamborghini-veneno', 'levin-ae85',
   'mitsubishi-gto-1998', 'nissan-350z', 'plymouth-superbird', 'rx7-fd3s', 'silvia-s13',
   'supra-jza80', 'supra-mk4-a80', 'trueno-ae86', 'celica-st205',
@@ -127,6 +162,18 @@ const wheelCars = new Set([
 export const hasSoftTop = (id: string) => id === 'honda-s2000-ap1' || id === 'mazda-mx5-na';
 
 const wheelStyles: Record<string, readonly VehicleEdition[]> = {
+  anthracite: [{ id: 'plain', label: 'CM6' }, { id: 'veil', label: 'Veil' }, { id: 'solar', label: 'Solar' }],
+  bassline: [{ id: 'plain', label: 'CM6' }, { id: 'pulse', label: 'Pulse' }, { id: 'apex', label: 'Apex' }],
+  'bone-shaker': [{ id: 'plain', label: 'Cinco raios' }, { id: 'maniacs', label: 'Bronze' }, { id: 'teku', label: 'Dez raios' }],
+  'deora-ii': [{ id: 'plain', label: 'Originais' }, { id: 'teku', label: 'Teku' }, { id: 'sunset', label: 'Sunset' }],
+  'rd-02': [{ id: 'plain', label: 'Originais' }, { id: 'ion', label: 'Ion' }, { id: 'ember', label: 'Ember' }],
+  rivited: [{ id: 'plain', label: 'Originais' }, { id: 'inferno', label: 'Inferno' }, { id: 'glacier', label: 'Glacier' }],
+  'twin-mill': [{ id: 'plain', label: 'Cinco raios' }, { id: 'teku', label: 'Turbina' }, { id: 'metal', label: 'Slicks' }],
+  'celero-gt': [{ id: 'plain', label: 'Dez raios duplos' }, { id: 'teku', label: 'Cinco raios duplos' }, { id: 'apex', label: 'Turbina' }],
+  chicane: [{ id: 'plain', label: 'CM6' }, { id: 'team', label: 'Raios duplos' }, { id: 'sakura', label: 'Pétalas' }],
+  hollowback: [{ id: 'plain', label: 'CM5' }, { id: 'pulse', label: 'CM6' }, { id: 'rally', label: 'Oito raios' }],
+  'porsche-917-rsai': [{ id: 'plain', label: 'Discos de carbono' }, { id: 'gulf', label: 'Magnésio' }, { id: 'hippie', label: '18 aletas' }],
+  'power-rage': [{ id: 'plain', label: 'Seis raios' }, { id: 'pulse', label: 'Sete raios' }, { id: 'carbon', label: 'Slicks' }],
   'bmw-m3-gtr-e46': [{ id: 'plain', label: 'Rua' }, { id: 'wanted', label: 'Most Wanted' }, { id: 'motorsport', label: 'ALMS' }],
   'alpine-vision-gt': [{ id: 'plain', label: 'Alpine' }, { id: 'gulf', label: 'Gulf' }, { id: 'noir', label: 'Noir' }],
   'mercedes-amg-vision-gt': [{ id: 'plain', label: 'Irídio' }, { id: 'petrol', label: 'Apex' }, { id: 'red', label: 'Rubi' }],
@@ -147,6 +194,9 @@ export function vehicleOptions(id: string): VehicleOption[] {
   if (id === 'toyota-mr2-aw11') options.push({ id: 'roof', label: 'Retirar painéis T-bar', initial: false });
   if (hasSoftTop(id)) options.push({ id: 'roof', label: 'Capota', initial: false });
   if (id === 'fusca-1967') options.push({ id: 'roof', label: 'Teto', initial: false });
+  if (id === 'rivited') options.push({ id: 'roof', label: 'Painéis do teto', initial: false });
+  if (id === 'bone-shaker') options.push({ id: 'roof', label: 'Teto rígido', initial: false });
+  if (id === 'deora-ii') options.push({ id: 'boards', label: 'Pranchas', initial: true });
   if (id === 'uno-mille') options.push({ id: 'ladder', label: 'Escada', initial: true });
   if (wheelCars.has(id) || wheelStyles[id]) options.push({ id: 'rims', label: 'Rodas Sport', initial: false });
   if (wheelStyles[id]) options.push({ id: 'rimsAlt', label: 'Rodas alternativas', initial: false });
@@ -199,10 +249,14 @@ export function vehicleConfigurationGroups(id: string, setup: VehicleSetup) {
     }
     if (option.id === 'rimsAlt') continue;
     const skinAero = option.id === 'wing' && skinAeroCars.has(id);
-    const label = skinAero ? 'Aletas' : option.id === 'rims' ? 'Rodas' : option.id === 'roof' && !hasSoftTop(id) ? 'Teto' : option.label;
+    const skinKit = option.id === 'wing' && aeroKitCars.has(id);
+    const label = skinAero ? 'Aletas' : skinKit ? 'Kit aerodinâmico' : option.id === 'rims' ? 'Rodas'
+      : option.id === 'roof' && !hasSoftTop(id) && id !== 'rivited' ? 'Teto' : option.label;
     const choices = option.id === 'rims' ? ['Originais', 'Sport']
-      : option.id === 'roof' ? hasSoftTop(id) ? ['Recolhida', 'Fechada'] : id === 'toyota-mr2-aw11' ? ['Painéis instalados', 'Painéis removidos'] : id === 'fusca-1967' ? ['Fechado', 'Aberto'] : ['Aberto', 'Rígido']
+      : option.id === 'roof' ? hasSoftTop(id) ? ['Recolhida', 'Fechada'] : id === 'toyota-mr2-aw11' || id === 'rivited' ? ['Painéis instalados', 'Painéis removidos'] : id === 'fusca-1967' ? ['Fechado', 'Aberto'] : ['Aberto', 'Rígido']
       : option.id === 'ladder' ? ['Sem escada', 'Com escada']
+      : option.id === 'boards' ? ['Removidas', 'Instaladas']
+      : skinKit ? ['Removido', 'Instalado']
       : skinAero ? ['Removidas', 'Instaladas']
       : ['Sem aerofólio', 'Com aerofólio'];
     groups.push({
@@ -236,6 +290,13 @@ export const VEHICLE_ACTIONS = {
   beacons: { label: 'Giroflex', key: 'BracketRight', pad: null },
   siren: { label: 'Sirene', key: 'Semicolon', pad: null },
   ladder: { label: 'Escada de teto', key: 'Period', pad: null },
+  boards: { label: 'Pranchas', key: 'Slash', pad: null },
+  soundstage: { label: 'Som da caçamba', key: 'Digit0', pad: null },
 } as const;
 export type VehicleAction = keyof typeof VEHICLE_ACTIONS;
+// The driverless 917 opens an electronics capsule and cooling ducts instead of doors and a bonnet.
+const actionLabels: Readonly<Record<string, Partial<Record<VehicleAction, string>>>> = {
+  'porsche-917-rsai': { doors: 'Cápsula da central', hood: 'Dutos de refrigeração', windows: 'Sensores' },
+};
+export const vehicleActionLabel = (id: string, action: VehicleAction): string => actionLabels[id]?.[action] ?? VEHICLE_ACTIONS[action].label;
 export const vehicleActionIds = Object.keys(VEHICLE_ACTIONS) as VehicleAction[];

@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { ARCADE_FLAME_FRAGMENT } from '../procedural/arcadeFlame';
 
 const DURATION = 0.44;
+/** The pop at the pipe (R409, three frames of the reference): a round yellow-white flare this wide (m) and long (s). */
+export const EXHAUST_POP = { size: 0.95, seconds: 0.13 };
 const EMBERS = 32;
+const exhaustForward = new THREE.Vector3(0, 0, -1);
 
 import { content } from '../content/catalog';
 
@@ -119,6 +122,36 @@ export function createExhaustFlames(parent: THREE.Group) {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide, toneMapped: false, forceSinglePass: true,
   });
+  // Turned to the lens and pulled a little toward it, so the bumper never cuts it.
+  const popMaterial = new THREE.ShaderMaterial({
+    uniforms: { age: material.uniforms.age, size: { value: EXHAUST_POP.size } },
+    vertexShader: /* glsl */`
+      uniform float size;
+      varying vec2 popUv;
+      void main() {
+        popUv = position.xy * 2.0;
+        vec4 view = modelViewMatrix * vec4(0.0, 0.0, -0.12, 1.0);
+        view.xy += position.xy * size;
+        view.z += 0.3;
+        gl_Position = projectionMatrix * view;
+      }`,
+    fragmentShader: /* glsl */`
+      uniform float age;
+      varying vec2 popUv;
+      void main() {
+        float angle = atan(popUv.y, popUv.x);
+        float radius = length(popUv) * (1.0 + 0.10 * sin(angle * 5.0 + age * 40.0) + 0.06 * sin(angle * 11.0 - age * 23.0));
+        float life = 1.0 - smoothstep(${(EXHAUST_POP.seconds * 0.6 / DURATION).toFixed(3)}, ${(EXHAUST_POP.seconds / DURATION).toFixed(3)}, age);
+        float core = 1.0 - smoothstep(0.28, 0.52, radius), glow = 1.0 - smoothstep(0.25, 1.0, radius);
+        float alpha = max(core, glow * glow * 0.85) * life;
+        if (alpha < 0.012) discard;
+        gl_FragColor = vec4(mix(vec3(0.98, 0.80, 0.22), vec3(1.0, 0.99, 0.90), core), alpha);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, toneMapped: false,
+  });
+  const popGeometry = new THREE.PlaneGeometry(1, 1);
+  popGeometry.name = 'exhaust-pop';
   const group = new THREE.Group();
   group.name = 'exhaust-flames';
   group.visible = false;
@@ -131,6 +164,7 @@ export function createExhaustFlames(parent: THREE.Group) {
   let loadTime = 0;
   let cooldown = 0;
   let power = 1;
+  let popping = false;
 
   function reset(): void {
     group.visible = false;
@@ -141,7 +175,7 @@ export function createExhaustFlames(parent: THREE.Group) {
   }
 
   return {
-    setPorts(ports: readonly THREE.Vector3[], tint: THREE.Color, yaw = 0) {
+    setPorts(ports: readonly THREE.Vector3[], tint: THREE.Color, yaw = 0, directions?: readonly THREE.Vector3[]) {
       material.uniforms.uFlame.value.copy(tint);
       outlets = ports.length;
       while (tubes.length < outlets) {
@@ -153,26 +187,37 @@ export function createExhaustFlames(parent: THREE.Group) {
         core.renderOrder = 8;
         embers.renderOrder = 9;
         embers.frustumCulled = false;
-        port.add(halo, core, embers);
+        const flare = new THREE.Mesh(popGeometry, popMaterial);
+        flare.renderOrder = 10;
+        flare.frustumCulled = false;
+        port.add(halo, core, embers, flare);
         tubes.push({ port, core, halo });
         group.add(port);
       }
       tubes.forEach((tube, index) => {
         tube.port.visible = index < ports.length;
-        if (ports[index]) { tube.port.position.copy(ports[index]); tube.port.rotation.y = yaw; }
+        if (ports[index]) {
+          tube.port.position.copy(ports[index]);
+          const direction = directions?.[index];
+          if (direction) tube.port.quaternion.setFromUnitVectors(exhaustForward, direction);
+          else tube.port.rotation.set(0, yaw, 0);
+        }
       });
       reset();
     },
+    /** One pop at the next update, whatever the throttle does (a drift's entry). */
+    pop() { popping = true; },
     update(dt: number, cut: number, throttle: number, revs: number) {
       if (!outlets) return;
       cooldown = Math.max(0, cooldown - dt);
       const shifted = cut > lastCut + 0.005;
       const lifted = lastThrottle >= 0.32 && throttle < 0.32 && loadTime > 0.2 && revs >= 0.66;
-      if (cooldown === 0 && (shifted || lifted)) {
+      if (cooldown === 0 && (shifted || lifted || popping)) {
         elapsed = 0;
         power = shifted ? 1.16 + Math.random() * 0.23 : 0.72 + Math.random() * 0.30;
         cooldown = shifted ? 0.36 : 0.75 + Math.random() * 0.55;
       } else elapsed = Math.min(DURATION, elapsed + dt);
+      popping = false;
       loadTime = throttle > 0.65 && revs > 0.62 ? Math.min(1, loadTime + dt) : Math.max(0, loadTime - dt * 1.5);
       lastCut = cut;
       lastThrottle = throttle;
@@ -181,6 +226,7 @@ export function createExhaustFlames(parent: THREE.Group) {
       const age = elapsed / DURATION;
       material.uniforms.age.value = age;
       material.uniforms.phase.value = elapsed * 6;
+      popMaterial.uniforms.size.value = EXHAUST_POP.size * (outlets > 1 ? 0.72 : 1) * (0.7 + 0.3 * power);
       emberMaterial.uniforms.power.value = power;
       tubes.forEach(({ port, core, halo }, index) => {
         const flash = 0.68 + 0.32 * THREE.MathUtils.smoothstep(age, 0, 0.17);
@@ -199,6 +245,8 @@ export function createExhaustFlames(parent: THREE.Group) {
       emberGeometry.dispose();
       emberMaterial.dispose();
       haloMaterial.dispose();
+      popGeometry.dispose();
+      popMaterial.dispose();
       group.removeFromParent();
     },
   };

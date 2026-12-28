@@ -1,6 +1,6 @@
 # Liberar o que sai de uso (descarte por evento)
 
-> **Área:** memória · GPU · **Pedidos:** R120, R294 · **Código:** `src/render/dispose.ts`, usado em `src/renderer.ts` e `src/world.ts`
+> **Área:** memória · GPU · **Pedidos:** R120, R294, R413 · **Código:** `src/render/dispose.ts`, usado em `src/renderer.ts` e `src/world.ts`
 
 ## O problema
 
@@ -31,7 +31,7 @@ Os jogos de corrida de console carregam **por evento**: o Burnout 3 monta cada e
 
 - **Troca de circuito:** `world.dispose()` descarta o cenário inteiro, com as `InstancedMesh` dos objetos.
 - **Modelos detalhados dos carros:** `releaseHiRes` em `src/renderer.ts` (veja `hires-on-demand.md`).
-- **Rival:** desde o R294, `clearRivalBody()` em `src/renderer.ts` é o único lugar que esvazia o corpo do rival. Ele tira os materiais próprios do cache de cel-shading, libera a sombra em proxy (`disposeShadowProxy`) e é chamado pelo rival do menu (`ensureRival`), pelo do duelo (`buildDuelRival`) e por `setRival(null)`, que também esquece `rivalTemplate`.
+- **Rival:** desde o R294, `clearRivalBody()` em `src/renderer.ts` é o único lugar que esvazia o corpo do rival. Ele tira os materiais próprios do cache de cel-shading, libera a sombra em proxy (`disposeShadowProxy`) e é chamado pelo rival do menu (`ensureRival`), pelo do duelo (`buildDuelRival`) e por `setRival(null)`, que também esquece `rivalTemplate`. Desde o R413 o corpo de um rival procedural não é descartado: volta para a garagem (`returnBody`, veja [Memória dos carros](car-memory.md)).
 - **Miniaturas:** cada modelo fotografado sai do cache de cel-shading logo depois da foto.
 
 ## Números

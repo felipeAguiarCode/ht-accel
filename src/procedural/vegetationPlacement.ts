@@ -2,11 +2,9 @@ import * as THREE from 'three';
 import type { CircuitConfig } from '../circuits';
 import type { TrackEdit } from '../content/catalog';
 import type { InspectablePlacement } from '../content/scene';
-import { heartRoadIsClear, LUNAR_SEA_LEVEL } from '../heartRoads';
 import { getRoadSample, sceneryPoint } from '../track';
 import type { RoadClearance } from '../world/clearance';
 import { hash, isCleared, type Chunk, type Placement } from '../world/common';
-import { overTaxiWater } from '../world/taxiWildlife';
 import { plant, plantSeed, plantWidth, vegetationSpecies, type Plant } from './vegetation';
 import type { Species } from './vegetationAtlas';
 import { sceneryRecipe } from './sceneryRecipes';
@@ -49,17 +47,13 @@ export function placeVegetation(circuit: CircuitConfig, themeId: string, chunks:
   const down = new THREE.Vector3(0, -1, 0);
   const origin = new THREE.Vector3();
   const ray = new THREE.Raycaster(origin, down, 0, 4);
-  const track = circuit.heartRoad?.base ?? circuit.track();
+  const track = circuit.track();
   const cover = COVER_BY_BIOME[themeId];
   const salt = [...circuit.id].reduce((acc, letter) => acc * 1.16 + letter.charCodeAt(0), 1);
   const grown = new Set<string>();
   const authored = new Set(edit?.props?.map(prop => prop.id));
   const outsideRoad = (entry: Plant) => {
     const radius = (entry.width ?? plantWidth(entry.kind, entry.height, entry.seed)) * .5 + .13;
-    const heart = circuit.heartRoad;
-    if (heart) return (heart.id !== 'lunar-coast' || entry.y > LUNAR_SEA_LEVEL + .5) &&
-      !overTaxiWater(heart, entry.x, entry.z, radius) &&
-      heartRoadIsClear(heart, entry.x, entry.z, radius + .45, circuit.profile.shoulderHalfWidth);
     return !clearance?.blocksAtHeight(entry.x, entry.z, radius, entry.y, entry.y + entry.height, circuit.profile.roadHalfWidth + .35);
   };
   for (const chunk of chunks) {

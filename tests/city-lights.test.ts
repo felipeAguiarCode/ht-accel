@@ -10,7 +10,7 @@ import { HIGHWAY_LIGHT } from '../src/world/highway';
 
 const project = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'utf8');
-const threshold = createAtmosphere().get({ warmth: 0, night: 1 }).bloomThreshold;
+const threshold = createAtmosphere().get().bloomThreshold;
 // The brightest pane: window light at full strength over the dark glass (about 0.07 at night).
 const brightest = (glow: number) => glow + 0.07;
 

@@ -2,15 +2,12 @@ import * as THREE from 'three';
 import type { CircuitConfig } from '../circuits';
 import { content, type TrackEdit } from '../content/catalog';
 import type { InspectablePlacement } from '../content/scene';
-import { heartRoadIsClear, LUNAR_SEA_LEVEL } from '../heartRoads';
-import { reflectRoadside } from '../render/roadSurface';
 import { SHOULDER_HALF_WIDTH } from '../track';
 import type { RoadClearance } from '../world/clearance';
 import { getMatrix, hash, isCleared, type Chunk } from '../world/common';
 import { sceneryClearance } from '../world/sceneryClearance';
 import { createSceneryMaterial } from './sceneryMaterial';
 import { sceneryGeometry, sceneryRecipe } from './sceneryRecipes';
-import { overTaxiWater } from '../world/taxiWildlife';
 
 const CELL = 120;
 const FAR_MARGIN = 92;
@@ -25,7 +22,7 @@ interface DirectPlacement {
 }
 const direct = new WeakMap<THREE.Object3D, DirectPlacement[]>();
 
-/** Themes with more than one terrain frame, such as Taxi Rush branches, submit a world-space transform. */
+/** A world-space transform can fix a prop to the terrain. */
 export function queueScenery(group: THREE.Object3D, id: string, matrix: THREE.Matrix4, seed: number): void {
   let list = direct.get(group);
   if (!list) {
@@ -100,7 +97,6 @@ function makeBatch(entries: readonly Entry[], material: THREE.Material, detailed
   if (inspect && sources.some(Boolean)) {
     Object.assign(mesh.userData, { mdkPlacements: sources, mdkBatchSpans: spans, mdkBatchFaces: faces });
   }
-  reflectRoadside(mesh);
   return mesh;
 }
 
@@ -110,8 +106,7 @@ export function createProceduralScenery(root: THREE.Group, circuit: CircuitConfi
   const byGroup = new WeakMap<THREE.Object3D, Map<string, Cell>>();
   const shapes = new Map<string, Shape>();
   const resident = new Set<Cell>();
-  const heart = circuit.heartRoad;
-  const track = heart?.base ?? circuit.track();
+  const track = circuit.track();
   const position = new THREE.Vector3();
   const authored = new Set(edit?.props?.map(p => p.id));
   let station = false;
@@ -212,12 +207,7 @@ export function createProceduralScenery(root: THREE.Group, circuit: CircuitConfi
           matrix.setPosition(position);
         }
         if (!prop.solid) {
-          if (heart) {
-            const radius = geometry.radius * prop.scale;
-            if ((heart.id === 'lunar-coast' && position.y < LUNAR_SEA_LEVEL + .35) ||
-                overTaxiWater(heart, position.x, position.z, radius) ||
-                !heartRoadIsClear(heart, position.x, position.z, radius + 1, SHOULDER_HALF_WIDTH)) continue;
-          } else if (clearance && geometry.clear.some(blocked =>
+          if (clearance && geometry.clear.some(blocked =>
             blocked(matrix, prop.scale, clearance, circuit.profile.roadHalfWidth + .15))) continue;
         }
         if (stone && !explicit && !prop.solid) {

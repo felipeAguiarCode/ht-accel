@@ -16,18 +16,15 @@
 import type { GameEvent, GameState } from './game';
 import { createAmbientZones } from './audio/zones';
 import { CIRCUIT, tunnelAt } from './circuits';
-import { createAudioLibrary, RECORDED_ENGINE_INDEX, type AudioLibrary } from './audio/assets';
+import { createAudioLibrary, PROCEDURAL_ENGINE_INDEX, RECORDED_ENGINE_INDEX, type AudioLibrary } from './audio/assets';
 import { createArcadeSounds, ARCADE_SAMPLE_IDS, GO_VOICE, type ArcadeSounds, type BattleCue, type ResultCue, type UiCue } from './audio/arcade';
-import { createNoise, playFm, playNoise, playTone, setSmooth, VoicePool, type SynthKit } from './audio/core';
-import { createContinueMusic, type ContinueMusic } from './audio/continueMusic';
+import { createNoise, setSmooth, VoicePool, type SynthKit } from './audio/core';
 import { createEngineSound, engineRevId, type EngineSound } from './audio/engine';
 import { createMenuMusic, type MenuMusic, type MenuMusicDebug } from './audio/menuMusic';
 import { createMixer, DEFAULT_VOLUMES, type Mixer, type Volumes } from './audio/mixer';
 import { createEurobeatRadio, type EurobeatRadio, type MusicTrackInfo } from './audio/music';
 import { createSfx, SFX_IDS, type PassingCar, type SfxInput, type SfxPlayer } from './audio/sfx';
-import type { AnimeSting } from './battle/mood';
 import type { WarningTone } from './curveWarnings';
-import type { SeaAnimal, WildlifeSplash } from './world/taxiWildlife';
 
 export type { UiCue, ResultCue, BattleCue } from './audio/arcade';
 export type { Volumes } from './audio/mixer';
@@ -36,7 +33,7 @@ export type { MusicTrackInfo } from './audio/music';
 export interface AudioInput { throttle: number; brake: number }
 
 /**
- * The OUTRUN rival as heard (R207): its own engine, placed by where it is. `distance` is along the road
+ * The rival as heard (R207): its own engine, placed by where it is. `distance` is along the road
  * (positive ahead), `across` sideways in the view (positive to the right, m), `closing` the speed it comes at the
  * player (m/s, negative when pulling away).
  */
@@ -73,35 +70,26 @@ export interface RaceAudio {
   setVolumes(volumes: Partial<Volumes>): void;
   setCameraMode(mode: string): void;
   /** Crash slow motion (R199) 0..1: the mix goes muffled. */
-  setSlowMotion(amount: number): void;
   /** `traffic`: the cars around the player, for the Doppler pass-bys; `rival`: the duel rival's engine (R207). */
   update(state: GameState, active: boolean, dt: number, input?: AudioInput, traffic?: readonly PassingCar[], rival?: RivalSound | null): void;
-  /** OUTRUN: build the rival's engine and decode its car's recordings (null: drop it). */
-  prepareRival(carId: string | null): Promise<void>;
-  /** OUTRUN cues (relay click, arrival screech, license card, VS impact, win/lose, low SP, lead). */
+  /** Build the rival's engine and decode its car's recordings (null: drop it). */
+  prepareRival(carId: string | null, skin?: string): Promise<void>;
+  /** Rival race cues (relay click, arrival screech, license card, VS impact, win/lose, lead). */
   playBattle(cue: BattleCue): void;
-  prepareTaxiCall(id: string): Promise<void>;
-  playTaxiCall(offset?: number): void;
-  stopTaxiCall(): void;
-  /** The rival's anime sting (R226). */
-  playAnime(sting: AnimeSting): void;
   playEvent(event: GameEvent): void;
   playUi(cue: UiCue): void;
   playCurveWarning(tone: WarningTone): void;
-  playWildlifeSplash(splash: WildlifeSplash, side: number, kind: SeaAnimal): void;
-  playCoverStar(index: number): void;
   /** Car select: a short throttle blip of the chosen car (real CC0 recording: idle, rev up, fall, rev again). */
   playRev(carId: string): void;
   /** Loading screen: decode this car's engine recordings now (resolves at once without audio). */
   prepareCar(carId: string): Promise<void>;
+  updateSoundstage(skin: string | null): number;
   /** GOAL / NEW RECORD / TIME UP fanfare (and a quiet CC0 jingle after it). */
   playResult(cue: ResultCue, rank?: string): void;
   /**
    * CONTINUE? (R337): `count` starts the second of tension music of a number (9…1, 0 the last beat); `hit` the loss
    * banner, `gameover` the end sting, `resume` the CONTINUE stab, `stop` silence.
    */
-  continueCount(count: number): void;
-  playContinue(cue: 'hit' | 'gameover' | 'resume' | 'stop'): void;
   /** Drift skill chain cues (see src/ui/driftHud.ts). */
   playSkill(level: number): void;
   playStyleRank(rank: number): void;
@@ -110,7 +98,7 @@ export interface RaceAudio {
   /** The DRAFTING counter (R292): a run starts (`in`) or banks its points (`bank`). */
   playDraft(kind: 'in' | 'bank', points?: number): void;
   /** Diagnostics: context state, output RMS, active voices and decoded samples. */
-  debug(): { state: string; level: number; voices: number; loaded: number; failed: number; bytes: number; tunnel: number; music: ReturnType<EurobeatRadio['debug']>; menu: MenuMusicDebug; continue: ReturnType<ContinueMusic['debug']> } | null;
+  debug(): { state: string; level: number; voices: number; loaded: number; failed: number; bytes: number; tunnel: number; music: ReturnType<EurobeatRadio['debug']>; menu: MenuMusicDebug } | null;
   dispose(): void;
 }
 
@@ -127,15 +115,13 @@ interface Graph {
   engine: EngineSound;
   sfx: SfxPlayer;
   arcade: ArcadeSounds;
-  continueMusic: ContinueMusic;
   music: EurobeatRadio;
   menuMusic: MenuMusic;
-  wildlifePan: Record<WildlifeSplash, StereoPannerNode>;
 }
 
 const NO_INPUT: AudioInput = { throttle: 0, brake: 0 };
 
-export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): RaceAudio {
+export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES, playerSkin: (id: string) => string | undefined = () => undefined): RaceAudio {
   let graph: Graph | undefined;
   let enabled = false;
   let musicEnabled = false;
@@ -148,17 +134,49 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
   let cameraMode = 'outrun';
   let currentGear = 1;
   const sfxInput: SfxInput = { throttle: 0, brake: 0, traffic: undefined };
-  let callVoice: AudioBufferSourceNode | null = null;
-  let callBuffer: AudioBuffer | null = null;
-  let callId = '';
   let revVoice: AudioBufferSourceNode | null = null;
   let revToken = 0;
   let lastRev: string | null = null;
-  function stopTaxiCall() {
-    callVoice?.stop();
-    callVoice = null;
+  let soundstageTrack = '';
+  let soundstageSource: AudioBufferSourceNode | undefined;
+  let soundstageMeter: AnalyserNode | undefined;
+  const soundstageOwner = {};
+  const bassFrequencies = new Uint8Array(16);
+
+  function stopSoundstage(): void {
+    const track = soundstageTrack;
+    soundstageTrack = '';
+    soundstageSource?.stop();
+    soundstageSource?.disconnect();
+    soundstageMeter?.disconnect();
+    soundstageSource = soundstageMeter = undefined;
+    if (track && graph) {
+      graph.library.claim(soundstageOwner, []);
+      graph.library.release([track]);
+    }
   }
 
+  async function startSoundstage(g: Graph, track: string): Promise<void> {
+    g.library.claim(soundstageOwner, [track]);
+    const buffer = await g.library.load(track);
+    if (g !== graph || soundstageTrack !== track || soundstageSource) {
+      g.library.release([track]);
+      return;
+    }
+    if (!buffer) return;
+    const source = g.context.createBufferSource();
+    const meter = g.context.createAnalyser();
+    meter.fftSize = 2048;
+    meter.smoothingTimeConstant = .45;
+    meter.minDecibels = -55;
+    meter.maxDecibels = -12;
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(meter).connect(g.mixer.buses.music);
+    soundstageSource = source;
+    soundstageMeter = meter;
+    source.start();
+  }
   function stopCarRev(): void {
     revToken++;
     revVoice?.stop();
@@ -169,7 +187,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     const current = () => token === revToken && enabled && running();
     await g.library.ready;
     if (!current()) return;
-    const id = engineRevId(carId);
+    const id = engineRevId(carId, playerSkin(carId));
     if (!id) return;
     const claim = {};
     const release = () => {
@@ -196,6 +214,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
 
   let rivalVoice: RivalVoice | null = null;
   let rivalWanted: string | null = null;
+  let rivalSkin: string | undefined;
 
   function ensureRivalVoice(g: Graph, carId: string): Promise<void> {
     if (!rivalVoice) {
@@ -210,7 +229,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       rivalVoice = { engine: createEngineSound(g.context, g.library, filter), filter, gain, panner, carId: '' };
     }
     rivalVoice.carId = carId;
-    return rivalVoice.engine.setCar(carId);
+    return rivalVoice.engine.setCar(carId, rivalSkin);
   }
 
   function dropRivalVoice(): void {
@@ -231,22 +250,19 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
 
   function build(context: AudioContext): Graph {
     const kit: SynthKit = { context, pool: new VoicePool(56), noise: createNoise(context) };
-    const library = createAudioLibrary(context, undefined, RECORDED_ENGINE_INDEX);
+    const library = createAudioLibrary(context, undefined, [RECORDED_ENGINE_INDEX, PROCEDURAL_ENGINE_INDEX]);
     const mixer = createMixer(context, volumes);
     mixer.setCameraMode(cameraMode);
     const engine = createEngineSound(context, library, mixer.engineEq.low);
     const sfx = createSfx(kit, library, mixer.buses.sfx);
-    const wildlifePan = { breach: context.createStereoPanner(), landing: context.createStereoPanner(), roar: context.createStereoPanner() };
-    Object.values(wildlifePan).forEach(pan => pan.connect(mixer.buses.sfx));
     const arcade = createArcadeSounds(kit, library, mixer.buses.ui, mixer.jingles, (amount, seconds) => mixer.duck(amount, seconds));
-    const continueMusic = createContinueMusic(kit, mixer.jingles, (amount, seconds) => mixer.duck(amount, seconds));
-    const music = createEurobeatRadio(context, mixer.buses.music);
+    const music = createEurobeatRadio(context, mixer.buses.music, 'assets/audio/music/rock.json');
     if (musicListener) music.onTrack(musicListener);
     const menuMusic = createMenuMusic(context, mixer.buses.music);
     library.pin(ARCADE_SAMPLE_IDS);
     void library.preload(ARCADE_SAMPLE_IDS);
     const raceSamples = library.preload([...SFX_IDS, GO_VOICE.id]);
-    return { context, kit, library, raceSamples, zones: createAmbientZones(context, mixer.buses.sfx), mixer, engine, sfx, arcade, continueMusic, music, menuMusic, wildlifePan };
+    return { context, kit, library, raceSamples, zones: createAmbientZones(context, mixer.buses.sfx), mixer, engine, sfx, arcade, music, menuMusic };
   }
 
   const running = () => !!graph && !disposed && graph.context.state === 'running';
@@ -283,16 +299,15 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       enabled = value;
       if (!graph) return;
       graph.mixer.setOn(value);
-      if (!value) { stopCarRev(); silenceDriving(); }
+      if (!value) { stopCarRev(); stopSoundstage(); silenceDriving(); }
     },
     setMusicEnabled(value) { musicEnabled = value; },
     newRace() { graph?.music.newRace(); },
-    updateMenuMusic(playing) { if (running()) graph!.menuMusic.update(playing && enabled); },
+    updateMenuMusic(playing) { if (running()) graph!.menuMusic.update(playing && enabled && !soundstageSource); },
     cutMenuMusic() { graph?.menuMusic.cut(); },
     onMusicTrack(listener) { musicListener = listener; graph?.music.onTrack(listener); },
     setVolumes(next) { volumes = { ...volumes, ...next }; graph?.mixer.setVolumes(next); },
     setCameraMode(mode) { cameraMode = mode; graph?.mixer.setCameraMode(mode); },
-    setSlowMotion(amount) { graph?.mixer.setSlowMotion(amount); },
 
     update(state, active, dt, input = NO_INPUT, traffic, rival) {
       currentGear = state.gear;
@@ -306,14 +321,14 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       }
       lastActive = true;
       g.zones.update(CIRCUIT.id, state.distance);
-      g.engine.setCar(state.car.id);
+      g.engine.setCar(state.car.id, playerSkin(state.car.id));
       g.engine.update(state, input, dt);
       sfxInput.throttle = input.throttle;
       sfxInput.brake = input.brake;
       sfxInput.traffic = traffic;
       g.sfx.update(state, sfxInput, dt);
       g.mixer.setTunnel(tunnelAt(state.distance));
-      g.music.update(musicEnabled);
+      g.music.update(musicEnabled && !soundstageSource);
       if (rival && rivalWanted) {
         if (!rivalVoice || rivalVoice.carId !== rival.state.car.id) void ensureRivalVoice(g, rival.state.car.id);
         const mix = rivalMix(rival.distance, rival.across, rival.closing);
@@ -328,14 +343,14 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
         }
       } else if (rivalVoice) silenceRival();
     },
-    prepareRival(carId) {
+    prepareRival(carId, skin) {
       rivalWanted = carId;
+      rivalSkin = skin;
       if (!carId) { dropRivalVoice(); return Promise.resolve(); }
       if (!graph || disposed) return Promise.resolve();
       return ensureRivalVoice(graph, carId);
     },
     playBattle(cue) { if (enabled && running()) graph!.arcade.battle(cue); },
-    playAnime(sting) { if (enabled && running()) graph!.arcade.anime(sting); },
 
     playEvent(event) {
       if (!enabled || !running()) return;
@@ -364,65 +379,23 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     },
     playUi(cue) { if (enabled && running()) graph!.arcade.ui(cue); },
     playCurveWarning(tone) { if (enabled && running()) graph!.arcade.curveWarning(tone); },
-    playWildlifeSplash(splash, side, kind) {
-      if (!enabled || !running()) return;
-      const { wildlifePan, context, kit } = graph!;
-      const output = wildlifePan[splash];
-      const time = context.currentTime;
-      const mass = kind === 'shark' ? 0.7 : kind === 'orca' ? 0.93 : 1.14;
-      output.pan.setValueAtTime(side * 0.75, time);
-      output.pan.linearRampToValueAtTime(side * 0.58, time + 1.4);
-      if (splash === 'roar') {
-        playFm(kit, output, { frequency: 66, start: time, duration: 1.19, volume: .15, ratio: 1.41, index: 3.8, attack: .16, scoop: -6 });
-        playFm(kit, output, { frequency: 59, start: time + .14, duration: .91, volume: .075, ratio: 2.06, attack: .22, scoop: 3 });
-        playNoise(kit, output, time + .13, 1.21, .33, 560, 'bandpass', 230, 1.5);
-        playNoise(kit, output, time + .25, .86, .17, 1550, 'bandpass', 490, 2.1);
-      } else if (splash === 'breach') {
-        playNoise(kit, output, time, .48 * mass, .35 * mass, 450 / mass, 'lowpass', 1800);
-        playNoise(kit, output, time + .036, .76, .23 * mass, 4100, 'bandpass', 1600, .66);
-        playNoise(kit, output, time + .15, .87, .14 * mass, 1600, 'bandpass', 490, .55);
-      } else {
-        playNoise(kit, output, time, .55 * mass, .58 * mass, 760 / mass, 'lowpass', 135);
-        playNoise(kit, output, time + .02, .94 * mass, .46 * mass, 3600, 'bandpass', 1100, .57);
-        playNoise(kit, output, time + .17, 1.14, .28 * mass, 1400, 'bandpass', 240, .7);
-        playNoise(kit, output, time + .36, .87, .15 * mass, 2050, 'bandpass', 740, .81);
-      }
-    },
-    playCoverStar(index) {
-      if (!enabled || !running()) return;
-      const { context, kit, mixer } = graph!;
-      const time = context.currentTime;
-      playNoise(kit, mixer.buses.ui, time, .048, .19, 1900, 'bandpass', 650, 1.1);
-      playTone(kit, mixer.buses.ui, 660 + index * 90, time + .012, .13, .15, 'triangle');
-    },
-    async prepareTaxiCall(id) {
-      stopTaxiCall();
-      callId = id;
-      callBuffer = null;
-      if (!graph) return;
-      const response = await fetch(`./assets/audio/taxi/${id}.wav`);
-      if (!response.ok) throw new Error(`Passenger recording ${id}: ${response.status}`);
-      const buffer = await graph.context.decodeAudioData(await response.arrayBuffer());
-      if (id === callId && !disposed) callBuffer = buffer;
-    },
-    playTaxiCall(offset = 0) {
-      if (!enabled || !running() || !callBuffer || offset >= callBuffer.duration) return;
-      stopTaxiCall();
-      const source = graph!.context.createBufferSource();
-      const filter = graph!.context.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.value = 1550;
-      filter.Q.value = 0.62;
-      source.buffer = callBuffer;
-      source.connect(filter).connect(graph!.mixer.buses.ui);
-      source.onended = () => { source.disconnect(); filter.disconnect(); if (callVoice === source) callVoice = null; };
-      callVoice = source;
-      source.start(0, Math.max(0, offset));
-    },
-    stopTaxiCall,
     prepareCar(carId) {
       if (!graph || disposed) return Promise.resolve();
-      return Promise.all([graph.engine.setCar(carId), graph.raceSamples]).then(() => undefined);
+      return Promise.all([graph.engine.setCar(carId, playerSkin(carId)), graph.raceSamples]).then(() => undefined);
+    },
+    updateSoundstage(skin) {
+      const track = skin === null || !enabled || !running() ? ''
+        : `bassline-radio-${skin === 'pulse' || skin === 'apex' ? skin : 'teku'}`;
+      if (track !== soundstageTrack) {
+        stopSoundstage();
+        if (track) {
+          soundstageTrack = track;
+          void startSoundstage(graph!, track);
+        }
+      }
+      if (!soundstageMeter) return 0;
+      soundstageMeter.getByteFrequencyData(bassFrequencies);
+      return Math.round(Math.max(bassFrequencies[2], bassFrequencies[3], bassFrequencies[4]) / 12.75) / 20;
     },
     playRev(carId) {
       if (!enabled || !running()) return;
@@ -432,14 +405,6 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       void playCarRev(g, carId, revToken);
     },
     playResult(cue, rank) { if (enabled && running()) graph!.arcade.result(cue, rank); },
-    continueCount(count) { if (enabled && running()) graph!.continueMusic.count(count); },
-    playContinue(cue) {
-      if (!graph) return;
-      if (cue === 'stop' || !enabled || !running()) { graph.continueMusic.stop(); return; }
-      if (cue === 'hit') graph.continueMusic.hit();
-      else if (cue === 'gameover') graph.continueMusic.gameOver();
-      else graph.continueMusic.resume();
-    },
     playSkill(level) { if (enabled && running()) graph!.arcade.skill(level); },
     playStyleRank(rank) { if (enabled && running()) graph!.arcade.styleRank(rank); },
     playChainBanked(points) { if (enabled && running()) graph!.arcade.chainBanked(points); },
@@ -449,17 +414,16 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       if (!graph) return null;
       return { state: graph.context.state, level: graph.mixer.level(), buses: graph.mixer.busLevels(), voices: graph.kit.pool.voices.size, ...graph.library.stats(),
         engines: { player: graph.engine.debug(), rival: rivalVoice?.engine.debug() ?? null, lastRev },
-        tunnel: graph.mixer.tunnel, music: graph.music.debug(), menu: graph.menuMusic.debug(), continue: graph.continueMusic.debug() };
+        soundstage: soundstageSource ? soundstageTrack : null,
+        tunnel: graph.mixer.tunnel, music: graph.music.debug(), menu: graph.menuMusic.debug() };
     },
 
     dispose() {
-      stopTaxiCall();
+      stopSoundstage();
       stopCarRev();
-      callBuffer = null;
       disposed = true;
       if (!graph) return;
       graph.kit.pool.stopAll();
-      graph.continueMusic.stop();
       graph.engine.dispose();
       dropRivalVoice();
       graph.music.dispose();

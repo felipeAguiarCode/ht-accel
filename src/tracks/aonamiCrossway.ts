@@ -84,7 +84,7 @@ export const AONAMI_CROSSWAY: CircuitConfig = {
     start: START, end: END, step: 2, heading: surveyedPieceHeading(START, END, pieces, 80), elevation,
   }), { multilevel: true })),
   pointToPointOnly: true,
-  defaultTime: 'night',
+
   trafficScale: 0.81,
   timeScale: { start: 1, bonus: 1 },
   startBanner: ['AONAMI CROSSWAY', 'SOUTH QUAYS'],

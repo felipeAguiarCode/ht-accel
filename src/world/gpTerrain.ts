@@ -19,7 +19,7 @@ export function addHarbour(root: THREE.Group): BackgroundHooks {
   const shape = new THREE.Shape(basin.map(([x,z]) => new THREE.Vector2(x,-z)));
   const water = createWater(root, new THREE.Vector3(), 1, new THREE.ShapeGeometry(shape), 'harbour');
   return {update(elapsed) { water.uniforms.time.value = elapsed; },
-    setAtmosphere(atmosphere, dir, rain) { setWaterAtmosphere(water, atmosphere, dir, rain); }};
+    setAtmosphere(atmosphere, dir) { setWaterAtmosphere(water, atmosphere, dir); }};
 }
 
 export function addVenueTerrain(root: THREE.Group, material: THREE.Material, id: GrandPrixId) {

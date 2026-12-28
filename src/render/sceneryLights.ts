@@ -99,7 +99,6 @@ export function createSceneryLighting(scene: THREE.Scene) {
     selected.push(...candidates);
   }
   return {
-    roadLamps: lamps as readonly THREE.PointLight[],
     update(index: FixtureIndex, player: THREE.Vector3, rival: THREE.Vector3 | null, traffic: THREE.Vector3 | null, night: number, enabled: boolean) {
       selected.length = 0;
       if (enabled) {

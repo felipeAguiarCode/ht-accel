@@ -1,912 +1,138 @@
 {
-  "3000gt-z15a": [
+  "anthracite": [
     {
-      "label": "Glacier White Pearl",
-      "swatch": "#ffffff"
+      "label": "Prata polar",
+      "swatch": "#dce1eb"
     },
     {
-      "label": "Passion Red",
-      "swatch": "#f21b1f"
-    },
-    {
-      "label": "Silver Metallic",
-      "swatch": "#acb7c1"
-    },
-    {
-      "label": "Mariana Blue",
-      "swatch": "#2356ad"
-    },
-    {
-      "label": "Panama Green",
-      "swatch": "#009583"
-    },
-    {
-      "label": "Solano Black",
-      "swatch": "#15161c"
-    }
-  ],
-  "alpine-vision-gt": [
-    {
-      "label": "Branco Pérola",
-      "swatch": "#f2f4f9"
-    },
-    {
-      "label": "Azul Glacial",
-      "swatch": "#73c0fc"
-    },
-    {
-      "label": "Vermelho Rallye",
-      "swatch": "#ef3338"
-    },
-    {
-      "label": "Amarelo Solar",
-      "swatch": "#ffbc1e"
-    },
-    {
-      "label": "Prata Titânio",
-      "swatch": "#b3bbc3"
-    },
-    {
-      "label": "Azul Noturno",
-      "swatch": "#0a2754"
-    }
-  ],
-  "bmw-m3-gtr-e46": [
-    {
-      "label": "Prata Titânio",
-      "swatch": "#c0c4cc"
-    },
-    {
-      "label": "Azul Laguna Seca",
-      "swatch": "#0088b6"
-    },
-    {
-      "label": "Vermelho Imola",
-      "swatch": "#dd1b28"
-    },
-    {
-      "label": "Branco Alpino",
-      "swatch": "#f1f1f2"
-    },
-    {
-      "label": "Amarelo Phoenix",
-      "swatch": "#d8bd44"
-    },
-    {
-      "label": "Preto Carbono",
-      "swatch": "#10131c"
-    }
-  ],
-  "celica-st205": [
-    {
-      "label": "Super Red",
-      "swatch": "#f01b24"
-    },
-    {
-      "label": "Azul metálico",
-      "swatch": "#2763d5"
-    },
-    {
-      "label": "Super White",
-      "swatch": "#fffffd"
-    },
-    {
-      "label": "Verde profundo",
-      "swatch": "#07725b"
-    },
-    {
-      "label": "Prata metálico",
-      "swatch": "#bfc6ce"
-    },
-    {
-      "label": "Preto",
-      "swatch": "#12151b"
-    }
-  ],
-  "charger-1970": [
-    {
-      "label": "Hemi Orange",
-      "swatch": "#fb5508"
-    },
-    {
-      "label": "Plum Crazy",
-      "swatch": "#9857bb"
-    },
-    {
-      "label": "B5 Blue",
-      "swatch": "#1472ca"
-    },
-    {
-      "label": "Sublime",
-      "swatch": "#9eec23"
-    },
-    {
-      "label": "Bright Red",
-      "swatch": "#dc1521"
-    },
-    {
-      "label": "Alpine White",
-      "swatch": "#f2efe4"
-    }
-  ],
-  "civic-ek9": [
-    {
-      "label": "Championship White",
-      "swatch": "#f5f2e3"
-    },
-    {
-      "label": "Milano Red",
-      "swatch": "#e61318"
-    },
-    {
-      "label": "Phoenix Yellow",
-      "swatch": "#ffc100"
-    },
-    {
-      "label": "Vogue Silver",
-      "swatch": "#c1c9d0"
-    },
-    {
-      "label": "Adriatic Blue",
-      "swatch": "#1f4fba"
-    },
-    {
-      "label": "Flamenco Black",
-      "swatch": "#181921"
-    }
-  ],
-  "countach-lp400": [
-    {
-      "label": "Giallo Fly",
-      "swatch": "#ffcc15"
-    },
-    {
-      "label": "Arancio",
-      "swatch": "#ff6419"
-    },
-    {
-      "label": "Rosso",
-      "swatch": "#f12026"
-    },
-    {
-      "label": "Blu Tahiti",
-      "swatch": "#197fdf"
-    },
-    {
-      "label": "Bianco",
-      "swatch": "#fcfcfc"
-    }
-  ],
-  "eclipse-1995": [
-    {
-      "label": "Radiant Red",
-      "swatch": "#dc1622"
-    },
-    {
-      "label": "Crystal White",
-      "swatch": "#f5f6f4"
-    },
-    {
-      "label": "Mariana Blue",
-      "swatch": "#246abe"
-    },
-    {
-      "label": "Emerald Green",
-      "swatch": "#127363"
-    },
-    {
-      "label": "Spark Silver",
-      "swatch": "#adb6bf"
-    },
-    {
-      "label": "Black Pearl",
-      "swatch": "#1f222c"
-    }
-  ],
-  "f40": [
-    {
-      "label": "Rosso Corsa",
-      "swatch": "#f32026"
-    },
-    {
-      "label": "Bianco",
-      "swatch": "#f5f5f2"
-    },
-    {
-      "label": "Amarelo Modena",
-      "swatch": "#ffc221"
-    },
-    {
-      "label": "Azul meia-noite",
-      "swatch": "#226cce"
-    },
-    {
-      "label": "Nero",
-      "swatch": "#353945"
-    }
-  ],
-  "fairlady-z-s30": [
-    {
-      "label": "Blue Metallic",
-      "swatch": "#0965ce"
-    },
-    {
-      "label": "Safari Orange",
-      "swatch": "#ff6f14"
-    },
-    {
-      "label": "Grand Prix White",
-      "swatch": "#fffbef"
-    },
-    {
-      "label": "Racing Green",
-      "swatch": "#1f8069"
-    },
-    {
-      "label": "Cherry Red",
-      "swatch": "#de2330"
-    }
-  ],
-  "ferrari-enzo": [
-    {
-      "label": "Rosso Corsa",
-      "swatch": "#ee1018"
-    },
-    {
-      "label": "Bianco Avus",
-      "swatch": "#fffcf8"
-    },
-    {
-      "label": "Giallo Modena",
-      "swatch": "#ffc100"
-    },
-    {
-      "label": "Blu Sera",
-      "swatch": "#225bc0"
-    },
-    {
-      "label": "Argento",
-      "swatch": "#bcc7d6"
-    },
-    {
-      "label": "Nero",
-      "swatch": "#18191d"
-    }
-  ],
-  "ferrari-f50": [
-    {
-      "label": "Rosso Corsa",
-      "swatch": "#ee1018"
-    },
-    {
-      "label": "Bianco Avus",
-      "swatch": "#fffcf8"
-    },
-    {
-      "label": "Giallo Modena",
-      "swatch": "#ffc100"
-    },
-    {
-      "label": "Blu Sera",
-      "swatch": "#225bc0"
-    },
-    {
-      "label": "Argento",
-      "swatch": "#bcc7d6"
-    },
-    {
-      "label": "Nero",
-      "swatch": "#18191d"
-    }
-  ],
-  "ferrari-testarossa": [
-    {
-      "label": "Rosso Corsa",
-      "swatch": "#ee1018"
-    },
-    {
-      "label": "Bianco Avus",
-      "swatch": "#fffcf8"
-    },
-    {
-      "label": "Giallo Modena",
-      "swatch": "#ffc100"
-    },
-    {
-      "label": "Blu Sera",
-      "swatch": "#225bc0"
-    },
-    {
-      "label": "Argento",
-      "swatch": "#bcc7d6"
-    },
-    {
-      "label": "Nero",
-      "swatch": "#18191d"
-    }
-  ],
-  "ford-gt-2005": [
-    {
-      "label": "Mark IV Red",
-      "swatch": "#f01b24"
-    },
-    {
-      "label": "Midnight Blue",
-      "swatch": "#2763d5"
-    },
-    {
-      "label": "Centennial White",
-      "swatch": "#fffffd"
-    },
-    {
-      "label": "Speed Yellow",
-      "swatch": "#f9b000"
-    },
-    {
-      "label": "Prata metálico",
-      "swatch": "#bfc6ce"
-    },
-    {
-      "label": "Preto",
-      "swatch": "#12151b"
-    }
-  ],
-  "fusca-1967": [
-    {
-      "label": "Azul Atlântico",
-      "swatch": "#285069"
-    },
-    {
-      "label": "Vermelho Rubi",
-      "swatch": "#e61318"
-    },
-    {
-      "label": "Amarelo Sol",
-      "swatch": "#ffc100"
-    },
-    {
-      "label": "Marfim",
-      "swatch": "#f9efdc"
-    },
-    {
-      "label": "Azul Pastel",
-      "swatch": "#84aab9"
-    },
-    {
-      "label": "Verde Musgo",
-      "swatch": "#334435"
-    }
-  ],
-  "honda-s2000-ap1": [
-    {
-      "label": "Grand Prix White",
-      "swatch": "#fffcf5"
-    },
-    {
-      "label": "Azul meia-noite",
-      "swatch": "#2763d5"
-    },
-    {
-      "label": "New Formula Red",
-      "swatch": "#ff1325"
-    },
-    {
-      "label": "Amarelo",
-      "swatch": "#ffce00"
-    },
-    {
-      "label": "Prata metálico",
-      "swatch": "#bfc6ce"
-    },
-    {
-      "label": "Preto",
-      "swatch": "#12151b"
-    }
-  ],
-  "impreza-22b": [
-    {
-      "label": "Sonic Blue Mica",
-      "swatch": "#1e65cb"
-    },
-    {
-      "label": "Pure White",
-      "swatch": "#fffdf9"
-    },
-    {
-      "label": "Rally Yellow",
-      "swatch": "#ffc91d"
-    },
-    {
-      "label": "Rally Red",
-      "swatch": "#ed1c26"
-    },
-    {
-      "label": "Steel Silver",
-      "swatch": "#b1b7bf"
-    },
-    {
-      "label": "Black Mica",
-      "swatch": "#13141a"
-    }
-  ],
-  "impreza-wrx": [
-    {
-      "label": "WR Blue Pearl",
-      "swatch": "#1457dc"
-    },
-    {
-      "label": "Crystal White",
-      "swatch": "#f5f6f4"
-    },
-    {
-      "label": "Pure Red",
-      "swatch": "#ca1524"
-    },
-    {
-      "label": "Obsidian Gray",
-      "swatch": "#555863"
-    },
-    {
-      "label": "Spark Silver",
-      "swatch": "#adb6bf"
-    },
-    {
-      "label": "Black Pearl",
-      "swatch": "#1f222c"
-    }
-  ],
-  "integra-type-r-dc2": [
-    {
-      "label": "Championship White",
-      "swatch": "#fff9e9"
-    },
-    {
-      "label": "Milano Red",
-      "swatch": "#e61318"
-    },
-    {
-      "label": "Phoenix Yellow",
-      "swatch": "#ffc100"
-    },
-    {
-      "label": "Vogue Silver",
-      "swatch": "#c1c9d0"
-    },
-    {
-      "label": "Adriatic Blue",
-      "swatch": "#1f4fba"
-    },
-    {
-      "label": "Flamenco Black",
-      "swatch": "#181921"
-    }
-  ],
-  "jaguar-vision-gt-coupe": [
-    {
-      "label": "Satin Silver",
-      "swatch": "#bfc3cb"
-    }
-  ],
-  "lambo-v12-vision-gt": [
-    {
-      "label": "Verde Gea",
-      "swatch": "#7c8148"
-    },
-    {
-      "label": "Azul Glacial",
-      "swatch": "#73c0fc"
-    },
-    {
-      "label": "Vermelho Rallye",
-      "swatch": "#ef3338"
-    },
-    {
-      "label": "Amarelo Solar",
-      "swatch": "#ffbc1e"
-    },
-    {
-      "label": "Branco Polar",
-      "swatch": "#f1f1f6"
-    },
-    {
-      "label": "Azul Noturno",
-      "swatch": "#0a2754"
-    }
-  ],
-  "lamborghini-aventador": [
-    {
-      "label": "Arancio Argos",
-      "swatch": "#ff580b"
-    },
-    {
-      "label": "Giallo",
-      "swatch": "#ffcf19"
-    },
-    {
-      "label": "Rosso",
-      "swatch": "#ed1325"
-    },
-    {
-      "label": "Blu",
-      "swatch": "#177aff"
-    },
-    {
-      "label": "Bianco",
-      "swatch": "#f6f6fa"
-    },
-    {
-      "label": "Nero",
-      "swatch": "#121316"
-    }
-  ],
-  "lamborghini-diablo": [
-    {
-      "label": "Rosso",
-      "swatch": "#e90d14"
-    },
-    {
-      "label": "Arancio",
-      "swatch": "#ff650e"
-    },
-    {
-      "label": "Giallo",
-      "swatch": "#ffcc00"
-    },
-    {
-      "label": "Blu",
-      "swatch": "#177aff"
-    },
-    {
-      "label": "Bianco",
-      "swatch": "#f6f6fa"
-    },
-    {
-      "label": "Nero",
-      "swatch": "#121316"
-    }
-  ],
-  "lamborghini-gallardo": [
-    {
-      "label": "Giallo Midas",
-      "swatch": "#ffce07"
-    },
-    {
-      "label": "Arancio",
-      "swatch": "#ff650e"
-    },
-    {
-      "label": "Rosso",
-      "swatch": "#ed1325"
-    },
-    {
-      "label": "Blu",
-      "swatch": "#177aff"
-    },
-    {
-      "label": "Bianco",
-      "swatch": "#f6f6fa"
-    },
-    {
-      "label": "Nero",
-      "swatch": "#121316"
-    }
-  ],
-  "lamborghini-huracan": [
-    {
-      "label": "Verde Mantis",
-      "swatch": "#8bf31a"
-    },
-    {
-      "label": "Arancio",
-      "swatch": "#ff650e"
-    },
-    {
-      "label": "Rosso",
-      "swatch": "#ed1325"
-    },
-    {
-      "label": "Blu",
-      "swatch": "#177aff"
-    },
-    {
-      "label": "Bianco",
-      "swatch": "#f6f6fa"
-    },
-    {
-      "label": "Nero",
-      "swatch": "#121316"
-    }
-  ],
-  "lamborghini-murcielago": [
-    {
-      "label": "Giallo Orion",
-      "swatch": "#ffce03"
-    },
-    {
-      "label": "Arancio",
-      "swatch": "#ff650e"
-    },
-    {
-      "label": "Rosso",
-      "swatch": "#ed1325"
-    },
-    {
-      "label": "Blu",
-      "swatch": "#177aff"
-    },
-    {
-      "label": "Bianco",
-      "swatch": "#f6f6fa"
-    },
-    {
-      "label": "Nero",
-      "swatch": "#121316"
-    }
-  ],
-  "lamborghini-veneno": [
-    {
-      "label": "Grigio Veneno",
-      "swatch": "#adb3b9"
-    },
-    {
-      "label": "Giallo Orion",
-      "swatch": "#ffbf00"
-    },
-    {
-      "label": "Verde Mantis",
-      "swatch": "#74ed22"
-    },
-    {
-      "label": "Bianco Isis",
-      "swatch": "#f9fafe"
-    },
-    {
-      "label": "Nero Nemesis",
-      "swatch": "#22242b"
-    },
-    {
-      "label": "Rosso Mars",
-      "swatch": "#ef1026"
-    }
-  ],
-  "levin-ae85": [
-    {
-      "label": "Amarelo SR",
-      "swatch": "#ffbe0d"
-    },
-    {
-      "label": "Branco Panda",
-      "swatch": "#fffdf6"
-    },
-    {
-      "label": "Vermelho",
-      "swatch": "#ea0e18"
-    },
-    {
-      "label": "Prata metálico",
-      "swatch": "#b4c1cf"
-    },
-    {
-      "label": "Azul meia-noite",
-      "swatch": "#22558a"
-    },
-    {
-      "label": "Preto grafite",
-      "swatch": "#252529"
-    }
-  ],
-  "mazda-lm55-vision-gt": [
-    {
-      "label": "Branco Pérola",
-      "swatch": "#f0f1f4"
-    },
-    {
-      "label": "Azul Glacial",
-      "swatch": "#73c0fc"
-    },
-    {
-      "label": "Vermelho Rallye",
-      "swatch": "#ef3338"
-    },
-    {
-      "label": "Amarelo Solar",
-      "swatch": "#ffbc1e"
-    },
-    {
-      "label": "Titânio",
-      "swatch": "#626468"
-    },
-    {
-      "label": "Azul Noturno",
-      "swatch": "#0a2754"
-    }
-  ],
-  "mazda-mx5-na": [
-    {
-      "label": "Classic Red",
-      "swatch": "#ff1424"
-    },
-    {
-      "label": "Azul meia-noite",
-      "swatch": "#2763d5"
-    },
-    {
-      "label": "Branco pérola",
-      "swatch": "#fffffd"
-    },
-    {
-      "label": "Amarelo",
-      "swatch": "#ffce00"
-    },
-    {
-      "label": "Prata metálico",
-      "swatch": "#bfc6ce"
-    },
-    {
-      "label": "Preto",
-      "swatch": "#12151b"
-    }
-  ],
-  "mclaren-ultimate-vision-gt": [
-    {
-      "label": "Prata Polar",
-      "swatch": "#f0f1f4"
-    },
-    {
-      "label": "Azul Glacial",
-      "swatch": "#73c0fc"
-    },
-    {
-      "label": "Vermelho Rallye",
-      "swatch": "#ef3338"
-    },
-    {
-      "label": "Amarelo Solar",
-      "swatch": "#ffbc1e"
-    },
-    {
-      "label": "Titânio",
-      "swatch": "#626468"
-    },
-    {
-      "label": "Azul Noturno",
-      "swatch": "#0a2754"
-    }
-  ],
-  "mercedes-amg-vision-gt": [
-    {
-      "label": "Prata Irídio",
-      "swatch": "#c1c6cf"
-    },
-    {
-      "label": "Azul Glacial",
-      "swatch": "#73c0fc"
-    },
-    {
-      "label": "Vermelho Rallye",
-      "swatch": "#ef3338"
-    },
-    {
-      "label": "Amarelo Solar",
-      "swatch": "#ffbc1e"
-    },
-    {
-      "label": "Branco Polar",
-      "swatch": "#f1f1f6"
-    },
-    {
-      "label": "Azul Noturno",
-      "swatch": "#0a2754"
-    }
-  ],
-  "mitsubishi-gto-1998": [
-    {
-      "label": "Passion Red",
-      "swatch": "#ec1325"
+      "label": "Obsidiana",
+      "swatch": "#17131e"
     },
     {
       "label": "Azul cobalto",
-      "swatch": "#2867d6"
+      "swatch": "#155bec"
     },
     {
-      "label": "Branco pérola",
-      "swatch": "#fffef7"
+      "label": "Verde ácido",
+      "swatch": "#bdff09"
     },
     {
-      "label": "Prata metálico",
-      "swatch": "#bfc5ce"
+      "label": "Violeta",
+      "swatch": "#8f3adc"
     },
     {
-      "label": "Verde esmeralda",
-      "swatch": "#058a79"
-    },
-    {
-      "label": "Preto ônix",
-      "swatch": "#16181f"
+      "label": "Cobre",
+      "swatch": "#da6021"
     }
   ],
-  "nissan-350z": [
+  "bassline": [
     {
-      "label": "Le Mans Sunset",
-      "swatch": "#f37623"
+      "label": "Teku • Branco pérola",
+      "swatch": "#f6f8ff"
     },
     {
-      "label": "Silverstone",
-      "swatch": "#939ea9"
+      "label": "Azul Cobalto",
+      "swatch": "#327bf0"
     },
     {
-      "label": "Daytona Blue",
-      "swatch": "#1f62df"
+      "label": "Vermelho Rallye",
+      "swatch": "#ef3338"
     },
     {
-      "label": "White Pearl",
-      "swatch": "#fffdf4"
+      "label": "Verde Ácido",
+      "swatch": "#b9ed1d"
     },
     {
-      "label": "Super Black",
-      "swatch": "#1c1d22"
+      "label": "Titânio",
+      "swatch": "#afafb5"
     },
     {
-      "label": "Redline",
-      "swatch": "#e71c29"
+      "label": "Roxo Imperial",
+      "swatch": "#8524ad"
     }
   ],
-  "nsx-na1": [
+  "bone-shaker": [
     {
-      "label": "Formula Red",
-      "swatch": "#ef1f28"
+      "label": "Vermelho Candy",
+      "swatch": "#cf1628"
     },
     {
-      "label": "Championship White",
-      "swatch": "#fffcec"
+      "label": "Obsidiana",
+      "swatch": "#17131e"
     },
     {
-      "label": "Silver Metallic",
-      "swatch": "#acb7c1"
+      "label": "Prata",
+      "swatch": "#d8e0ee"
     },
     {
-      "label": "Neutron Blue",
-      "swatch": "#285bda"
+      "label": "Verde ácido",
+      "swatch": "#bdff09"
     },
     {
-      "label": "Spa Yellow",
-      "swatch": "#ffcd14"
+      "label": "Azul",
+      "swatch": "#1176ff"
     },
     {
-      "label": "Berlina Black",
-      "swatch": "#13151c"
+      "label": "Cobre",
+      "swatch": "#da6021"
     }
   ],
-  "nsx-na2-s-zero": [
+  "celero-gt": [
     {
-      "label": "Imola Orange Pearl",
-      "swatch": "#ff7711"
+      "label": "Vermelho-cereja",
+      "swatch": "#ef263b"
     },
     {
-      "label": "Monte Carlo Blue",
-      "swatch": "#2562e0"
+      "label": "Aqua",
+      "swatch": "#12cce6"
     },
     {
-      "label": "Championship White",
-      "swatch": "#fffdf4"
+      "label": "Prata",
+      "swatch": "#d8e0ee"
     },
     {
-      "label": "Formula Red",
-      "swatch": "#f91623"
+      "label": "Azul cobalto",
+      "swatch": "#1367ef"
     },
     {
-      "label": "Spa Yellow Pearl",
-      "swatch": "#ffcb0a"
+      "label": "Pérola",
+      "swatch": "#f6f8ff"
     },
     {
-      "label": "Berlina Black",
-      "swatch": "#12151b"
+      "label": "Grafite",
+      "swatch": "#454559"
     }
   ],
-  "peugeot-l750r-vision-gt": [
+  "chicane": [
     {
-      "label": "Prata Sport",
-      "swatch": "#f0f1f4"
+      "label": "Azul Teku",
+      "swatch": "#087cf3"
+    },
+    {
+      "label": "Obsidiana",
+      "swatch": "#17131e"
+    },
+    {
+      "label": "Prata",
+      "swatch": "#d8e0ee"
+    },
+    {
+      "label": "Verde ácido",
+      "swatch": "#bdff09"
+    },
+    {
+      "label": "Pérola",
+      "swatch": "#f6f8ff"
+    },
+    {
+      "label": "Cobre",
+      "swatch": "#da6021"
+    }
+  ],
+  "deora-ii": [
+    {
+      "label": "Azul Pacífico",
+      "swatch": "#274abe"
     },
     {
       "label": "Azul Glacial",
@@ -922,493 +148,167 @@
     },
     {
       "label": "Titânio",
-      "swatch": "#626468"
+      "swatch": "#afafb5"
     },
     {
       "label": "Azul Noturno",
       "swatch": "#0a2754"
     }
   ],
-  "plymouth-superbird": [
+  "hollowback": [
     {
-      "label": "Vitamin C Orange",
-      "swatch": "#ff520c"
+      "label": "Vermelho MM",
+      "swatch": "#ef1822"
     },
     {
-      "label": "Lemon Twist",
-      "swatch": "#ffdf22"
-    },
-    {
-      "label": "Petty Blue",
-      "swatch": "#168aff"
-    },
-    {
-      "label": "Alpine White",
-      "swatch": "#fffdef"
-    },
-    {
-      "label": "Limelight",
-      "swatch": "#91de38"
-    },
-    {
-      "label": "Tor Red",
-      "swatch": "#ed2118"
-    }
-  ],
-  "porsche-917k": [
-    {
-      "label": "Salzburg 23",
-      "swatch": "#e31719"
-    },
-    {
-      "label": "Azul e laranja",
-      "swatch": "#75c8ea"
-    },
-    {
-      "label": "Verde e ouro",
-      "swatch": "#065140"
-    },
-    {
-      "label": "Prata e azul",
-      "swatch": "#b1b6bd"
-    },
-    {
-      "label": "Amarelo e preto",
-      "swatch": "#ffbc07"
-    },
-    {
-      "label": "Preto e branco",
-      "swatch": "#16181f"
-    }
-  ],
-  "porsche-930": [
-    {
-      "label": "Guards Red",
-      "swatch": "#e6211c"
-    },
-    {
-      "label": "Grand Prix White",
-      "swatch": "#fff9e9"
-    },
-    {
-      "label": "Silver Metallic",
-      "swatch": "#9ba5b5"
-    },
-    {
-      "label": "Baltic Blue",
-      "swatch": "#1f63ae"
-    },
-    {
-      "label": "Black",
-      "swatch": "#191b21"
-    }
-  ],
-  "ruf-ctr-1987": [
-    {
-      "label": "Amarelo Yellowbird",
-      "swatch": "#ffce00"
-    },
-    {
-      "label": "Azul meia-noite",
-      "swatch": "#2763d5"
-    },
-    {
-      "label": "Branco pérola",
-      "swatch": "#fffffd"
-    },
-    {
-      "label": "Vermelho",
-      "swatch": "#fc2033"
-    },
-    {
-      "label": "Prata metálico",
-      "swatch": "#bfc6ce"
-    },
-    {
-      "label": "Preto",
-      "swatch": "#12151b"
-    }
-  ],
-  "ruf-scr-2025": [
-    {
-      "label": "Verde RUF",
-      "swatch": "#078851"
-    },
-    {
-      "label": "Azul meia-noite",
-      "swatch": "#2763d5"
-    },
-    {
-      "label": "Branco pérola",
-      "swatch": "#fffffd"
-    },
-    {
-      "label": "Amarelo",
-      "swatch": "#ffd013"
-    },
-    {
-      "label": "Prata metálico",
-      "swatch": "#bfc6ce"
-    },
-    {
-      "label": "Preto",
-      "swatch": "#12151b"
-    }
-  ],
-  "rx7-fc3s": [
-    {
-      "label": "Crystal White",
-      "swatch": "#faf9f4"
-    },
-    {
-      "label": "Brilliant Red",
-      "swatch": "#e6211c"
-    },
-    {
-      "label": "Silver Metallic",
-      "swatch": "#9ba5b5"
-    },
-    {
-      "label": "Winning Blue",
-      "swatch": "#1f63ae"
-    },
-    {
-      "label": "Black",
-      "swatch": "#191b21"
-    }
-  ],
-  "rx7-fd3s": [
-    {
-      "label": "Sunburst Yellow",
-      "swatch": "#ffbe09"
-    },
-    {
-      "label": "Pure White",
-      "swatch": "#fffdf9"
-    },
-    {
-      "label": "Innocent Blue Mica",
-      "swatch": "#3066ce"
-    },
-    {
-      "label": "Vintage Red",
-      "swatch": "#ed1c26"
-    },
-    {
-      "label": "Titanium Gray",
-      "swatch": "#79777b"
-    },
-    {
-      "label": "Brilliant Black",
-      "swatch": "#13141a"
-    }
-  ],
-  "rx7-veilside": [
-    {
-      "label": "Pearl White",
-      "swatch": "#f3f2ef"
-    },
-    {
-      "label": "Sunburst Yellow",
-      "swatch": "#ffbe09"
-    },
-    {
-      "label": "Vintage Red",
-      "swatch": "#ca1524"
-    },
-    {
-      "label": "Innocent Blue Mica",
-      "swatch": "#4c73a9"
-    },
-    {
-      "label": "Titanium Gray",
-      "swatch": "#888999"
-    },
-    {
-      "label": "Brilliant Black",
-      "swatch": "#1f222c"
-    }
-  ],
-  "silvia-s13": [
-    {
-      "label": "Lime Green · 5G7",
-      "swatch": "#9bd6c7"
-    },
-    {
-      "label": "Warm White · 5H6",
-      "swatch": "#fffaf2"
-    },
-    {
-      "label": "Purplish Silver · 1K4",
-      "swatch": "#b6b6cd"
-    },
-    {
-      "label": "Super Red · AG2",
-      "swatch": "#fc2632"
-    },
-    {
-      "label": "Velvet Blue · TH1",
-      "swatch": "#244293"
-    },
-    {
-      "label": "Super Black · KH3",
-      "swatch": "#15161c"
-    }
-  ],
-  "skyline-r32": [
-    {
-      "label": "Gun Grey",
-      "swatch": "#63676f"
-    },
-    {
-      "label": "Crystal White",
-      "swatch": "#f5f6f4"
-    },
-    {
-      "label": "Red Pearl",
-      "swatch": "#ca1524"
-    },
-    {
-      "label": "Greyish Blue",
-      "swatch": "#4c73a9"
-    },
-    {
-      "label": "Spark Silver",
-      "swatch": "#adb6bf"
-    },
-    {
-      "label": "Black Pearl",
-      "swatch": "#1f222c"
-    }
-  ],
-  "skyline-r33": [
-    {
-      "label": "Midnight Purple",
-      "swatch": "#592972"
-    },
-    {
-      "label": "Crystal White",
-      "swatch": "#f5f6f4"
-    },
-    {
-      "label": "Red Pearl",
-      "swatch": "#ca1524"
-    },
-    {
-      "label": "Deep Marine Blue",
-      "swatch": "#4c73a9"
-    },
-    {
-      "label": "Spark Silver",
-      "swatch": "#adb6bf"
-    },
-    {
-      "label": "Black Pearl",
-      "swatch": "#1f222c"
-    }
-  ],
-  "skyline-r34": [
-    {
-      "label": "Bayside Blue",
-      "swatch": "#1664ec"
-    },
-    {
-      "label": "White Pearl",
-      "swatch": "#fafbf6"
-    },
-    {
-      "label": "Sonic Silver",
-      "swatch": "#acb7c1"
-    },
-    {
-      "label": "Midnight Purple",
-      "swatch": "#7139a5"
-    },
-    {
-      "label": "Active Red",
-      "swatch": "#ed212a"
-    },
-    {
-      "label": "Black Pearl",
-      "swatch": "#14161f"
-    }
-  ],
-  "starion-gsr-vr": [
-    {
-      "label": "Vermelho Monza",
-      "swatch": "#f01b24"
-    },
-    {
-      "label": "Azul meia-noite",
-      "swatch": "#2763d5"
-    },
-    {
-      "label": "Branco pérola",
-      "swatch": "#fffffd"
-    },
-    {
-      "label": "Bordô",
-      "swatch": "#8b2941"
-    },
-    {
-      "label": "Prata metálico",
-      "swatch": "#bfc6ce"
-    },
-    {
-      "label": "Preto",
-      "swatch": "#12151b"
-    }
-  ],
-  "supra-jza80": [
-    {
-      "label": "Super Red",
-      "swatch": "#ed1725"
-    },
-    {
-      "label": "Super White",
-      "swatch": "#ffffff"
-    },
-    {
-      "label": "Silver Metallic",
-      "swatch": "#acb7c1"
-    },
-    {
-      "label": "Baltic Blue",
-      "swatch": "#2356ad"
-    },
-    {
-      "label": "Sunset Orange",
-      "swatch": "#ff7416"
-    },
-    {
-      "label": "Black Onyx",
-      "swatch": "#15161c"
-    }
-  ],
-  "supra-mk4-a80": [
-    {
-      "label": "Silver Metallic",
-      "swatch": "#c9ced4"
-    },
-    {
-      "label": "Super White",
-      "swatch": "#ffffff"
-    },
-    {
-      "label": "Super Red",
-      "swatch": "#ec1121"
-    },
-    {
-      "label": "Sapphire Blue",
-      "swatch": "#174eb4"
-    },
-    {
-      "label": "Sunset Orange",
-      "swatch": "#ff6609"
-    },
-    {
-      "label": "Black Mica",
-      "swatch": "#121318"
-    }
-  ],
-  "toyota-mr2-aw11": [
-    {
-      "label": "Branco e prata",
-      "swatch": "#fffef6"
-    },
-    {
-      "label": "Azul metálico",
-      "swatch": "#2271c7"
-    },
-    {
-      "label": "Super Red",
-      "swatch": "#f20e1c"
-    },
-    {
-      "label": "Verde e bege",
-      "swatch": "#006751"
-    },
-    {
-      "label": "Prata metálico",
-      "swatch": "#d7dce2"
-    },
-    {
-      "label": "Preto e grafite",
-      "swatch": "#12151b"
-    }
-  ],
-  "trueno-ae86": [
-    {
-      "label": "Branco Panda",
-      "swatch": "#fffdf7"
-    },
-    {
-      "label": "Vermelho",
-      "swatch": "#ec232a"
+      "label": "Obsidiana",
+      "swatch": "#17131e"
     },
     {
       "label": "Prata",
-      "swatch": "#b9bdc2"
+      "swatch": "#d8e0ee"
     },
     {
-      "label": "Amarelo",
-      "swatch": "#ffc229"
+      "label": "Azul cobalto",
+      "swatch": "#1367ef"
     },
     {
-      "label": "Azul profundo",
-      "swatch": "#28589f"
+      "label": "Pérola",
+      "swatch": "#f6f8ff"
     },
     {
-      "label": "Preto",
-      "swatch": "#1b1b20"
+      "label": "Cobre",
+      "swatch": "#da6021"
     }
   ],
-  "uno-mille": [
+  "porsche-917-rsai": [
     {
-      "label": "Branco Banchisa",
-      "swatch": "#f9f8f1"
+      "label": "Antracite",
+      "swatch": "#343e4d"
     },
     {
-      "label": "Vermelho Alpine",
-      "swatch": "#e61318"
-    },
-    {
-      "label": "Amarelo",
-      "swatch": "#ffc100"
+      "label": "Aqua",
+      "swatch": "#12cce6"
     },
     {
       "label": "Prata",
-      "swatch": "#c1c9d0"
+      "swatch": "#d8e0ee"
+    },
+    {
+      "label": "Azul cobalto",
+      "swatch": "#1367ef"
+    },
+    {
+      "label": "Pérola",
+      "swatch": "#f6f8ff"
+    },
+    {
+      "label": "Vermelho",
+      "swatch": "#ed1520"
+    }
+  ],
+  "power-rage": [
+    {
+      "label": "Branco Teku",
+      "swatch": "#fcfbf6"
+    },
+    {
+      "label": "Obsidiana",
+      "swatch": "#17131e"
+    },
+    {
+      "label": "Prata",
+      "swatch": "#d8e0ee"
+    },
+    {
+      "label": "Verde ácido",
+      "swatch": "#bdff09"
     },
     {
       "label": "Azul",
-      "swatch": "#1f4fba"
+      "swatch": "#1176ff"
     },
     {
-      "label": "Preto Vulcano",
-      "swatch": "#181921"
+      "label": "Cobre",
+      "swatch": "#da6021"
     }
   ],
-  "zonda-f": [
+  "rd-02": [
     {
-      "label": "Prata titânio",
-      "swatch": "#c7d0da"
+      "label": "Preto grafite",
+      "swatch": "#171c20"
     },
     {
-      "label": "Vermelho Ímola",
-      "swatch": "#e61a20"
+      "label": "Titânio",
+      "swatch": "#b1bacc"
     },
     {
-      "label": "Amarelo Modena",
-      "swatch": "#ffc221"
+      "label": "Azul cobalto",
+      "swatch": "#155bec"
     },
     {
-      "label": "Azul meia-noite",
-      "swatch": "#226cce"
+      "label": "Verde ácido",
+      "swatch": "#bdff09"
     },
     {
-      "label": "Grafite",
-      "swatch": "#353945"
+      "label": "Violeta",
+      "swatch": "#8f3adc"
+    },
+    {
+      "label": "Cobre",
+      "swatch": "#da6021"
+    }
+  ],
+  "rivited": [
+    {
+      "label": "Metal Maniacs",
+      "swatch": "#ffb51d"
+    },
+    {
+      "label": "Azul Cobalto",
+      "swatch": "#327bf0"
+    },
+    {
+      "label": "Vermelho Rallye",
+      "swatch": "#ef3338"
+    },
+    {
+      "label": "Verde Ácido",
+      "swatch": "#b9ed1d"
+    },
+    {
+      "label": "Titânio",
+      "swatch": "#afafb5"
+    },
+    {
+      "label": "Roxo Imperial",
+      "swatch": "#8524ad"
+    }
+  ],
+  "twin-mill": [
+    {
+      "label": "Vermelho Candy",
+      "swatch": "#f21d18"
+    },
+    {
+      "label": "Obsidiana",
+      "swatch": "#17131e"
+    },
+    {
+      "label": "Prata",
+      "swatch": "#d8e0ee"
+    },
+    {
+      "label": "Verde ácido",
+      "swatch": "#bdff09"
+    },
+    {
+      "label": "Azul",
+      "swatch": "#1176ff"
+    },
+    {
+      "label": "Cobre",
+      "swatch": "#da6021"
     }
   ]
 }

@@ -4,7 +4,7 @@
 
 ## O problema
 
-- A fumaça do drift é um pool de baforadas instanciadas: `MAX.smoke` = 1500 na alta e 520 na leve. O desenho sempre usa o pool inteiro (`instanceCount = max`).
+- A fumaça do drift é um pool de baforadas instanciadas: `MAX.smoke` = 1500 na alta e 520 na leve, desenhado inteiro a cada quadro até o R400. Desde o R401 o pool tem 640 e 320 vagas e só as vivas são desenhadas.
 - Uma baforada que não aparece ainda chegava ao fragment shader:
   - **perto da câmera**, a baforada some pelo `vFade`, mas o quadro dela pode cobrir a tela inteira. O fragment shader amostrava o atlas em cada pixel e jogava todos fora (`if (alpha < 0.01) discard`);
   - **no fim da vida**, a opacidade cai a quase zero com o mesmo resultado.
@@ -22,13 +22,14 @@
 
 - `vFade = smoothstep(1.4, 6.0, -mv.z)`: a baforada some a menos de 1,4 m da câmera e aparece inteira a partir de 6 m.
 - `vAlpha = iData.y`: a opacidade da baforada neste quadro.
-- `if (vAlpha * vFade < 0.004) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);`
+- `if (vAlpha * smoothstep(1.4, 6.0, far) < 0.004) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);`
+- **Jatos (R401):** um jato é preso ao pneu e estica pelo eixo `iAxis`, então os cantos têm profundidades diferentes. `far` é a mais distante entre a raiz e a ponta: os quatro vértices tomam a mesma decisão, e o jato só é cortado quando nenhum canto apareceria.
 
 **`BILLBOARD_VERTEX`** (chamas) tem a mesma regra, com `vFade = smoothstep(1.2, 5.5, -mv.z)`.
 
 **Por que o visual não muda:** no `SMOKE_FRAGMENT`, a opacidade final é `vAlpha × vFade × (fatores ≤ 1)` e o pixel é descartado abaixo de 0,01. Se `vAlpha × vFade` já está abaixo de 0,004, todo pixel daquela baforada seria descartado de qualquer jeito.
 
-**Baforadas mortas:** `writeBillboards` grava tamanho 0 e opacidade 0 nas vagas sem baforada viva. O quadro já não tem área, e o vertex shader o recorta também.
+**Vagas mortas:** desde o R401 `writeSmoke` grava só as vivas e ajusta `instanceCount`.
 
 **Relacionado** (também R293): nos passos leves do governador, `setDensity` emite menos baforadas (até 60% no passo 7), cada uma mais opaca por `(1 / densidade) ** 0.75`, para o corredor de fumaça parecer o mesmo com menos camadas para misturar. Veja `frame-governor.md`.
 
@@ -48,4 +49,4 @@
 
 - **Só ajuda o que é invisível:** baforadas visíveis custam o mesmo de antes. Para elas, o alívio vem da densidade do governador.
 - **Limiar fixo:** 0,004 no vertex shader contra 0,01 no fragment shader. Uma baforada entre os dois ainda chega ao fragment shader e é descartada lá.
-- **O pool é desenhado inteiro:** as vagas vazias ainda passam pelo vertex shader (4 vértices cada), mesmo sem pixels.
+- **Coluna perto da câmera:** a que passa rente à lente cobre boa parte da tela por 2 ou 3 quadros antes de sumir pelo `vFade`.

@@ -50,3 +50,16 @@ As skins do Skyline R34 e do Supra Mk IV são desenhadas pelo Rosso no material 
 Os quatro Vision GT usam as fábricas TypeScript e os três jogos de rodas de cada pacote. O adaptador conecta a cobertura do cockpit, os compartimentos dianteiro e traseiro, os vidros, a asa móvel e o painel original. A ficha do LM55 usa a interpretação de motor rotativo do pacote. Os entre-eixos seguem as posições dos cubos nos modelos.
 
 Referências dos conceitos. [Lamborghini](https://www.gran-turismo.com/us/news/00_4491754.html) · [Mazda](https://www.gran-turismo.com/us/vgt/mazda/) · [McLaren](https://www.gran-turismo.com/br/vgt/mclaren/) · [Peugeot](https://www.gran-turismo.com/gb/gt7/carlist/id/car3333)
+
+Os pacotes locais Anthracite, Bassline, Deora II, RD-02 e Rivited foram fornecidos pelo mantenedor. Cada pasta preserva o código TypeScript, o README e os WAV disponíveis. Os hashes das fábricas entregues estão em `dist/assets/vehicle-credits.json`. A integração expõe o material de pintura da fábrica e liga as peças, rodas e luzes ao adaptador. As cores de oclusão compatíveis são armazenadas em atributos normalizados de 8 bits na montagem, sem mudar a topologia ou os mapas autorais.
+
+- `bone-shaker` veio de `bone-shaker-projeto`. O SHA-256 da fábrica é `59601ef16dc571ba6dec24f8e53715b33c80591f78019cec2e5501972db79771`.
+- `twin-mill` veio de `twin-mill-projeto (1)`. O SHA-256 da fábrica é `6d6173e6697ae24658a09e984f30390aff75048acc189e259d05d282825e6d3f`.
+
+Os dois pacotes fornecidos pelo mantenedor incluem os visuais Normal, Teku e Metal Maniacs. O jogo usa o áudio sintetizado das fábricas para os loops e os WAV originais para a acelerada de menu. Foram medidos os entre-eixos nos cubos das fábricas e configuradas as oito saídas laterais de cada carro. A potência indicada é a calibração para o jogo.
+
+As fichas usam o entre-eixos medido pelos cubos e a extensão do modelo fechado. Potência e câmbio são especificações de jogo. O RD-02 usa a faixa de rotação do jogo no velocímetro, com a turbina e o som calibrados para a faixa de 4.800 a 36.000 rpm do pacote.
+
+Os pacotes Celero GT, Chicane, Hollowback, Porsche 917-RS AI e Power Rage também foram fornecidos pelo mantenedor em `_to_import` (`<carro>-projeto.zip`). Cada pasta preserva o código TypeScript, os WAV, o README e o `package.json` da entrega, e os hashes das fábricas estão em `dist/assets/vehicle-credits.json`. Cada um traz a pintura original e duas skins autorais, com rodas próprias. O 917-RS AI usa 725 PS para ficar na velocidade final da garagem.
+
+Para regenerar os loops por RPM, as aceleradas do menu e as três faixas do Bassline, execute `node development/audio-studio/engines/render-imported.mjs` com Chrome e FFmpeg. Os WAV e os sintetizadores de origem ficam nas pastas dos carros. O seletor de Skin aplica também o conjunto de rodas, o kit compatível e o perfil sonoro da versão.

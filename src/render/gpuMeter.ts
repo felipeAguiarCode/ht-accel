@@ -22,6 +22,8 @@ export interface GpuMeterReport {
   total: number;
   counts: { buffers: number; textures: number; renderbuffers: number };
   peak: number;
+  /** R413: the biggest groups of textures and renderbuffers alike: "4 x 2048x2048 0x8058" → bytes. */
+  largest: Record<string, number>;
 }
 
 export interface GpuMeter {
@@ -58,8 +60,11 @@ function sourceSize(source: unknown): [number, number] {
 export function meterContext(gl: GL): GpuMeter {
   const buffers = new Map<WebGLBuffer, number>();
   /** Per texture: bytes of each (face, level), and whether it was uploaded from an image. */
-  const textures = new Map<WebGLTexture, { levels: Map<string, number>; image: boolean }>();
+  const textures = new Map<WebGLTexture, { levels: Map<string, number>; image: boolean; size?: string }>();
   const renderbuffers = new Map<WebGLRenderbuffer, number>();
+  const renderbufferSizes = new WeakMap<WebGLRenderbuffer, string>();
+  const noteSize = (texture: WebGLTexture | null, size: string) => { const entry = texture ? textures.get(texture) : undefined; if (entry) entry.size = size; };
+  const hex = (format: number) => `0x${format.toString(16)}`;
   let peak = 0;
 
   const bindingOf = (target: number): number => {
@@ -138,6 +143,7 @@ export function meterContext(gl: GL): GpuMeter {
       image = true;
     }
     setLevel(boundTexture(target), `${target}:${level}`, width * height * texelBytes(gl, internalFormat, format, type), image);
+    if (level === 0) noteSize(boundTexture(target), `${width}x${height} ${hex(internalFormat)}`);
   });
   wrap('texImage3D', args => {
     const [target, level, internalFormat, width, height, depth, , format, type, source] = args as number[];
@@ -149,12 +155,14 @@ export function meterContext(gl: GL): GpuMeter {
     let bytes = 0;
     for (let level = 0; level < levels; level++) bytes += Math.max(1, width >> level) * Math.max(1, height >> level) * texelBytes(gl, internalFormat);
     setLevel(boundTexture(target), 'storage', bytes * faces, false);
+    noteSize(boundTexture(target), `${width}x${height}${faces > 1 ? ' cube' : ''} ${hex(internalFormat)}`);
   });
   wrap('texStorage3D', args => {
     const [target, levels, internalFormat, width, height, depth] = args as number[];
     let bytes = 0;
     for (let level = 0; level < levels; level++) bytes += Math.max(1, width >> level) * Math.max(1, height >> level) * depth * texelBytes(gl, internalFormat);
     setLevel(boundTexture(target), 'storage', bytes, false);
+    noteSize(boundTexture(target), `${width}x${height}x${depth} ${hex(internalFormat)}`);
   });
   // An upload into storage made by texStorage2D: the texture holds an image from then on.
   wrap('texSubImage2D', args => {
@@ -180,6 +188,7 @@ export function meterContext(gl: GL): GpuMeter {
   const storeRenderbuffer = (samples: number, internalFormat: number, width: number, height: number) => {
     const renderbuffer = gl.getParameter(gl.RENDERBUFFER_BINDING) as WebGLRenderbuffer | null;
     if (!renderbuffer) return;
+    renderbufferSizes.set(renderbuffer, `buffer ${width}x${height} ${hex(internalFormat)} msaa ${samples}`);
     renderbuffers.set(renderbuffer, width * height * texelBytes(gl, internalFormat) * Math.max(1, samples));
     notePeak();
   };
@@ -197,7 +206,13 @@ export function meterContext(gl: GL): GpuMeter {
         if (texture.image) images += sum; else targets += sum;
       }
       for (const bytes of renderbuffers.values()) renderbufferBytes += bytes;
+      const groups = new Map<string, { count: number; bytes: number }>();
+      const add = (name: string, bytes: number) => { const group = groups.get(name) ?? { count: 0, bytes: 0 }; group.count++; group.bytes += bytes; groups.set(name, group); };
+      for (const texture of textures.values()) add(`${texture.image ? 'image' : 'target'} ${texture.size ?? '?'}`, [...texture.levels.values()].reduce((sum, bytes) => sum + bytes, 0));
+      for (const [buffer, bytes] of renderbuffers) add(renderbufferSizes.get(buffer) ?? 'buffer ?', bytes);
+      const largest = Object.fromEntries([...groups].sort(([, a], [, b]) => b.bytes - a.bytes).slice(0, 24).map(([name, { count, bytes }]) => [`${count} x ${name}`, bytes]));
       return {
+        largest,
         buffers: bufferBytes, images, targets, renderbuffers: renderbufferBytes, total: bufferBytes + images + targets + renderbufferBytes,
         counts: { buffers: buffers.size, textures: textures.size, renderbuffers: renderbuffers.size }, peak,
       };

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { EFFECTS, createDriftEffects, type EffectsFrame } from '../src/render/effects';
+import { SMOKE_VARIANTS } from '../src/procedural/smokeAtlas';
 import { createExhaustFlames } from '../src/render/exhaustFlames';
 
 const STEP = 1 / 60;
@@ -41,7 +42,7 @@ function run(effects: ReturnType<typeof createDriftEffects>, frame: EffectsFrame
   }
 }
 
-test('drift smoke starts thin and thickens over a few seconds', () => {
+test('drift smoke keeps growing over the first seconds', () => {
   const effects = createDriftEffects(new THREE.Scene());
   const clock = { t: 0 };
   run(effects, driftFrame(), 0.5, clock);
@@ -55,12 +56,12 @@ test('drift smoke starts thin and thickens over a few seconds', () => {
   effects.dispose();
 });
 
-test('OutRun emits smoke and flame from the two rear tyres and the outside front tyre', () => {
+test('A drift emits smoke and flame from both rear tyres', () => {
   for (const side of [-1, 1]) {
     const scene = new THREE.Scene();
     const effects = createDriftEffects(scene);
     const frame = driftFrame({
-      outrun: true, slip: side * 0.7, steering: side * 0.8, velocity: new THREE.Vector3(),
+      slip: side * 0.7, velocity: new THREE.Vector3(),
       wheels: [new THREE.Vector3(-30, 0, -40), new THREE.Vector3(30, 0, -40),
         new THREE.Vector3(-30, 0, 40), new THREE.Vector3(30, 0, 40)],
     });
@@ -71,8 +72,7 @@ test('OutRun emits smoke and flame from the two rear tyres and the outside front
       const visible = Array.from({ length: pool.geometry.instanceCount }, (_, index) => index)
         .filter(index => data.getY(index) > 0);
       const front = visible.filter(index => positions.getZ(index) > 15);
-      assert.ok(front.length > 0);
-      assert.ok(front.every(index => Math.sign(positions.getX(index)) === side));
+      assert.equal(front.length, 0);
       for (const rear of [-1, 1]) {
         assert.ok(visible.some(index => positions.getZ(index) < -15 && Math.sign(positions.getX(index)) === rear));
       }
@@ -172,9 +172,76 @@ test('setting the same quality every frame keeps the smoke (the duel rival sets 
     effects.update(STEP, frame);
     peak = Math.max(peak, effects.stats().smoke);
   }
-  // A frame's worth is a handful of puffs; 1.5 s of drift keeps well over a hundred alive.
-  assert.ok(peak > 100, `smoke alive ${peak}`);
+  // A frame emits two or three jets, and a sustained drift keeps over ten of them on the road.
+  assert.ok(peak > 10, `smoke alive ${peak}`);
   effects.setQuality('low');
   assert.equal((effects.update(STEP, driftFrame({ active: false })), effects.stats().smoke), 0, 'a real change still clears the pools');
+  effects.dispose();
+});
+
+/** What is on screen: the atlas cell and the axis (root to tip) of every live smoke sprite. */
+function smokeSprites(scene: THREE.Scene): { variant: number; axis: THREE.Vector3 }[] {
+  const { geometry } = scene.children[0] as THREE.Mesh<THREE.InstancedBufferGeometry>;
+  const data = geometry.getAttribute('iData'), axis = geometry.getAttribute('iAxis');
+  return Array.from({ length: geometry.instanceCount }, (_, index) => index).filter(index => data.getY(index) > 0)
+    .map(index => ({ variant: Math.floor(data.getW(index)), axis: new THREE.Vector3(axis.getX(index), axis.getY(index), axis.getZ(index)) }));
+}
+const kinds = (scene: THREE.Scene) => new Set(smokeSprites(scene).map(({ variant }) =>
+  Object.entries(SMOKE_VARIANTS).find(([, cells]) => (cells as readonly number[]).includes(variant))![0]));
+
+/** Every kind of smoke seen while `frame` lasts, sampled at each step. */
+function kindsSeen(overrides: Partial<EffectsFrame>, seconds: number): Set<string> {
+  const scene = new THREE.Scene(), effects = createDriftEffects(scene), seen = new Set<string>();
+  for (let t = 0; t < seconds; t += STEP) {
+    effects.update(STEP, driftFrame(overrides));
+    for (const kind of kinds(scene)) seen.add(kind);
+  }
+  effects.dispose();
+  return seen;
+}
+
+test('R401: a fast slide throws fans, road dashes and curtains; a slow one only thin lines; a launch round cloudlets', () => {
+  const fast = kindsSeen({}, 2);
+  for (const kind of ['fan', 'mist', 'column']) assert.ok(fast.has(kind), `${kind} in ${[...fast]}`);
+  assert.ok(fast.has('puff') && !fast.has('ball'), 'soft tufts between the fans (R409)');
+  assert.ok(kindsSeen({ speedKmh: 55, velocity: new THREE.Vector3(0, 0, 15) }, 2).has('whisker'));
+  const launch = { drifting: false, slip: 0, heat: false, speedKmh: 20, velocity: new THREE.Vector3(0, 0, 6) };
+  assert.deepEqual([...kindsSeen({ ...launch, wheelspin: 1 }, 1)], ['puff']);
+  assert.deepEqual([...kindsSeen({ ...launch, speedKmh: 90, offRoad: true }, 1)], ['puff'], 'sand comes up as dust');
+  assert.equal(kindsSeen(launch, 1).size, 0);
+});
+
+test('R401: on a banked, sloping road the jets rise along its normal and never point into it', () => {
+  const scene = new THREE.Scene(), effects = createDriftEffects(scene);
+  // 20° of bank and a 10% descent.
+  const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0, 0.35));
+  const wheels = driftFrame().wheels.map(wheel => wheel.clone().applyQuaternion(tilt)) as EffectsFrame['wheels'];
+  const normal = new THREE.Vector3(0, 1, 0).applyQuaternion(tilt);
+  for (let t = 0; t < 2; t += STEP) {
+    effects.update(STEP, driftFrame({ wheels, velocity: new THREE.Vector3(0, 0, 42).applyQuaternion(tilt) }));
+    for (const { axis } of smokeSprites(scene)) if (axis.lengthSq() > 0) assert.ok(axis.dot(normal) > 0.05, `into the road: ${axis.toArray()}`);
+  }
+  effects.dispose();
+});
+
+test('R401: the smoke rises off the road, a curtain stands several metres tall and none of it outlives the slide by half a second', () => {
+  const scene = new THREE.Scene(), effects = createDriftEffects(scene);
+  let tallest = 0;
+  for (let t = 0; t < 3; t += STEP) {
+    effects.update(STEP, driftFrame());
+    for (const { axis } of smokeSprites(scene)) { assert.ok(axis.y > 0 || axis.lengthSq() === 0); tallest = Math.max(tallest, axis.y); }
+  }
+  assert.ok(tallest > 1.2 && tallest < 3, `held curtain ${tallest.toFixed(1)} m`); // lower while it holds (R409)
+  run(effects, driftFrame({ drifting: false, slip: 0 }), 0.5, { t: 0 });
+  assert.equal(effects.stats().smoke, 0);
+  // The entry's curtain is there on its first frame and gone in about a third of a second.
+  effects.smokeBurst(driftFrame(), 14);
+  effects.update(STEP, driftFrame({ drifting: false, slip: 0 }));
+  const entry = Math.max(...smokeSprites(scene).map(({ axis }) => axis.y));
+  // One frame in it stands at about 0.7 of its height: 1.07 m for the lowest one since R409 made the curtains smaller.
+  assert.ok(entry > 1 && entry < 6, `entry curtain ${entry.toFixed(2)} m`);
+  let seconds = STEP;
+  do { effects.update(STEP, driftFrame({ drifting: false, slip: 0 })); seconds += STEP; } while (effects.stats().smoke > 0 && seconds < 2);
+  assert.ok(seconds > 0.28 && seconds < 0.45, `curtain lived ${seconds.toFixed(2)} s`);
   effects.dispose();
 });

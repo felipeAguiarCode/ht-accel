@@ -53,16 +53,9 @@ As capturas do cenário cobrem o porto, os dois túneis, os tabuleiros inferior 
 
 The coast course is 17.5 km, with five 3.5 km stages (coast, mountain pass, golden coast, windy cliffs, the red cape); each stage picks its own tree mix and building density. All objects use the same distance-based centerline and lateral offset convention. The road follows its sampled elevation and curvature; scenery remains tied to that same curve. Coarse chunk visibility and instanced repeated objects bound scene cost.
 
-## Night skies (R283)
+## Daylight
 
-Every circuit has its own night sky, and it changes from stage to stage (`src/render/skies.ts`; shader in `src/render/skyDome.ts`). Two textures were downloaded from Solar System Scope (INOVE, based on NASA data, CC BY 4.0) into a new folder of their own and read as data, never run. They were adapted by a conversion script (sharp, in the scratch tools; not shipped). Credits: [credits.md](credits.md#céus-noturnos-r283); licence note: `source-assets/sky/solarsystemscope-textures.license.txt`.
-
-| Local file under `dist/assets/sky/` | Source | License | Use |
-| --- | --- | --- | --- |
-| `moon.jpg` | `2k_moon.jpg`: the middle (near side) resampled on an orthographic disc, 512 x 512 grey, black outside | CC BY 4.0 | The moon disc: maria and craters, limb darkening, tinted per circuit (silver, golden, hazy pink, warm) |
-| `milkyway.jpg` | `8k_stars_milky_way.jpg`: greyscale, area-averaged to 2048 x 1024, point stars removed by a 5 x 5 median in floats, blurred, levels stretched with a little dither | CC BY 4.0 | The Milky Way glow, looked up in galactic coordinates; each circuit places and tilts the band and sets its strength |
-
-Drawn by the shader: the three-stop gradient, the horizon glow (moon side), light pollution, two star fields (thicker along the Milky Way, held to about a pixel so they do not shimmer), grain over the Milky Way, the moon halo and spring-haze corona, a cloud layer from a tileable equalised noise made at load (`cloudNoise`), moonlit edges, city light under the clouds, horizon haze and far heat lightning (Miami, a pure function of the clock). The old canvas cloud sprites were removed.
+The game generates cloud noise and lights each course with a procedural daylight sky.
 
 ## Hanafubuki Touge
 

@@ -43,8 +43,8 @@ test('procedural models fit their placement envelope and share stable attributes
 
 test('the Studio validates old prop IDs and advertises their generator without a distributed GLB', async () => {
   const catalog = emptyCatalog();
-  catalog.tracks.coast = {
-    base: 'coast',
+  catalog.tracks['forja-solar'] = {
+    base: 'forja-solar',
     props: [{ id: 'old-rock', model: 'rock_small', distance: 120, lateral: 19, height: 0, scale: 2, angle: .2 }],
   };
   const base = await defaults();
@@ -70,10 +70,10 @@ test('scenery keeps a custom GLB override and batches an authored rock at the or
     content.assets[model] = { name: 'rock', file: 'custom.glb', author: 'artist', license: 'CC0', source: 'studio' };
     assert.equal(usesProceduralScenery(model), false);
     delete content.assets[model];
-    selectCircuit('coast');
-    const circuit = CIRCUITS.find(c => c.id === 'coast')!;
+    selectCircuit('forja-solar');
+    const circuit = CIRCUITS.find(c => c.id === 'forja-solar')!;
     const scenery = createProceduralScenery(root, circuit, [chunk], null, {
-      base: 'coast', props: [{ model, ...prop }],
+      base: 'forja-solar', props: [{ model, ...prop }],
     }, true);
     const road = getRoadSample(prop.distance);
     scenery.update(road.position, 500, 250, true);
@@ -92,6 +92,6 @@ test('scenery keeps a custom GLB override and batches an authored rock at the or
     if (saved) content.assets[model] = saved;
     else delete content.assets[model];
     setClearZones([]);
-    selectCircuit('coast');
+    selectCircuit('forja-solar');
   }
 });

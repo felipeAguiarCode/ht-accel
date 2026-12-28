@@ -145,7 +145,7 @@ function expressway(id: ExpresswayId): CircuitConfig {
     accent: survey.accent,
     text: survey.text + ' Map © OpenStreetMap contributors.',
     pointToPointOnly: true,
-    defaultTime: 'day',
+
     lanes: wide ? [-3.65, 0, 3.65] : [-3.5, 0, 3.5],
     profile: {
       length: map.length,

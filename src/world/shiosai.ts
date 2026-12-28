@@ -642,8 +642,8 @@ export const SHIOSAI_THEME: WorldTheme = {
         beams.rotation.y = elapsed * 0.7;
         lightBeam.opacity = 0.09 * night;
       },
-      setAtmosphere(atmosphere, glitter, rain) {
-        setWaterAtmosphere(sea, atmosphere, glitter, rain);
+      setAtmosphere(atmosphere, glitter) {
+        setWaterAtmosphere(sea, atmosphere, glitter);
         night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.1, 0.8);
         coast.opacity = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.2, 0.9);
         far.opacity = coast.opacity;

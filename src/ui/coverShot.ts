@@ -4,14 +4,12 @@
  * result rank. Both mastheads are invented for this game. Confirm (or the timer) moves on to the results.
  */
 import { carTitle } from '../game';
-import { taxiRatingText, taxiStars } from './taxiStars';
 
 export type CoverRank = 'S' | 'A' | 'B' | 'C' | 'D';
 
 export interface CoverData {
   photo: string;
   rank: CoverRank;
-  taxiRating?: number | null;
   score: number;
   driver: string;
   brand: string;
@@ -60,8 +58,6 @@ export const COVER_LINES: Record<Style, Record<CoverRank, readonly (readonly [st
 };
 
 const AUTO_SECONDS = 8;
-const FIRST_STAR_SEAT = .72;
-const STAR_SPACING = .27;
 /** Size of the US masthead in cqh (the CSS default); see fitMastheads. */
 export const US_MAST_SIZE = 11.2;
 /** Share of its box a masthead may fill: room for the italic overhang and the offset shadow. */
@@ -88,12 +84,10 @@ function fitMastheads(root: HTMLElement): void {
 const escape = (value: string) => value.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 const group = (value: number) => Math.round(value).toLocaleString('en-US');
 
-export function createCoverShot(root: HTMLElement, random: () => number = Math.random, playStar?: (index: number) => void): CoverShot {
+export function createCoverShot(root: HTMLElement, random: () => number = Math.random): CoverShot {
   let open = false;
   let timer = 0;
   let finish: (() => void) | null = null;
-  let earnedStars = 0;
-  let seatedStars = 0;
 
   function close(): void {
     if (!open) return;
@@ -107,14 +101,8 @@ export function createCoverShot(root: HTMLElement, random: () => number = Math.r
 
   function render(data: CoverData, style: Style): string {
     const pool = COVER_LINES[style][data.rank];
-    const taxi = data.taxiRating !== undefined;
-    const taxiLine = style === 'jp' ? ['夜のタクシー', 'TAXI RUSH'] : ['TAXI RUSH', 'Midnight passenger service'];
-    const [headline, strap] = data.headline?.[style] ?? (taxi ? taxiLine : pool[Math.floor(random() * pool.length)]);
-    const score = taxi ? taxiRatingText(data.taxiRating ?? null) : group(data.score);
-    const stars = data.taxiRating == null ? '' : `<div class="mc-taxi-rating" role="img" aria-label="Passenger rating ${score} out of five stars">
-      <span class="taxi-stars" aria-hidden="true">${taxiStars(Number(score))}</span>
-      <strong aria-hidden="true">${score} <small>/ 5</small></strong>
-    </div>`;
+    const [headline, strap] = data.headline?.[style] ?? pool[Math.floor(random() * pool.length)];
+    const score = group(data.score);
     const now = new Date();
     const issue = style === 'jp' ? `${now.getFullYear()}年${now.getMonth() + 1}月号` : `${now.toLocaleString('en-US', { month: 'long' }).toUpperCase()} ${now.getFullYear()}`;
     const car = carTitle({ brand: data.brand, name: data.car }).toUpperCase();
@@ -135,14 +123,13 @@ export function createCoverShot(root: HTMLElement, random: () => number = Math.r
           <li>${escape(data.brand.toUpperCase())}<b>徹底解剖</b></li>
         </ul>
         <div class="mc-jp-lead">
-          <span class="mc-jp-tag">巻頭スクープ${taxi ? '' : ` · RANK ${data.rank}`}</span>
+          <span class="mc-jp-tag">巻頭スクープ · RANK ${data.rank}</span>
           <h2 class="mc-jp-title${[...headline].length > 7 ? ' long' : ''}">${escape(headline)}</h2>
           <p class="mc-jp-strap">${escape(strap)}</p>
-          ${stars}
           <p class="mc-jp-driver">${escape(data.driver)}<small>${escape(car)}</small></p>
         </div>
         <footer class="mc-jp-foot">
-          ${taxi ? '' : `<span><b>${score}</b>PTS</span>`}<span><b>${drift}</b>DRIFT</span><span><b>×${data.maxMultiplier}</b>COMBO</span>${data.style ? `<span><b>${escape(data.style)}</b>STYLE</span>` : ''}
+          <span><b>${score}</b>PTS</span><span><b>${drift}</b>DRIFT</span><span><b>×${data.maxMultiplier}</b>COMBO</span>${data.style ? `<span><b>${escape(data.style)}</b>STYLE</span>` : ''}
           <span class="mc-dvd">特別付録<b>DVD 120分</b></span>
           <span class="mc-barcode">${bars}</span>
         </footer>`;
@@ -159,11 +146,10 @@ export function createCoverShot(root: HTMLElement, random: () => number = Math.r
         <li><b>${drift}</b>OF PURE TIRE SMOKE</li>
         <li><b>×${data.maxMultiplier} COMBO</b>${data.style ? `STYLE RANK ${escape(data.style)}` : 'HOW TO CHAIN IT'}</li>
       </ul>
-      ${taxi ? '' : `<span class="mc-us-burst"><small>RANK</small><b${data.rank.length > 1 ? ' class="wide-rank"' : ''}>${data.rank}</b>${data.record ? '<em>NEW RECORD</em>' : ''}</span>`}
+      <span class="mc-us-burst"><small>RANK</small><b${data.rank.length > 1 ? ' class="wide-rank"' : ''}>${data.rank}</b>${data.record ? '<em>NEW RECORD</em>' : ''}</span>
       <div class="mc-us-lead">
         <h2 class="mc-us-title${headline.length > 16 ? ' long' : ''}">${escape(headline)}</h2>
-        <p class="mc-us-strap">${escape(strap)} · <b>${escape(data.driver)}</b>${taxi ? '' : ` · ${score} PTS`}</p>
-        ${stars}
+        <p class="mc-us-strap">${escape(strap)} · <b>${escape(data.driver)}</b> · ${score} PTS</p>
       </div>
       <footer class="mc-us-foot"><span>DISPLAY UNTIL ${issue}</span><span class="mc-barcode">${bars}</span></footer>`;
   }
@@ -186,8 +172,6 @@ export function createCoverShot(root: HTMLElement, random: () => number = Math.r
       root.classList.add('visible');
       open = true;
       timer = AUTO_SECONDS;
-      earnedStars = data.taxiRating == null ? 0 : Math.ceil(Number(taxiRatingText(data.taxiRating)));
-      seatedStars = 0;
       finish = done;
       root.querySelector('.mc-stage')?.addEventListener('click', close);
     },
@@ -195,10 +179,6 @@ export function createCoverShot(root: HTMLElement, random: () => number = Math.r
     update(dt) {
       if (!open) return;
       timer -= dt;
-      while (seatedStars < earnedStars && AUTO_SECONDS - timer >= FIRST_STAR_SEAT + seatedStars * STAR_SPACING) {
-        playStar?.(seatedStars);
-        seatedStars++;
-      }
       if (timer <= 0) close();
     },
     hide() {

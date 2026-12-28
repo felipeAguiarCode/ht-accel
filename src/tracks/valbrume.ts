@@ -77,7 +77,7 @@ export const VALBRUME: CircuitConfig = {
     elevation: gradeElevation(start, end, 1250, grade),
   })),
   lanes: [-3.8, 0, 3.8], trafficScale: 0,
-  timeScale: { start: 1, bonus: 1 }, defaultTime: 'night', courses,
+  timeScale: { start: 1, bonus: 1 }, courses,
   startBanner: ['PASSO VALBRUME', 'REPRESA · ALPES'], finishBanner: ['GOAL', 'VILA DE VALBRUME'],
   previewShare: [.085, .345, .615, .703, .925],
   tunnelHill: true, tunnels: [VALBRUME_TUNNEL], snowfall: true, packedSnow: true,

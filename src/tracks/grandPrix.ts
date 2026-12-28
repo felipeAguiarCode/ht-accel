@@ -65,7 +65,7 @@ export function grandPrix(id: GrandPrixId): CircuitConfig {
   let track: Track | undefined;
   return {
     id, name: v.name, jp: v.jp, tag: 'GRAND PRIX · 周回', place: v.place, text: v.text, accent: v.accent,
-    defaultTime: 'day', lapLength: length, track: () => track ??= buildTrack(id, v),
+    lapLength: length, track: () => track ??= buildTrack(id, v),
     stages: Array.from({ length: RACE_LAPS }, (_, i) => ({
       id: 'lap-' + (i+1), name: 'Lap ' + (i+1), jp: (i+1) + ' 周目', start: i*length, end: (i+1)*length, length,
     })),

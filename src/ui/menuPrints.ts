@@ -1,23 +1,7 @@
-/** In-game photographs in projection order. Separate views of the same circuit across the roll. */
+/** Close-ups for the submenus that don't have selectable photo cards. */
 export const MENU_PRINTS = [
-  { image: 'menu-sakura-alto', track: 'Hanafubuki Touge', title: 'Chuva de pétalas', caption: 'O AE86 entra na curva sob as cerejeiras.' },
-  { image: 'menu-c1-dupla', track: 'C1 Inner', title: 'Porta a porta', caption: 'Skyline e NSX dividem a via expressa.' },
-  { image: 'menu-shiosai-ponte', track: 'Shiosai Skyway', title: 'Sobre o mar', caption: 'O NSX percorre a ponte sobre o mar.' },
-  { image: 'title-drift', track: 'Infinita Underground Expressway', title: 'Drift em dupla', caption: 'F40 e RX-7 atravessam o túnel de lado.' },
-  { image: 'menu-miami-orla', track: 'Midnight Miami', title: 'Luzes da orla', caption: 'O Testarossa passa sob as luzes da avenida.' },
-  { image: 'menu-kurotake-fumaca', track: 'Kurotake Downhill', title: 'Pneu quente', caption: 'O Silvia passa perto da câmera na serra.' },
-  { image: 'menu-monaco-detalhe', track: 'Circuit de Monaco', title: 'Ruas de Mônaco', caption: 'O Countach passa rente à câmera.' },
-  { image: 'menu-duelo', track: 'Wangan West', title: 'Lado a lado', caption: 'O 917K emparelha com um rival na expressa.' },
-  { image: 'menu-ghostline-trilhos', track: 'Ghost Line', title: 'Sob o elevado', caption: 'O Veneno segue a linha dos trilhos.' },
-  { image: 'menu-suzuka-alto', track: 'Suzuka Circuit', title: 'Linha de corrida', caption: 'O F50 visto de cima, em ritmo de prova.' },
-  { image: 'menu-sakura-lanternas', track: 'Hanafubuki Touge', title: 'Entre lanternas', caption: 'O RX-7 FC corta a noite entre as lanternas.' },
-  { image: 'menu-entrada', track: 'Wangan West', title: 'Na entrada', caption: 'A Testarossa na entrada da expressa.' },
-  { image: 'menu-c1-muro', track: 'C1 Inner', title: 'Entre muros', caption: 'Os faróis do NSX recortam o concreto.' },
-  { image: 'menu-kurotake-curva', track: 'Kurotake Downhill', title: 'Serra abaixo', caption: 'O RX-7 contorna a curva entre os pinheiros.' },
-  { image: 'menu-suzuka-detalhe', track: 'Suzuka Circuit', title: 'Vermelho corsa', caption: 'A asa traseira da F50, vista à altura da pista.' },
-  { image: 'menu-miami-duelo', track: 'Midnight Miami', title: 'Hora violeta', caption: 'O Veneno passa pelas luzes da orla.' },
-  { image: 'menu-ghostline-fumaca', track: 'Ghost Line', title: 'Fumaça nos trilhos', caption: 'O 930 segue à sombra do elevado.' },
-  { image: 'menu-perseguicao', track: 'Wangan West', title: 'No encalço', caption: 'O Zonda F na reta da Wangan.' },
-  { image: 'menu-shiosai-dupla', track: 'Shiosai Skyway', title: 'Dois esportivos', caption: 'O Supra RZ cruza a ponte.' },
-  { image: 'menu-monaco-alto', track: 'Circuit de Monaco', title: 'Pelas ruas', caption: 'O Countach na pista que atravessa a cidade.' },
+  { image: 'modes/options', track: 'Pico Cobalto', title: 'RD-02', caption: '' },
+  { image: 'modes/controls', track: 'Volta da Caldera', title: 'Rivited', caption: '' },
+  { image: 'modes/garage', track: 'Forja Solar', title: 'Bassline', caption: '' },
+  { image: 'modes/race', track: 'Reino do Vulcão', title: 'Anthracite', caption: '' },
 ] as const;

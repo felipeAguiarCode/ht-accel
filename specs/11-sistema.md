@@ -508,3 +508,74 @@ Não verificado: uma GPU dedicada.
 
 
 O HUD desenha o minimapa em uma superfície 2D com a máscara de borda pré-calculada. Os dois mostradores dispensam filtros sobre a pista, e os letreiros de drift e as onomatopeias passam a desenhar os contornos diretamente nos glifos.
+
+## R412 · 2026-12-27 16:45 · ✅ Feito
+
+> As vezes na contagem inicial da corrida o jogo trava, veja o que dá pra melhorar
+
+**Critérios de aceite:**
+- [x] Causa das travadas na contagem inicial identificada com medição quadro a quadro, da saída da tela de carregamento até os primeiros segundos de corrida, nos quatro modos
+- [x] Pior quadro da contagem medido antes e depois, também com shaders que a placa nunca viu (primeira visita)
+- [x] Nenhuma travada visível na contagem: o que estreava nela passa a ser preparado durante a tela de carregamento
+- [x] A contagem, as câmeras de abertura e a largada continuam iguais para o jogador
+
+**Como ficou:** Causa: efeitos de tela e shaders desenhados pela primeira vez na contagem, com a imagem parada enquanto o driver os procura no cache em disco. Agora a largada inteira é ensaiada, sem aparecer, durante o NOW LOADING.
+
+Pior quadro da contagem com shaders inéditos, antes → depois: `race` 3.883 → 50 ms, `challenge` 7.183 → 50 ms. Estreias na contagem: 0 nos quatro modos; no `grid` ainda há quadros de 67 a 100 ms no primeiro quarto de segundo, com a tela de carregamento sumindo. Contagem, câmeras e largada iguais.
+
+Código: `src/ui/warmOverlays.ts`, `src/main.ts` (`rehearseStart`), `src/renderer.ts` (`rehearse`). Testes: `tests/r411-r412-warm-start.test.ts`; cenários `start-debuts` e `start-stalls`. Detalhes em `docs/verification.md`, R412.
+
+## R413 · 2026-12-27 22:59 · ✅ Feito
+
+> Quero que você veja o que você consegue melhorar, do que você precisa descarregar da memória quando não é mais necessário e o que dá para pré-aquecer antes de determinados menus, até para a corrida ser mais fluida também.
+
+**Critérios de aceite:**
+- [x] Inventário medido do que cada fase mantém na memória (JavaScript, geometrias, texturas e memória de vídeo): título, garagem, telas de pista e transmissão, NOW LOADING, corrida, resultado e volta aos menus
+- [x] O que uma fase não usa mais é liberado quando ela termina, com a memória de cada fase medida antes e depois
+- [x] Várias corridas seguidas, em circuitos diferentes, voltando aos menus entre elas, não acumulam memória
+- [x] O que a próxima tela vai precisar é preparado na tela anterior, sem travar a animação dela: circuito escolhido, carro do jogador e carro do rival, som
+- [x] Tempo do NOW LOADING e da troca de carro depois de uma corrida medidos antes e depois
+- [x] Fluidez da corrida medida antes e depois: FPS médio, 1% pior e quadros longos, incluindo pausas do coletor de lixo
+- [x] Nada muda na aparência nem na jogabilidade
+
+**Como ficou:** Voltar de uma corrida para a garagem deixou de travar, o jogo ocupa de 0,8 a 1 GB a menos nos menus, e os rivais chegam prontos à corrida.
+
+**O que passou a sair da memória**
+- As imagens que geram as texturas dos carros saem depois de enviadas à placa: de 641 para 128 MB. Se a placa as pedir de novo, são redesenhadas iguais.
+- O volume de sombreamento das rodas, 9 MB por carro, fica compactado.
+- Na corrida, os carros que não estão na pista saem da placa de vídeo, mas continuam montados.
+- As texturas de pinturas que o carro não está usando saem da placa na largada.
+
+**O que passou a ser reaproveitado ou adiantado**
+- Os rivais correm com os carros já montados da garagem e os devolvem no fim.
+- O som do motor é lido na tela de transmissão.
+- O ensaio do painel recomeça assim que o carregamento termina, em vez de completar uma volta que não valia.
+
+**Medido, antes → depois**
+- Menus depois da 1ª corrida: 4.509 a 4.540 → 3.466 a 3.744 MB (placa mais página).
+- Trocar de carro na volta da corrida, pior quadro de cada troca: 361 a 22.986 → 70 a 161 ms.
+- Colocar os rivais na pista: 1,6 a 2,6 s → 0,02 a 0,14 s.
+
+**O que não mudou**
+- Memória dentro da corrida: 2.415 a 2.426 → 2.418 a 2.646 MB. O que se economizou paga os carros guardados.
+- Fluidez na corrida: cerca de 57 FPS nas duas versões. O coletor de lixo não pesa em nenhuma.
+- Tempo total do NOW LOADING: o mínimo de 5,5 s cobre as duas. Na primeira visita ele ainda depende do driver de vídeo.
+
+**Tentado e retirado:** montar o circuito na tela de transmissão. Numa primeira visita ela congelava 3,5 s.
+
+**Aparência:** 36 fotos (12 carros, 3 pinturas) iguais às de antes, com diferença máxima de 1 nível em 255.
+
+Arquivos principais: `src/renderer.ts` (`borrowBody`, `returnBody`, `sleepCar`, `trimCar`), `source-assets/procedural-cars/adapters/drawnTexture.ts` e `packedField.ts`, `scripts/procedural-cars.mjs`, `src/render/proceduralCar.ts`, `src/ui/warmOverlays.ts`. Ferramentas novas: `memory-phases` e `body-reuse`. Nota técnica: `.docs/technical/car-memory.md`.
+
+Testes: `tests/r413-memory.test.ts` (11 novos); `npm test` 570/570.
+
+## R414 · 2026-12-28 10:18 · ⏳ Pendente
+
+> Leve tudo para um novo repo chamado ht-accel
+
+**Critérios de aceite:**
+- [ ] Existe um repositório novo ht-accel na mesma conta do GitHub, com todo o histórico da main
+- [ ] Todo o trabalho que ainda não tinha commit (R403 a R413 e anteriores) está nele
+- [ ] Os três vídeos do Git LFS estão no repositório novo
+- [ ] O commit da main no GitHub é o mesmo da pasta local, sem nada pendente no git status
+- [ ] O repositório antigo continua como estava

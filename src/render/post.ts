@@ -2,7 +2,7 @@
  * Post-processing for the arcade cel look (high quality only; the light mode renders directly):
  *   scene → ink outline (depth Laplacian) → sun glare (god rays + lens flare ghosts + anamorphic streak)
  *         → bloom → speed blur (radial, edges only) + the slipstream's wind tunnel + dynamic fisheye (barrel, by
- *         speed) → output (tone mapping, sRGB)
+ *         speed) → output (tone mapping with the colour grade, sRGB)
  * Built on three's EffectComposer, no extra dependency.
  */
 import * as THREE from 'three';
@@ -13,18 +13,21 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { highSpeedEffect } from './bodyMotion';
 import { createPhotoGrade, type PhotoGrade } from './photoGrade';
+import { finishFrame } from './colorGrade';
+import { immersiveBloom } from './bloom';
 
 export const POST = {
   ink: { strength: 0.85, low: 0.012, high: 0.03, fadeStart: 90, fadeEnd: 260, color: new THREE.Color('#14102a') },
   bloom: { strength: 0.35, radius: 0.35, threshold: 1.3 },
   glare: { rays: 0.3, flare: 0.22, streak: 0.14, color: new THREE.Color('#ffe2a8') },
   /** Radial speed blur: starts at this km/h, full at `full`. */
-  speedBlur: { start: 170, full: 312, amount: 0.136 },
+  // R409: the reference keeps the scenery sharp at 300 km/h and puts the speed on the road (DECK_RUSH in surface.ts).
+  speedBlur: { start: 200, full: 330, amount: 0.05 },
   /**
    * Dynamic fisheye: barrel distortion that grows with speed (0 below `start`, `amount` at `full`). The corners
    * stay pinned, so the frame never shows a border; the HUD is DOM and is not distorted.
    */
-  fisheye: { start: 270, full: 340, amount: 0.185, blur: 0.040, extraAmount: 0.12, extraBlur: 0.05 },
+  fisheye: { start: 270, full: 340, amount: 0.185, blur: 0.016, extraAmount: 0.12, extraBlur: 0.05 },
   /**
    * The slipstream's wind tunnel (R292, NFS Underground 2 style): at full charge a strong radial blur that reaches
    * further in than the speed blur (from `inner` to `outer`, in screen heights from the centre), the edges cooled
@@ -103,12 +106,14 @@ const InkShader = {
       float r = viewDepth(vUv + vec2(uTexel.x, 0.0));
       float u = viewDepth(vUv + vec2(0.0, uTexel.y));
       float b = viewDepth(vUv - vec2(0.0, uTexel.y));
-      // Laplacian of view depth, relative to depth: flat surfaces (even grazing road) stay clean, silhouettes ink.
+      // Laplacian of view depth, relative to depth: silhouettes and creases ink. That of the inverse depth is zero on any
+      // plane, so the smaller of the two keeps a road seen at a grazing angle clean (R402).
       float near = min(min(min(l, r), min(u, b)), d);
-      float lap = abs(l + r + u + b - 4.0 * d) / max(near, 0.3);
+      float lap = min(abs(l + r + u + b - 4.0 * d) / max(near, 0.3), abs(1.0 / l + 1.0 / r + 1.0 / u + 1.0 / b - 4.0 / d) * near);
       float ink = smoothstep(uLow, uHigh, lap) * (1.0 - smoothstep(uFade.x, uFade.y, near));
-      color.rgb = mix(color.rgb, uInk, ink * uStrength);
-      gl_FragColor = color;
+      // R401: alpha below 1 is the share of the pixel the tyre smoke left uncovered (effects.ts).
+      color.rgb = mix(color.rgb, uInk, ink * uStrength * clamp(color.a, 0.0, 1.0));
+      gl_FragColor = vec4(color.rgb, 1.0);
     }`,
 };
 
@@ -195,9 +200,9 @@ const GlareShader = {
       float halo = (1.0 - smoothstep(0.28, 0.32, haloRadius)) * smoothstep(0.26, 0.29, haloRadius);
       float streak = exp(-abs(vUv.y - uSun.y) * 140.0) * (1.0 - smoothstep(0.0, 0.6, abs(vUv.x - uSun.x)));
       float core = exp(-length((vUv - uSun) * aspect) * 18.0);
-      color.rgb += uColor * (rays + core * 0.6 * visible);
-      color.rgb += (tint + vec3(halo * 0.08)) * uFlare * visible;
-      color.rgb += uColor * streak * uStreak * visible;
+      vec3 glow = uColor * (rays + core * 0.38 * visible + streak * uStreak * visible) + (tint + vec3(halo * 0.08)) * uFlare * visible;
+      // Laid over the picture like the bloom (R407): a sky already bright takes little of it and does not burn out.
+      color.rgb += glow * max(vec3(0.), 1. - color.rgb * .82);
       gl_FragColor = color;
     }`,
 };
@@ -370,15 +375,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   ink.uniforms.tDepth.value = sceneTarget.depthTexture;
   const glare = new ShaderPass(GlareShader);
   glare.uniforms.tDepth.value = sceneTarget.depthTexture;
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), POST.bloom.strength, POST.bloom.radius, POST.bloom.threshold);
-  // A light embedded in a polished rail can produce a very hot pixel. Limit the energy
-  // sent into the blur while preserving its hue and the bright core in the original image.
-  bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace(
-    'float v = luminance( texel.xyz );',
-    `float v = luminance( texel.xyz );
-     float peak = max(texel.r, max(texel.g, texel.b));
-     texel.rgb *= 4.0 / max(4.0, peak);`,
-  );
+  const bloom = immersiveBloom(new UnrealBloomPass(new THREE.Vector2(size.x, size.y), POST.bloom.strength, POST.bloom.radius, POST.bloom.threshold));
   const speed = new ShaderPass(SpeedBlurShader);
   let speedTarget: THREE.WebGLRenderTarget | undefined;
   let speedQuad: FullScreenQuad | undefined;
@@ -393,7 +390,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   composer.addPass(speed);
   const photo = createPhotoGrade(sceneTarget.depthTexture);
   composer.addPass(photo.pass);
-  composer.addPass(new OutputPass());
+  composer.addPass(finishFrame(new OutputPass()));
   const sunPoint = new THREE.Vector3();
   const toSun = new THREE.Vector3();
   const forward = new THREE.Vector3();
@@ -452,7 +449,8 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
         pass.uniforms.cameraNear.value = camera.near;
         pass.uniforms.cameraFar.value = camera.far;
       }
-      const scale = Math.max(1, sceneTarget.height / 720);
+      // Whole pixels: at a half (ULTRA on a 720p window) the two sides are read at different distances, and a flat road inks.
+      const scale = Math.max(1, Math.round(sceneTarget.height / 720));
       ink.uniforms.uTexel.value.set(scale / sceneTarget.width, scale / sceneTarget.height);
       // Sun on screen?
       camera.getWorldDirection(forward);

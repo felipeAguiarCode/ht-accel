@@ -1,7 +1,6 @@
 import { content, type TrackEdit } from './catalog';
 import { createTrack, type Track } from '../track';
 import { WAGONS, COUPLER, wagonModel } from '../obstacles';
-import { createHeartRoad } from '../heartRoads';
 import type { CircuitConfig, CircuitId } from '../circuits';
 
 export function editedGeometry(source: Track, edit: TrackEdit): Track {
@@ -19,13 +18,16 @@ export function editedGeometry(source: Track, edit: TrackEdit): Track {
     }
     return value;
   };
-  return createTrack({
+  const track = createTrack({
     start: source.start,
     end: source.end,
     step: source.step,
+    bank: source.bank,
     heading: (s) => valueAt(s, true),
     elevation: (s) => valueAt(s, false),
   });
+  if (source.multilevel) track.multilevel = true;
+  return track;
 }
 export function installTracks(originals: readonly CircuitConfig[]): CircuitConfig[] {
   const byId = new Map(originals.map((c) => [c.id as string, c]));
@@ -53,22 +55,11 @@ export function installTracks(originals: readonly CircuitConfig[]): CircuitConfi
       circuit.lanes = base.lanes.map((lane) => (lane * half) / base.profile.roadHalfWidth);
     }
     if (edit.lanes) circuit.lanes = edit.lanes;
-    if (base.heartRoad) {
-      const road = createHeartRoad(base.heartRoad.id, id);
-      edit.areas?.forEach((row, s) =>
-        row.forEach((name, c) => {
-          road.areas[s][c].name = name;
-        }),
-      );
-      circuit.heartRoad = road;
-      circuit.track = () => road.track;
-    } else {
-      let modified: Track;
-      circuit.track = () => (modified ??= editedGeometry(base.track(), edit));
-      if (edit.checkpoints) {
-        const ends = [...edit.checkpoints, base.profile.length];
-        circuit.stages = base.stages.map((s, i) => ({ ...s, start: i ? ends[i - 1] : 0, end: ends[i] }));
-      }
+    let modified: Track;
+    circuit.track = () => (modified ??= editedGeometry(base.track(), edit));
+    if (edit.checkpoints) {
+      const ends = [...edit.checkpoints, base.profile.length];
+      circuit.stages = base.stages.map((stage, i) => ({ ...stage, start: i ? ends[i - 1] : 0, end: ends[i] }));
     }
     const solids = (edit.props ?? [])
       .filter((p) => p.solid && !p.hidden)

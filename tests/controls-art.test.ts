@@ -5,7 +5,6 @@ import { DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, PAD, isSonyPadId, type Bindings
 import { KEY_GROUPS, PAD_POINTS, keyLegend, keyTones, keyboardArt, padArt, padCallouts, padDiagram } from '../src/ui/controlArt.ts';
 import { padHints, padModel } from '../src/ui/padToast.ts';
 import { LOADING, LOADING_STEPS } from '../src/ui/loadingScreen.ts';
-import { speedScale } from '../src/ui/hud.ts';
 
 test('R185: pad family by id: DualShock/DualSense are PlayStation, every Xbox pad (also over Bluetooth) is not', () => {
   assert.equal(isSonyPadId('Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)'), true);
@@ -29,7 +28,7 @@ test('R185/R187: the controller is line art only (no fills, no logo, no image) a
   assert.doesNotMatch(art, /<image|<img|href=|xbox/i);
   assert.equal((art.match(/class="hot"/g) ?? []).length, 2);
   const callouts = padCallouts('xbox', DEFAULT_PAD_BINDINGS);
-  assert.deepEqual(callouts.map(callout => callout.label), ['THROTTLE', 'BRAKE · TAP TO DRIFT', 'STEER', 'SHIFT UP', 'SHIFT DOWN', 'CAMERA', 'PAUSE', 'TWO WHEELS', 'LOOK BACK']);
+  assert.deepEqual(callouts.map(callout => callout.label), ['THROTTLE', 'BRAKE · TAP TO DRIFT', 'STEER', 'SHIFT UP', 'SHIFT DOWN', 'CAMERA', 'PAUSE', 'LOOK BACK']);
   assert.equal(callouts.find(callout => callout.label === 'SHIFT UP')?.part, 'RB');
   assert.equal(callouts.find(callout => callout.label === 'SHIFT DOWN')?.part, 'LB');
   assert.equal(callouts.find(callout => callout.label === 'LOOK BACK')?.part, 'X');
@@ -68,13 +67,6 @@ test('R187/R196: the loading screen stays a few seconds, cannot be skipped and w
   assert.deepEqual([...LOADING_STEPS], ['circuit', 'car', 'shaders', 'sound']);
 });
 
-test('R186: the speedometer scale fits each car (labels every 20 km/h up to 240, every 40 above)', () => {
-  assert.deepEqual(speedScale(180), { max: 200, label: 20, tick: 10 });
-  const fast = speedScale(352);
-  assert.ok(fast.max >= 352 + 15 && fast.max % 40 === 0);
-  assert.equal(fast.label, 40);
-});
-
 test('R187: the callout leader lines do not cross (labels ordered by height and by distance to the column)', () => {
   const diagram = padDiagram('xbox', padCallouts('xbox', DEFAULT_PAD_BINDINGS));
   const leads = [...diagram.matchAll(/class="lead" d="M([\d.-]+) ([\d.-]+)L([\d.-]+) ([\d.-]+)H/g)].map(m => m.slice(1, 5).map(Number));
@@ -86,7 +78,7 @@ test('R187: the callout leader lines do not cross (labels ordered by height and 
   for (let i = 0; i < leads.length; i++) for (let j = i + 1; j < leads.length; j++) assert.equal(crosses(leads[i], leads[j]), false, `leaders ${i} and ${j} cross`);
 });
 
-test('R299: the warm-up overlays sit under the opaque loading screen, at full opacity, and leave before it does', () => {
+test('R299, R412: the warm-up overlays are drawn over the loading screen but never seen, and leave before it does', () => {
   const css = readFileSync(new URL('../src/styles/controls.css', import.meta.url), 'utf8');
   // The body of the rule that starts a line with exactly this selector.
   const rule = (selector: string) => {
@@ -96,14 +88,17 @@ test('R299: the warm-up overlays sit under the opaque loading screen, at full op
   const root = rule('.ld-root');
   const ghost = rule('.warm-ghost');
   const z = (body: string) => Number(/z-index: (\d+);/.exec(body)?.[1]);
-  assert.ok(z(ghost) < z(root), `warm-ghost (${z(ghost)}) under the loading screen (${z(root)})`);
-  assert.doesNotMatch(ghost, /opacity/, 'drawn for real: no opacity of its own');
+  // Under an opaque layer the browser draws nothing, and the effects would be built during the countdown (R412).
+  assert.ok(z(ghost) > z(root), `warm-ghost (${z(ghost)}) over the loading screen (${z(root)})`);
+  const opacity = Number(/opacity: ([\d.]+);/.exec(ghost)?.[1]);
+  assert.ok(opacity > 0, 'drawn for real');
+  assert.ok(255 * opacity < 1, `white at ${opacity} is less than one step of an 8-bit colour`);
   // The loading screen paints an opaque base: the radial gradient's stops are solid colours, and only .leaving fades it.
   const radial = /radial-gradient\(([^;]*)\);/.exec(root)?.[1] ?? '';
   assert.ok(radial.length > 0);
   assert.doesNotMatch(radial, /rgba|transparent|hsla/);
   assert.match(root, /opacity: 1;/);
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
-  assert.match(main, /\}, \(\) => \{\s*\/\/ R299[^\n]*\n\s*stopWarmOverlays\(\);/, 'stopped when the loading screen starts to leave');
-  assert.match(main, /raceLoading = false;\s*stopWarmOverlays\(\);\s*loading\.hide\(\);/, 'and when the race is abandoned');
+  assert.match(main, /\}, \(\) => \{\s*\/\/ R299[^\n]*\n\s*warm\?\.stop\(\);/, 'stopped when the loading screen starts to leave');
+  assert.match(main, /raceLoading = false;\s*warm\?\.stop\(\);\s*loading\.hide\(\);/, 'and when the race is abandoned');
 });

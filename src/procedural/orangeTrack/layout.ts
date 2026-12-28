@@ -1,5 +1,5 @@
 import { createTrack, type Track } from '../../track';
-import { DEG, pieceHeading, piecesLength, smoothstep, type Piece } from '../../trackPieces';
+import { DEG, pieceHeading, piecesLength, smoothstep, withBrows, type Piece } from '../../trackPieces';
 
 const START = -320;
 const WAYPOINTS = [
@@ -15,6 +15,9 @@ const DECK_LEVELS = [
   [.444, 139], [.516, 155], [.599, 111], [.68, 126], [.743, 92],
   [.82, 70], [.878, 108], [.94, 82], [1, 56],
 ] as const;
+
+/** The jumps (R410), m. */
+const BROWS = [2200, 7800, 13200];
 
 export function orangeTrackLayout(seed = 49103): { track: Track; length: number; joints: number[] } {
   let randomState = seed >>> 0;
@@ -48,13 +51,13 @@ export function orangeTrackLayout(seed = 49103): { track: Track; length: number;
   const length = Math.floor((piecesLength(pieces) + START) / 40) * 40;
   const end = length + 800;
   const heading = pieceHeading(START, end, pieces, 116);
-  const elevation = (distance: number) => {
+  const elevation = withBrows(distance => {
     const fraction = Math.max(0, Math.min(1, distance / length));
     if (fraction === 0) return DECK_LEVELS[0][1];
     const index = DECK_LEVELS.findIndex(([at]) => at >= fraction);
     const [from, low] = DECK_LEVELS[index - 1], [to, high] = DECK_LEVELS[index];
     return low + (high - low) * smoothstep(from, to, fraction);
-  };
+  }, BROWS);
   const bank = (distance: number) => {
     const curvature = (heading(distance - 30) - heading(distance + 30)) / 60;
     return -26 * DEG * Math.tanh(238 * curvature) / .8;

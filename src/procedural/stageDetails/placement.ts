@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { CircuitConfig, CircuitId } from '../../circuits';
-import { heartRoadIsClear, type HeartSurface } from '../../heartRoads';
 import { getRoadSample, sceneryPoint } from '../../track';
 import type { RoadClearance } from '../../world/clearance';
 import { hash, isCleared, type Chunk } from '../../world/common';
@@ -35,12 +34,11 @@ const byCircuit: Record<CircuitId, readonly Detail[]> = {
   highway: urban, underground: urban, ghostline: ['railSignal', 'serviceCabinet', 'freightStack', 'drainageGrate'],
   'c1-inner': urban, 'kasumi-expressway': urban, 'aonami-crossway': port,
   'forja-solar': [],
+  'reino-vulcao': [], 'reino-selva': [], 'reino-nuvens': [], 'reino-gelo': [],
+  'anel-ambar': [], 'pico-cobalto': [], 'volta-da-caldera': [],
   'wangan-west': ['navigationBeacon', ...urban], 'yokohane-down': urban, 'hanshin-run': urban,
   'autumn-ring-mini': raceway, 'nurburgring-gp': raceway, suzuka: raceway,
   monaco: ['marshalPost', 'scenicLookout', 'drainageGrate'],
-  'lunar-coast': ['navigationBeacon', 'scenicLookout', 'drainageGrate'],
-  'night-observatory': ['navigationBeacon', 'stoneRetainingWall', 'drainageGrate'],
-  'cassino-laguna': ['navigationBeacon', 'serviceCabinet', 'drainageGrate'],
 };
 
 const onRoadbed = new Set<Detail>(['distancePost', 'drainageGrate', 'acousticScreen', 'navigationBeacon']);
@@ -84,10 +82,10 @@ export function createStageDetails(circuit: CircuitConfig, themeId: CircuitId, r
   }
 
   return {
-    draw(chunk: Chunk, surface?: HeartSurface) {
+    draw(chunk: Chunk) {
       // Branch connectors already have signs and dividers. Decorate their main sections on each reachable branch.
-      if (surface?.apron || surface?.branch || !byCircuit[themeId].length) return;
-      const follow = surface?.track ?? track;
+      if (!byCircuit[themeId].length) return;
+      const follow = track;
       const grounds: GroundMesh[] = [...backgrounds];
       const roadbed: GroundMesh[] = [];
       const accepted: AcceptedDetail[] = [];
@@ -147,11 +145,10 @@ export function createStageDetails(circuit: CircuitConfig, themeId: CircuitId, r
         // Sample along the length as well as at the centre. Long, narrow objects then fit beside a curved deck.
         for (const z of [-d, -d * .5, 0, d * .5, d]) {
           const x = point.x + localZ * z, along = point.z + localX * z;
-          if (circuit.heartRoad ? !heartRoadIsClear(circuit.heartRoad, x, along, w + .1, checkWidth)
-            : clearance?.blocksAtHeight(x, along, w + .13, point.y - site.foundation, point.y + height, checkWidth)) return false;
+          if (clearance?.blocksAtHeight(x, along, w + .13, point.y - site.foundation, point.y + height, checkWidth)) return false;
         }
         batch.draw(generator, point, pose.heading, site);
-        accepted.push({ kind, distance, stage: site.stage, column: surface?.column ?? 0, lateral, height: point.y });
+        accepted.push({ kind, distance, stage: site.stage, column: 0, lateral, height: point.y });
         return true;
       }
 
@@ -176,7 +173,7 @@ export function createStageDetails(circuit: CircuitConfig, themeId: CircuitId, r
           : themeId === 'aonami-crossway' && stageIndex !== 0 && stageIndex !== 3 ? urban : byCircuit[themeId];
         const section = 210;
         for (let stripe = Math.floor((from - stage.start) / section); stage.start + stripe * section < to; stripe++) {
-          const seed = salt + stageIndex * 61.8 + stripe * 25.7 + (surface?.column ?? 0) * 97.2;
+          const seed = salt + stageIndex * 61.8 + stripe * 25.7;
           const side = hash(seed + 4) < .5 ? -1 : 1;
           const at = stage.start + stripe * section + 96 + Math.floor(hash(seed + 1) * 39);
           if (at >= from && at < to) {
@@ -184,7 +181,7 @@ export function createStageDetails(circuit: CircuitConfig, themeId: CircuitId, r
             if (tunnel) {
               if (!['wangan-west', 'yokohane-down', 'hanshin-run'].includes(themeId)) place('tunnelSafetyPanel', at, stageIndex, side);
             } else {
-              const index = (stripe + stageIndex + (surface?.column ?? 0)) % layout.length;
+              const index = (stripe + stageIndex) % layout.length;
               if (!place(layout[index], at, stageIndex, side)) {
                 const next = layout[(index + 1) % layout.length];
                 if (!place(next, at, stageIndex, -side)) place('navigationBeacon', at, stageIndex, side);

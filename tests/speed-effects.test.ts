@@ -22,63 +22,9 @@ import { createGame, getRpm } from '../src/game';
 import { createTraffic } from '../src/traffic';
 import { COURSES } from '../src/courses';
 
-test('expressway dividers leave their adjacent lanes open and have their own warning', () => {
-  for (const id of ['highway', 'wangan-west', 'c1-inner', 'kasumi-expressway', 'hanshin-run']) {
-    const circuit = CIRCUITS.find(entry => entry.id === id)!;
-    const dividers = expresswayDividers(circuit);
-    assert.ok(dividers.length >= 2, id);
-    for (const divider of dividers) {
-      for (const lane of circuit.lanes) {
-        assert.equal(obstacleBetween(divider.start, divider.end, lane, 1.1, .08, [divider]), null, `${id} lane ${lane}`);
-      }
-      assert.equal(obstacleBetween(divider.start - 20, divider.end, divider.lateral, 1, 0, [divider]), divider);
-    }
-  }
-  const highway = CIRCUITS.find(entry => entry.id === 'highway')!;
-  const obstacles = expresswayDividers(highway);
-  const obstacle = obstacles[0];
-  const warning = createCurveWarnings(() => {}).step({
-    track: highway.track(), length: highway.profile.length, roadHalfWidth: highway.profile.roadHalfWidth,
-    distance: obstacle.start - 60, finish: highway.profile.length, speed: 180, obstacles,
-  });
-  assert.equal(warning?.shape, 'divider');
-});
-
-test('a divider registers a collision on its own line and lets the adjacent car pass', async () => {
-  const physics = await initPhysics();
-  const circuit = selectCircuit('highway');
-  const divider = expresswayDividers(circuit)[0];
-  const model = createDuelModel(physics, ROSSO_TRACK);
-  try {
-    const run = (lateral: number) => {
-      const car = createGame('f40', 'auto', 7, 0, undefined, true);
-      car.distance = divider.start - 30;
-      car.lateral = lateral;
-      car.speed = 140;
-      car.gear = 4;
-      car.rpm = getRpm(car);
-      const traffic = createTraffic(5, { ...COURSES[0].traffic, count: 0 });
-      model.reset([car], traffic);
-      const hits: string[] = [];
-      for (let i = 0; i < 420; i++) {
-        const out = model.step([car], traffic, [{ throttle: .7, brake: 0, steer: 0, handbrake: false }], 1 / 120);
-        for (const event of out.events[0]) if (event.type === 'collision' && event.obstacle) hits.push(event.message ?? '');
-      }
-      return { hits, distance: car.distance };
-    };
-    assert.match(run(divider.lateral).hits[0] ?? '', /^DIVISÓRIA/);
-    const adjacent = run(circuit.lanes.find(lane => lane > divider.lateral)!);
-    assert.deepEqual(adjacent.hits, []);
-    assert.ok(adjacent.distance > divider.end);
-  } finally {
-    model.dispose();
-    selectCircuit('coast');
-  }
-});
-
 test('every circuit has its tunnels on the course, clear of the gates and the stage starts', () => {
   for (const circuit of CIRCUITS) {
-    if (circuit.id === 'hanshin-run' || circuit.id === 'forja-solar' || circuit.heartRoad || (circuit.lapLength && circuit.id !== 'monaco')) {
+    if (['hanshin-run', 'forja-solar', 'reino-vulcao', 'reino-selva', 'reino-nuvens', 'reino-gelo'].includes(circuit.id) || (circuit.lapLength && circuit.id !== 'monaco')) {
       assert.equal(circuit.tunnels.length, 0, `${circuit.id}: open-air circuit`);
       continue;
     }
@@ -109,8 +55,12 @@ test('every circuit has its tunnels on the course, clear of the gates and the st
   selectCircuit('coast');
 });
 
+const tunnelFixture = () => ({ ...CIRCUITS[0], tunnelHill: true,
+  tunnels: [{ start: 600, end: 1100, name: 'Tunnel', jp: '' }],
+});
+
 test('tunnelAt: 0 in the open, rises through the portal, 1 deep inside, back to 0 after the exit', () => {
-  const coast = CIRCUITS.find(circuit => circuit.id === 'coast')!;
+  const coast = tunnelFixture();
   const [tunnel] = coast.tunnels;
   assert.equal(tunnelAt(tunnel.start - 50, coast), 0);
   assert.equal(tunnelAt((tunnel.start + tunnel.end) / 2, coast), 1);
@@ -126,7 +76,7 @@ test('tunnelAt: 0 in the open, rises through the portal, 1 deep inside, back to 
 });
 
 test('props stay out of the tunnels and the hills over them; the guardrail and its reflectors stay', () => {
-  const coast = selectCircuit('coast');
+  const coast = tunnelFixture();
   setClearZones(tunnelClearZones(coast));
   const [tunnel] = coast.tunnels;
   const middle = (tunnel.start + tunnel.end) / 2;
@@ -307,7 +257,7 @@ test('road motion moves only the sprung body and keeps wheel pivots and steering
     suspension.update(1 / 60, car, -i * 0.001, 0, 0, () => 0.01);
   }
   assert.ok(shell.position.y > 0.01 && shell.position.y < 0.03);
-  assert.ok(Math.abs(shell.rotation.z) > 0.001 && Math.abs(shell.rotation.z) < 0.06);
+  assert.ok(Math.abs(shell.rotation.z) > 0.001 && Math.abs(shell.rotation.z) < 0.105, `roll ${shell.rotation.z}`); // R410: up to 6 degrees
   model.updateMatrixWorld(true);
   wheels.forEach(({node}, i) => node.matrixWorld.elements.forEach((v, j) => assert.ok(Math.abs(v - anchors[i].elements[j]) < 1e-10)));
   suspension.reset();

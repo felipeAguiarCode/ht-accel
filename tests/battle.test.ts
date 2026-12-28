@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CARS, type GameEvent } from '../src/game.ts';
-import { BATTLE, battleLength, createBattle, hitCost, spDrain, spShare, stepBattle, tugOfWar, type BattleCar, type BattleEvent, type BattleState } from '../src/battle/rules.ts';
+import { createBattle, stepBattle, tugOfWar, type BattleCar, type BattleEvent, type BattleState } from '../src/battle/rules.ts';
 import { createRubberBand, limitBoostAfterImpact, stepRubberBand, type BandInput } from '../src/battle/rubberBand.ts';
 import { DEFAULT_HANDICAP, HANDICAP_SLIDERS, parseHandicap, setHandicapSlider } from '../src/battle/handicap.ts';
 import { duelCar, duelRivalCar } from '../src/battle/match.ts';
@@ -12,7 +12,7 @@ import { contactBlame } from '../src/physics/contact.ts';
 
 const STEP = 1 / 120;
 const NONE: [GameEvent[], GameEvent[]] = [[], []];
-const car = (distance: number, scraping = false): BattleCar => ({ distance, scraping });
+const car = (distance: number): BattleCar => ({ distance });
 
 function run(battle: BattleState, seconds: number, at: (t: number) => [number, number]): BattleEvent[] {
   const out: BattleEvent[] = [];
@@ -23,107 +23,14 @@ function run(battle: BattleState, seconds: number, at: (t: number) => [number, n
   return out;
 }
 
-test('SP drain: nothing close behind, growing with the gap, capped at the span', () => {
-  assert.equal(spDrain(0), 0);
-  assert.equal(spDrain(19.9), 0);
-  assert.equal(spDrain(-19.9), 0);
-  let last = 0;
-  for (const gap of [20, 40, 60, 120, 200, 300, 500]) {
-    const drain = spDrain(gap);
-    assert.ok(drain > last, `drain grows at ${gap} m`);
-    last = drain;
-  }
-  assert.equal(spDrain(BATTLE.drainSpan), BATTLE.drainBase + BATTLE.drainExtra);
-  assert.equal(spDrain(1500), spDrain(BATTLE.drainSpan));
-  assert.equal(spDrain(-80), spDrain(80));
-});
-
-test('R249: SP battles last longer (Tokyo Xtreme Racer pacing); only a big gap ends one quickly', () => {
-  assert.ok(BATTLE.deadZone >= 20, 'keeping on the bumper costs nothing');
-  const lasts = (gap: number) => 100 / spDrain(gap);
-  // A close duel lasts minutes; a 100 m gap well over a minute; 200 m about 40 s; a big gap still decides it.
-  assert.ok(lasts(40) > 180, `40 m: ${lasts(40).toFixed(0)} s`);
-  assert.ok(lasts(100) > 90, `100 m: ${lasts(100).toFixed(0)} s`);
-  assert.ok(lasts(200) > 30 && lasts(200) < 60, `200 m: ${lasts(200).toFixed(0)} s`);
-  assert.ok(lasts(400) < 20, `400 m: ${lasts(400).toFixed(0)} s`);
-  // At least four times slower than before at the common gaps (the old curve: 1 + 11·(gap/250)^1.3).
-  const before = (gap: number) => 1 + 11 * (Math.min(gap, 250) / 250) ** 1.3;
-  for (const gap of [50, 100, 150]) assert.ok(spDrain(gap) * 2.5 < before(gap), `${gap} m`);
-  // A whole duel at a steady 60 m gap: the car behind still has SP when 5 km are done at 180 km/h.
-  const battle = createBattle({ rule: 'sp', length: 5000, start: 0, spMax: [100, 100] });
-  const speed = 50;
-  run(battle, (5000 - 60) / speed - 0.5, t => [60 + speed * t, speed * t]);
-  assert.equal(battle.outcome, null);
-  assert.ok(battle.sp[1] > 20 && battle.sp[1] < 100, `rival SP ${battle.sp[1].toFixed(1)}`);
-});
-
-test('only the car behind loses SP; nothing comes back', () => {
-  const battle = createBattle({ rule: 'sp', length: 3000, start: 1000, spMax: [100, 115] });
-  run(battle, 2, t => [1100 + 50 * t, 1040 + 50 * t]);
-  assert.equal(battle.sp[0], 100);
-  assert.ok(battle.sp[1] < 115 - 2 * spDrain(60) * 0.95, 'the rival 60 m behind bleeds');
-  const after = battle.sp[1];
-  run(battle, 2, t => [1200 + 50 * t, 1199 + 50 * t]);
-  assert.equal(battle.sp[1], after, 'inside the dead zone nothing drains and nothing regenerates');
-});
-
-test('hit costs: walls and traffic by severity, a contact only for the car that caused it', () => {
-  assert.equal(hitCost('wall', 0), BATTLE.wall[0]);
-  assert.equal(hitCost('traffic', 1), BATTLE.traffic[0] + BATTLE.traffic[1]);
-  assert.equal(hitCost('car', 1, 0.1), 0, 'the car that was hit pays nothing');
-  assert.equal(hitCost('car', 1, 0.95), BATTLE.car[0] + BATTLE.car[1]);
-  const half = hitCost('car', 1, 0.5);
-  assert.ok(half > 0 && half < BATTLE.car[0] + BATTLE.car[1]);
-
-  const battle = createBattle({ rule: 'sp', length: 3000, start: 0, spMax: [100, 100] });
-  const events: [GameEvent[], GameEvent[]] = [
-    [{ type: 'collision', kind: 'car', severity: 1, blame: 0.9 }],
-    [{ type: 'collision', kind: 'car', severity: 1, blame: 0.1 }],
-  ];
-  const out = stepBattle(battle, [car(100), car(101)], events, STEP);
-  assert.ok(battle.sp[0] < 81, 'the player caused it');
-  assert.equal(battle.sp[1], 100, 'the rival was hit');
-  assert.equal(battle.contacts, 1, 'one contact, counted once');
-  assert.deepEqual(out.filter(e => e.type === 'sp-hit').map(e => e.type === 'sp-hit' && e.car), [0]);
-});
-
-test('SP at zero loses; both at zero in one step: whoever had more going in', () => {
-  const battle = createBattle({ rule: 'sp', length: 6000, start: 0, spMax: [100, 80] });
-  battle.sp = [3, 50];
-  const out = stepBattle(battle, [car(100), car(102)], [[{ type: 'collision', kind: 'wall', severity: 1 }], []], STEP);
-  assert.deepEqual(battle.outcome, { winner: 1, reason: 'sp-zero' });
-  assert.ok(out.some(e => e.type === 'outcome'));
-  assert.deepEqual(stepBattle(battle, [car(200), car(100)], NONE, STEP), [], 'nothing after the outcome');
-
-  const both = createBattle({ rule: 'sp', length: 6000, start: 0, spMax: [100, 80] });
-  both.sp = [4, 4]; // 4% against 5%: the rival had the bigger share
-  const wall: GameEvent = { type: 'collision', kind: 'wall', severity: 1.6 };
-  stepBattle(both, [car(100), car(100)], [[wall], [wall]], STEP);
-  assert.deepEqual(both.outcome, { winner: 1, reason: 'sp-zero' });
-});
-
-test('distance over: the bigger SP share wins, a tie goes to the car ahead', () => {
-  const battle = createBattle({ rule: 'sp', length: 1000, start: 0, spMax: [100, 130] });
-  battle.sp = [70, 80]; // 70% against 61.5%
-  stepBattle(battle, [car(990), car(1003)], NONE, STEP);
-  assert.deepEqual(battle.outcome, { winner: 0, reason: 'distance' });
-  assert.equal(battle.remain, 0);
-
-  const tie = createBattle({ rule: 'sp', length: 1000, start: 0, spMax: [100, 100] });
-  tie.sp = [50, 50];
-  stepBattle(tie, [car(1001), car(1002)], NONE, STEP);
-  assert.deepEqual(tie.outcome, { winner: 1, reason: 'distance' });
-});
-
 test('RACE: first across the line, interpolated inside the step; a lead over 1 km still gives the other car a chance to catch up', () => {
-  const battle = createBattle({ rule: 'race', length: 3000, start: 0, spMax: [100, 100] });
+  const battle = createBattle({ rule: 'race', length: 3000, start: 0 });
   stepBattle(battle, [car(2990), car(2995)], NONE, STEP);
   // Player 2990 → 3010 crosses at 0.5 of the step, the rival 2995 → 3006 at 0.45: the rival first.
   stepBattle(battle, [car(3010), car(3006)], NONE, STEP);
   assert.deepEqual(battle.outcome, { winner: 1, reason: 'goal' });
-  assert.equal(battle.sp[0], 100, 'no SP in a POINT-TO-POINT');
 
-  const far = createBattle({ rule: 'race', length: 6000, start: 0, spMax: [100, 100] });
+  const far = createBattle({ rule: 'race', length: 6000, start: 0 });
   stepBattle(far, [car(1500), car(450)], NONE, STEP);
   assert.equal(far.outcome, null);
   assert.equal(tugOfWar(far), 1);
@@ -131,26 +38,16 @@ test('RACE: first across the line, interpolated inside the step; a lead over 1 k
   assert.deepEqual(far.outcome, { winner: 1, reason: 'goal' });
 });
 
-test('lead changes, the final stretch and the low-SP warning fire once each', () => {
-  const battle = createBattle({ rule: 'sp', length: 2000, start: 0, spMax: [100, 100] });
-  const out = run(battle, 40, t => [100 + 45 * t, 90 + 46 * t]);
-  const leads = out.filter(e => e.type === 'lead-change');
-  assert.equal(leads.length, 1, 'the rival takes the lead once');
+test('lead changes, final stretch and the outcome fire once each', () => {
+  const battle = createBattle({ rule: 'grid', length: 2000, start: 0 });
+  const contact: GameEvent = { type: 'collision', kind: 'car', severity: 1 };
+  stepBattle(battle, [car(100), car(90)], [[contact], [contact]], STEP);
+  assert.equal(battle.contacts, 1);
+  const out = run(battle, 44, t => [100 + 45 * t, 90 + 46 * t]);
+  assert.equal(out.filter(e => e.type === 'lead-change').length, 1);
   assert.equal(out.filter(e => e.type === 'final-stretch').length, 1);
-  battle.outcome = null;
-  battle.sp[0] = 20;
-  const low = stepBattle(battle, [car(1990), car(1992)], NONE, STEP);
-  assert.ok(low.some(e => e.type === 'sp-low' && e.car === 0));
-  battle.outcome = null;
-  assert.ok(!stepBattle(battle, [car(1991), car(1993)], NONE, STEP).some(e => e.type === 'sp-low'));
-  assert.ok(spShare(battle, 0) <= BATTLE.low);
-});
-
-test('the duel length fits the course', () => {
-  assert.equal(battleLength(3000, 1000, 20000), 3000);
-  assert.equal(battleLength(6000, 1000, 5000), 3990);
-  assert.equal(battleLength(Infinity, 1000, 5000), 3990);
-  assert.equal(battleLength(3000, 4800, 5000), 500);
+  assert.equal(out.filter(e => e.type === 'outcome').length, 1);
+  assert.deepEqual(stepBattle(battle, [car(2050), car(2040)], NONE, STEP), []);
 });
 
 const bandInput = (gap: number, patch: Partial<BandInput> = {}): BandInput => ({
@@ -330,8 +227,8 @@ test('the same impact thresholds and gradual recovery apply to either driver', (
 
 test('duels retain the calibrated garage performance and gearing', () => {
   const tops = CARS.map(car => duelCar(car).maxSpeed);
-  assert.equal(Math.min(...tops), 310);
-  assert.equal(Math.max(...tops), 324);
+  assert.equal(Math.min(...tops), 320);
+  assert.equal(Math.max(...tops), 323);
   for (const car of CARS) {
     const balanced = duelCar(car);
     assert.equal(balanced.id, car.id);
@@ -343,8 +240,8 @@ test('duels retain the calibrated garage performance and gearing', () => {
 });
 
 test('duel matching changes the powertrain of only a lower-powered rival', () => {
-  const player = duelCar(CARS.find(car => car.id === 'ferrari-enzo')!);
-  const rival = CARS.find(car => car.id === 'rx7-fd3s')!;
+  const player = duelCar(CARS.find(car => car.id === 'rd-02')!);
+  const rival = CARS.find(car => car.id === 'deora-ii')!;
   const balanced = duelRivalCar(rival, player);
   assert.ok(rival.powerPs < player.powerPs);
   assert.equal(balanced.maxSpeed, player.maxSpeed);
@@ -357,48 +254,6 @@ test('duel matching changes the powertrain of only a lower-powered rival', () =>
     const other = { ...rival, powerPs };
     assert.deepEqual(duelRivalCar(other, player), duelCar(other));
   }
-});
-
-test('roster (R213, R218): the owner\'s characters from rookies to S, two masked drivers and their leader in the same roster', () => {
-  // R339: six regulars left the game for good (MERCANT MAN II, GAMER GT123, RYU DRAGON, RYAN MARTINEZ, ROYAL CLOWN,
-  // AGENT NITRO II). R340: twenty-two more from the owner's second batch; the five schoolkids are rookies (D). R343:
-  // BACKFIRE left too.
-  const medianTopSpeed = (level: typeof RIVALS[number]['level']) => {
-    const speeds = RIVALS.filter(driver => driver.level === level).map(driver => rivalCar(driver).maxSpeed).sort((a, b) => a - b);
-    return (speeds[Math.floor((speeds.length - 1) / 2)] + speeds[Math.floor(speeds.length / 2)]) / 2;
-  };
-  const levelSpeeds = (['D', 'C', 'B', 'A', 'S'] as const).map(medianTopSpeed);
-  assert.ok(levelSpeeds.every((speed, i) => i === 0 || speed > levelSpeeds[i - 1]), 'progressively faster rival garages');
-  assert.equal(RIVALS.length, 38);
-  assert.equal(new Set(ALL_RIVALS.map(r => r.id)).size, 41);
-  for (const gone of REMOVED_RIVALS) assert.ok(!ALL_RIVALS.some(r => r.id === gone), `${gone} is gone`);
-  const counts = Object.fromEntries((['D', 'C', 'B', 'A', 'S'] as const).map(level => [level, RIVALS.filter(r => r.level === level).length]));
-  assert.deepEqual(counts, { D: 8, C: 7, B: 8, A: 8, S: 7 });
-  for (const id of ['monster-mochi', 'straight-a', 'golden-hour', 'kid-scratch', 'bancho-blaze']) assert.equal(rivalById(id).level, 'D', `${id}: a schoolkid is a rookie`);
-  assert.equal(BOSS.level, 'X');
-  assert.ok(MASKED.every(r => r.level === 'X'));
-  for (const rival of ALL_RIVALS) {
-    assert.ok(CARS.some(c => c.id === rival.carId), `${rival.id} drives a car of the garage`);
-    assert.ok(rival.drift >= 0 && rival.drift <= 1 && rival.aggression >= 0 && rival.aggression <= 1);
-    assert.match(rivalPaint(rival), /^#[0-9a-f]{6}$/i);
-    for (const trait of Object.values(rival.temper)) assert.ok(trait >= 0 && trait <= 1, `${rival.id} temper`);
-  }
-  const rivalCars = new Set(ALL_RIVALS.map(rival => rival.carId));
-  for (const id of ['eclipse-1995', 'impreza-wrx', 'rx7-veilside', 'skyline-r32', 'skyline-r33']) {
-    assert.ok(rivalCars.has(id), `${id} has a rival`);
-  }
-  assert.deepEqual(ALL_RIVALS.slice(-3), [...MASKED, BOSS]);
-  assert.equal(rivalById('nobody'), RIVALS[0]);
-  // The first roster's saves carry over to who took each place.
-  assert.equal(rivalById('domenica').id, 'mercant-man');
-  assert.equal(migrateRivalId('last-light'), BOSS.id);
-  assert.equal(migrateRivalId('mafuni'), 'mafuni');
-  // R339: a save naming a removed rival (or an old id that pointed at one) falls back, and its WIN stamp is dropped.
-  for (const gone of [...REMOVED_RIVALS, 'silver-needle', 'red-horizon']) {
-    assert.equal(rivalById(gone), RIVALS[0], gone);
-    assert.equal(isRival(gone), false, gone);
-  }
-  assert.equal(isRival('domenica'), true);
 });
 
 test('contact blame: the car that swerves or runs into the other takes it', () => {
@@ -429,7 +284,7 @@ test('rival engine mix: louder near and ahead, panned to its side, muffled far, 
 });
 
 test('rival accent: a paint too dark to read on the HUD becomes the duel green', () => {
-  assert.equal(rivalAccent(rivalById('agent-nitro')), RIVAL_GREEN);
+  assert.equal(rivalAccent({ ...RIVALS[0], paint: '#101010' }), RIVAL_GREEN);
   assert.equal(rivalAccent(rivalById('trouble-double')), rivalPaint(rivalById('trouble-double')));
   for (const rival of ALL_RIVALS) assert.match(rivalAccent(rival), /^#[0-9a-f]{6}$/i);
 });
@@ -492,49 +347,6 @@ test('the arrival: up from behind flat out, a sliding stop exactly in its slot a
   assert.ok(ARRIVAL.cardAt >= ARRIVAL_STOP && ARRIVAL.cardAt < ARRIVAL.length && ARRIVAL.skipAfter < ARRIVAL.cruise);
 });
 
-test('difficulty (R218): every kind, from the rookie to the boss, in smooth steps; each level mixes kinds of driving', () => {
-  // Ratings rise along the roster (the RIVAL SELECT's order), each inside its level's band, no big jumps.
-  const all = [...RIVALS, ...MASKED, BOSS];
-  for (let i = 0; i < all.length; i++) {
-    const rival = all[i];
-    const [lo, hi] = LEVEL_BANDS[rival.level];
-    assert.ok(rival.rating >= lo && rival.rating <= hi, `${rival.id} ${rival.rating} in ${rival.level}`);
-    if (i) {
-      assert.ok(rival.rating > all[i - 1].rating, `${rival.id} harder than ${all[i - 1].id}`);
-      // R340: the second batch closed the steps R339 left (11 → 24, 24 → 37, 57 → 65): none wider than 4 points now.
-      assert.ok(rival.rating - all[i - 1].rating <= 4, `no big jump before ${rival.id}`);
-    }
-  }
-  assert.ok(RIVALS[0].rating <= 5 && BOSS.rating === 100);
-  assert.deepEqual([...new Set(all.map(r => r.level))], [...RIVAL_LEVELS]);
-  // Every kind of rival shows up, and every regular level has at least four kinds.
-  assert.deepEqual(new Set(all.map(r => r.style)), new Set(RIVAL_STYLES));
-  // R340: every regular level mixes at least six of the seven kinds (D, B and S all seven; C six since R343 took its
-  // slipstream hunter, BACKFIRE).
-  const kinds = Object.fromEntries((['D', 'C', 'B', 'A', 'S'] as const).map(level => [level, new Set(RIVALS.filter(r => r.level === level).map(r => r.style)).size]));
-  assert.deepEqual(kinds, { D: 7, C: 6, B: 7, A: 6, S: 7 });
-  // A kind matches its numbers: drifters drift, grip drivers mostly don't, door-shutters defend hard.
-  for (const rival of all) {
-    if (rival.style === 'drift') assert.ok(rival.drift >= 0.8, rival.id);
-    if (rival.style === 'grip') assert.ok(rival.drift <= 0.4, rival.id);
-    if (rival.style === 'block') assert.ok(rival.aggression >= 0.8, rival.id);
-  }
-  // The skill follows the fixed rating, with personality applied separately.
-  const plain = (rating: number) => rivalSkill({ rating, style: 'drift' });
-  for (let r = 5; r <= 100; r += 5) {
-    const [a, b] = [plain(r - 5), plain(r)];
-    assert.ok(b.reaction <= a.reaction && b.mistakesPerKm <= a.mistakesPerKm && b.cornerMargin >= a.cornerMargin);
-  }
-  assert.ok(rivalSkill(RIVALS[0]).mistakesPerKm > 3 * rivalSkill(RIVALS[RIVALS.length - 1]).mistakesPerKm);
-  assert.ok(rivalSkill(BOSS).cornerMargin < 1 && rivalSkill(BOSS).mistakesPerKm > 0, 'never perfect');
-  // The kinds bend it: wild errs more and pushes harder, clean barely errs, slipstream hunters pull harder.
-  const at = 50;
-  assert.ok(rivalSkill({ rating: at, style: 'wild' }).mistakesPerKm > rivalSkill({ rating: at, style: 'grip' }).mistakesPerKm);
-  assert.ok(rivalSkill({ rating: at, style: 'clean' }).mistakesPerKm < 0.5 * rivalSkill({ rating: at, style: 'grip' }).mistakesPerKm);
-  assert.ok(rivalSkill({ rating: at, style: 'wild' }).cornerMargin > rivalSkill({ rating: at, style: 'clean' }).cornerMargin);
-  assert.ok(rivalSkill({ rating: at, style: 'slip' }).draftPull > 1 && rivalSkill({ rating: at, style: 'drift' }).draftPull === 1);
-});
-
 test('the rival launch: a better rival nails the PERFECT slot more often', () => {
   let seed = 12345;
   const random = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed + 0.5) / 4294967296; };
@@ -552,7 +364,7 @@ test('the rival launch: a better rival nails the PERFECT slot more often', () =>
   assert.ok(rates[1] > 0.12 && rates[1] < 0.32, `C ${rates[1]}`);
   assert.ok(rates[4] > 0.4 && rates[4] < 0.62, `S ${rates[4]}`);
   // A starter (R218) is far surer than its rating alone.
-  const starter = rivalById('racer-v');
+  const starter = RIVALS.find(driver => driver.style === 'launch')!;
   assert.equal(starter.style, 'launch');
   assert.ok(launchSpread(starter) < 0.6 * launchSpread({ rating: starter.rating, style: 'grip' }));
 });

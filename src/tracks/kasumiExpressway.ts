@@ -49,7 +49,7 @@ export const KASUMI_EXPRESSWAY: CircuitConfig = {
     ['east-gate', 'Kasumi East Gate', '霞東口', LENGTH - 8400],
   ]),
   track: () => (track ??= createTrack({ start: START, end: END, step: 2, heading: pieceHeading(START, END, pieces, 64), elevation })),
-  defaultTime: 'night',
+
   trafficScale: 0.83,
   timeScale: { start: 0.8, bonus: 0.78 },
   startBanner: ['KASUMI EXPRESSWAY', 'MARKET ON-RAMP'],

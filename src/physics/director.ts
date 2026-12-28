@@ -8,7 +8,7 @@
  * curvature (positive bends right).
  */
 import { DRIFT_KICK, type DriftEntryKind, type DriftPhase } from '../game';
-import { COMMON, type HandlingConfig } from './handling';
+import { COMMON, gripAt, slideAt, type HandlingConfig } from './handling';
 
 export interface DirectorInput {
   dt: number;
@@ -23,6 +23,8 @@ export interface DirectorInput {
   edgeExtra?: number;
   /** Smoothed wheel −1..1 (right-positive). */
   steering: number;
+  /** The wheel as the driver holds it now: letting go is felt at once, not when the smoothing gets there (R410). */
+  wheel?: number;
   throttle: number;
   brake: number;
   /** Rules: a drift is active / its side / how it was started. */
@@ -72,11 +74,16 @@ const smoothstep = (a: number, b: number, value: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Steering into the slide (a = side × wheel) mapped to the target drift angle magnitude. */
-export function targetAngle(handling: HandlingConfig, into: number): number {
+/**
+ * Steering into the slide (a = side × wheel) mapped to the target drift angle magnitude. The bend itself opens it
+ * further (`bend`: curvature toward the slide's side, 1/m; R410): a hairpin is taken almost broadside, and the nose
+ * comes back by itself as the road straightens. So does high speed.
+ */
+export function targetAngle(handling: HandlingConfig, into: number, bend = 0, speed = 0): number {
   if (into < COMMON.neutralBand) return handling.betaNeutral;
   const t = Math.pow(clamp((into - COMMON.neutralBand) / (1 - COMMON.neutralBand), 0, 1), 0.8);
-  return handling.betaMin + (handling.betaMax - handling.betaMin) * t;
+  return handling.betaMin + (handling.betaMax - handling.betaMin) * t
+    + (0.4 + 0.6 * t) * (COMMON.tightAngle * smoothstep(COMMON.tightFrom, COMMON.tightFull, bend) + COMMON.fastAngle * smoothstep(COMMON.fastFrom, COMMON.fastFull, speed));
 }
 
 function kickFor(handling: HandlingConfig, speed: number, kind: DriftEntryKind): number {
@@ -122,11 +129,12 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
 
   const side = director.side || Math.sign(beta) || 1;
   const into = side * input.steering;
+  const angle = targetAngle(handling, into, side * input.curvatureAhead, speed);
 
   // 2. Exit and recapture.
-  director.neutralTime = Math.abs(input.steering) < COMMON.neutralBand ? director.neutralTime + dt : 0;
+  director.neutralTime = Math.abs(input.wheel ?? input.steering) < COMMON.neutralBand ? director.neutralTime + dt : 0;
   director.offThrottleTime = input.throttle < 0.1 ? director.offThrottleTime + dt : 0;
-  director.brakeTime = input.brake > 0.6 ? director.brakeTime + dt : 0;
+  director.brakeTime = input.brake > COMMON.brakeInSlide ? director.brakeTime + dt : 0;
   // Exits only once settled: right after an entry or transfer the smoothed wheel still points the old way.
   if (director.phase === 'entry' && absBeta >= COMMON.spinLimitAngle) setPhase(director, 'recovery');
   if (director.phase === 'drift') {
@@ -140,8 +148,7 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
     setPhase(director, 'drift');
   }
   if (director.phase === 'entry') {
-    const goal = targetAngle(handling, into);
-    if (director.phaseTime >= COMMON.entryTime || absBeta >= goal * 0.8) setPhase(director, 'drift');
+    if (director.phaseTime >= COMMON.entryTime || absBeta >= angle * 0.95) setPhase(director, 'drift');
   }
 
   // 3. Drift law: PD on the drift angle plus the carve law for the direction of travel.
@@ -149,7 +156,7 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
   let targetBeta = 0;
   let gains = handling.drift;
   if (director.phase === 'entry' || director.phase === 'drift') {
-    targetBeta = side * targetAngle(handling, into);
+    targetBeta = side * angle;
     gains = director.phase === 'entry' ? handling.entry : handling.drift;
   } else if (director.phase === 'recovery') {
     gains = { omega: director.counter ? handling.recoveryCounterOmega : handling.recoveryNeutralOmega, zeta: COMMON.recoveryZeta };
@@ -165,14 +172,18 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
   const edge = Math.abs(input.lateral) > edgeStart ? -Math.sign(input.lateral) * COMMON.edgeGain * (Math.abs(input.lateral) - edgeStart) : 0;
   // Line control while sliding: more wheel than the pivot tightens the line, less opens it; neutral holds it.
   const lineSteer = director.phase === 'recovery' || into < COMMON.neutralBand ? 0 : into - COMMON.carvePivot;
-  const courseGoal = side * COMMON.carveSteerAngle * lineSteer + edge;
-  const driftLimit = handling.driftAccel / Math.max(speed, 1);
+  // R410: a key held down all the way brings the car to the inside of the bend and leaves it there, instead of into the rail.
+  const room = lineSteer > 0 ? 1 - smoothstep(edgeStart - COMMON.insideRoom, edgeStart - 0.4, side * input.lateral) : 1;
+  const courseGoal = side * COMMON.carveSteerAngle * lineSteer * room + edge;
+  const driftLimit = slideAt(handling, speed) / Math.max(speed, 1);
+  const wide = -side * input.lateral - edgeStart;
+  const caught = driftLimit * (1 + COMMON.edgeCatch * clamp(wide / COMMON.edgeCatchWidth, 0, 1));
   const carveDemand = share * speed * input.curvatureAhead + handling.carveGain * (courseGoal - input.courseOffset);
-  const driftCourse = clamp(carveDemand, -driftLimit, driftLimit);
+  const driftCourse = clamp(carveDemand, -caught, caught);
   const driftYaw = kp * (targetBeta - beta) + kd * (driftCourse - yawRate);
 
   // 4. Grip law: yaw rate follows the wheel within the grip budget; the course aligns with the body.
-  const gripAccel = handling.gripAccel * (input.gripScale ?? 1);
+  const gripAccel = gripAt(handling, speed) * (input.gripScale ?? 1);
   const gripCap = Math.min(speed * Math.tan(COMMON.maxSteerAngle) / handling.wheelbase, COMMON.understeerAssist * gripAccel / Math.max(speed, 1));
   // Arcade alignment (courseOffset > 0: the road points left of the path). A released wheel steers back
   // parallel to the road; steering back toward the road's direction gets that alignment on top of the wheel
@@ -192,7 +203,8 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
   if (director.phase === 'entry') director.lambda = Math.min(1, director.lambda + COMMON.lambdaRise * dt);
   else if (director.phase === 'drift') director.lambda = Math.min(1, director.lambda + COMMON.lambdaRise * dt);
   else if (director.phase === 'recovery') {
-    director.lambda = Math.min(director.lambda, smoothstep(COMMON.recoveryLow, COMMON.recoveryHigh, absBeta));
+    const swing = Math.hypot(beta, (yawRate - driftCourse) / gains.omega);
+    director.lambda = Math.min(director.lambda, smoothstep(COMMON.recoveryLow, COMMON.recoveryHigh, swing));
     if (director.lambda <= 1e-3 && director.phaseTime > 0.1) { setPhase(director, 'grip'); director.lambda = 0; director.side = 0; }
   } else director.lambda = Math.max(0, director.lambda - COMMON.lambdaRise * dt);
   const lambda = sliding ? director.lambda : 0;
@@ -200,6 +212,6 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
   const yawAccelLimit = COMMON.maxYawAccel + (1 - lambda) * (COMMON.gripMaxYawAccel - COMMON.maxYawAccel);
   output.yawAccel = clamp(lambda * driftYaw + (1 - lambda) * gripYaw, -yawAccelLimit, yawAccelLimit);
   output.courseRate = lambda * driftCourse + (1 - lambda) * gripCourse;
-  output.scrub = lambda * COMMON.scrubGain * Math.max(0, Math.abs(carveDemand) - driftLimit) * speed;
+  output.scrub = lambda * Math.min(COMMON.scrubMax, COMMON.scrubGain * Math.max(0, Math.abs(carveDemand) - driftLimit) * speed);
   return output;
 }

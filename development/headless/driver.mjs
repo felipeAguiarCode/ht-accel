@@ -123,7 +123,7 @@ export async function openGame({ url = DEFAULT_URL, outDir, width = 1280, height
     },
     /** Call window.__rossoDebug.<method>(...args) (needs ?debug). */
     debug: (method, ...args) => evaluate(`window.__rossoDebug.${method}(${args.map(arg => JSON.stringify(arg) ?? 'undefined').join(', ')})`),
-    /** The menu screen shown (title, mode, track, course, maker, car, setup…). */
+    /** The menu screen shown (title, mode, track, course, car, setup…). */
     screen: () => evaluate(`document.getElementById('garage')?.dataset.screen ?? null`),
     down: code => key('keyDown', code),
     up: code => key('keyUp', code),
@@ -196,14 +196,15 @@ export async function waitForRaceStart(game) {
  * From the title to a race on `circuit` (free run by default): insert a coin, confirm through the menus to the setup,
  * confirm the transmission, skip the loading screen (tests only) and wait for the green light.
  */
-export async function startRace(game, { circuit = 'coast', course = 'free', gameType = 'challenge', driver = 'TESTE', extra = {} } = {}) {
+export async function startRace(game, { circuit = 'forja-solar', course = 'free', gameType = 'challenge', driver = 'TESTE', extra = {} } = {}) {
   await game.sleep(1000);
   await withStorage(game, { 'rosso-circuit': circuit, 'rosso-course': course, 'rosso-driver-name': driver, 'rosso-game-type': gameType, ...extra });
   await game.waitFor(state => state.assetsReady, 90000);
   await game.sleep(2500);
   await game.press('Enter', 900);
   await game.press('Enter', 1800);
-  for (let i = 0; i < 10; i++) {
+  // By the clock, not by key count: the car screen ignores ENTER until its model is loaded, slow on a busy machine.
+  for (const until = Date.now() + 75000; Date.now() < until;) {
     const screen = await game.screen();
     if (screen === 'setup') break;
     if (screen === 'variant') {
@@ -211,7 +212,7 @@ export async function startRace(game, { circuit = 'coast', course = 'free', game
       await game.sleep(1200);
       continue;
     }
-    await game.press('Enter', screen === 'maker' ? 2800 : 2200);
+    await game.press('Enter', 2200);
   }
   if (await game.screen() !== 'setup') throw new Error(`did not reach the setup screen (at ${await game.screen()})`);
   await game.press('Enter', 100);
@@ -221,7 +222,8 @@ export async function startRace(game, { circuit = 'coast', course = 'free', game
     if (state.loading) await game.debug('skipLoading');
     await game.sleep(200);
   }
-  return game.waitFor(state => state.mode === 'race', 30000);
+  // Counts from the countdown mode, which already runs under the loading screen: long enough for a busy machine.
+  return game.waitFor(state => state.mode === 'race', 75000);
 }
 
 /** Move both cars in the same animation frame so a photographic stop cannot end a point-to-point duel. */

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
-import { CAMERA_PRESETS, CRASH_CAM, coverShotFor, crashShotFor, createChaseRig, type ChaseInput, twoWheelRoll } from '../src/render/camera.ts';
+import { CAMERA_PRESETS, DEFAULT_CAMERA, coverShotFor, createChaseRig, type ChaseInput, twoWheelRoll } from '../src/render/camera.ts';
 import { CARS, collide, createGame } from '../src/game.ts';
-import { crashTitle } from '../src/ui/crashCam.ts';
 
 const right = (yaw: number) => new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
 
@@ -24,6 +24,15 @@ function simulate(slip: number, drifting: boolean, seconds: number, preset = 0) 
   const relative = camera.position.clone().sub(position);
   return { camera, rig, position, relative, side: relative.dot(right(yaw)), screen: position.clone().project(camera) };
 }
+
+test('R399: every race starts on the ALTA camera, whatever the last one ended on', () => {
+  assert.equal(DEFAULT_CAMERA, 'high');
+  assert.equal(CAMERA_PRESETS.find(preset => preset.id === DEFAULT_CAMERA)?.label, 'ALTA');
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const start = main.slice(main.indexOf('function startRace('));
+  assert.match(start.slice(0, start.indexOf('\n}\n')), /setCameraMode\(DEFAULT_CAMERA_MODE\)/);
+  assert.doesNotMatch(main, /rosso-camera-id/, 'no camera is carried over from another session');
+});
 
 test('drift cinematic: camera swings low and close to the OUTSIDE, car framed in the lower outside corner', () => {
   const grip = simulate(0, false, 2);
@@ -174,29 +183,12 @@ test('two-wheel driving tips the view a little toward the side the car leans ont
   assert.ok(Math.abs(cornerTilt(0, 0, 0, 1)) < 1e-6);
 });
 
-test('R199: crash shots come from random angles around the cars, never the chase view from behind', () => {
-  const shots = Array.from({ length: 400 }, (_, i) => crashShotFor(i / 400 + 0.0013));
-  for (const shot of shots) {
-    assert.ok(Math.abs(shot.angle) <= Math.PI - CRASH_CAM.behind + 1e-9, `angle ${shot.angle} is in the chase cone`);
-    assert.ok(shot.range >= CRASH_CAM.range[0] && shot.range <= CRASH_CAM.range[1]);
-    assert.ok(shot.fov >= CRASH_CAM.fov[0] && shot.fov <= CRASH_CAM.fov[1]);
-    assert.ok(shot.height >= CRASH_CAM.low[0] && shot.height <= CRASH_CAM.high[1]);
-    assert.ok(Math.abs(shot.roll) <= CRASH_CAM.roll);
-  }
-  // Spread all around: ahead, both sides and the rear three-quarters, low and high.
-  const bins = new Set(shots.map(shot => Math.floor((shot.angle + Math.PI) / (Math.PI / 4))));
-  assert.ok(bins.size >= 7, `angle bins ${[...bins]}`);
-  assert.ok(shots.some(shot => shot.height > CRASH_CAM.high[0]) && shots.some(shot => shot.height < CRASH_CAM.low[1]));
-  assert.deepEqual(crashShotFor(0.42), crashShotFor(0.42), 'same seed, same shot');
-  assert.ok(CRASH_CAM.minSpeed === 150 && CRASH_CAM.timeScale <= 0.3 && CRASH_CAM.seconds >= 1.5 && CRASH_CAM.cooldown > 0);
-});
 
-test('R199: a collision reports the speed of the hit (before the crash slows the car) for the crash camera', () => {
+test('a collision reports the speed of the hit before the car loses speed', () => {
   const state = createGame(CARS[0].id, 'manual');
   state.status = 'running';
   state.speed = 243;
   const [event] = collide(state, 'traffic', 1);
   assert.equal(event.speed, 243);
   assert.ok(state.speed < 243, 'the hit still costs speed');
-  assert.deepEqual(crashTitle(243.4), { title: 'CRASH!', detail: '243 KM/H · クラッシュ' });
 });

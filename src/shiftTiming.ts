@@ -15,8 +15,8 @@ const classicManual = new Set([
 ]);
 
 /** Arcade torque-interruption times (s). The player's input mode only determines who requests the shift. */
-export function shiftTiming(car: Pick<CarConfig, 'id' | 'taxiBase' | 'brand' | 'gears' | 'shiftRpm' | 'redline'>) {
-  const model = car.taxiBase ?? car.id;
+export function shiftTiming(car: Pick<CarConfig, 'id' | 'brand' | 'gears' | 'shiftRpm' | 'redline'>) {
+  const model = car.id;
   // Give each car its own small offset within its gearbox family. The same car keeps its feel in a duel.
   let hash = 2166136261;
   for (const char of car.id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);

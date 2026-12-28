@@ -75,7 +75,7 @@ export const C1_INNER: CircuitConfig = {
   place: 'TOKYO · JAPAN',
   text: 'Start above Shiba Park, follow the Nihonbashi River and dive beneath Chiyoda before the run back to Minato. Map © OpenStreetMap contributors.',
   accent: '#58c7a9',
-  defaultTime: 'day',
+
   pointToPointOnly: true,
   stages: stagesByLength([
     ['shiba', 'Shiba Park', '芝公園', 2110],

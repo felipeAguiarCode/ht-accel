@@ -149,7 +149,7 @@ test('R292: the wind tunnel on screen: a radial blur that reaches further in tha
   const post = read('render', 'post.ts');
   assert.match(post, /uniform float uDraft;/);
   assert.match(post, /speed\.uniforms\.uDraft\.value = Math\.min\(1, Math\.max\(0, frame\.draft \?\? 0\)\)/);
-  assert.match(read('renderer.ts'), /draft: mode === 'race' && !crash \? state\.draft \?\? 0 : 0,/);
+  assert.match(read('renderer.ts'), /draft: mode === 'race' \? state\.draft \?\? 0 : 0,/);
 });
 
 test('R292: in the draft the view widens a little and the air buffets it; it eases back out', () => {
@@ -216,7 +216,7 @@ test('R292: wired for both cars, the counter in every mode (CHALLENGE and duel),
   assert.match(renderer, /rivalWake\.update\(mode === 'paused' \? 0 : dt, racing \? s\.draft \?\? 0 : 0, s\.speed, camera\)/);
   const main = read('main.ts');
   assert.match(main, /const draftMeter = createDraftMeter\(getElement\('hud'\), getElement\('viewport'\)\);/);
-  assert.match(main, /draftMeter\.update\(\{ run: skillChain\.draft, charge: state\.draft \?\? 0, active: mode === 'race' && crashLeft === 0, blur: quality !== 'low' \}/);
+  assert.match(main, /draftMeter\.update\(\{ run: skillChain\.draft, charge: state\.draft \?\? 0, active: mode === 'race', blur: quality !== 'low' \}/);
   assert.match(main, /skillChain = createSkillChain\(\);\n {2}draftMeter\.reset\(\);/);
   assert.doesNotMatch(read('ui', 'battleHud.ts'), /bh-slip/);
   assert.doesNotMatch(readFileSync(resolve(root, 'styles', 'battle.css'), 'utf8'), /bh-slip/);

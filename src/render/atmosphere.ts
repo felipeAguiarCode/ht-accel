@@ -1,51 +1,21 @@
-/**
- * Time of day: night (the default), day (a sunny run that warms up toward the end) or a
- * day → night run (stages 1–2 day, stage 3 golden hour, dusk on the cliffs of stage 4, night at the cape).
- *
- * `getDayPhase` turns the setting and the race distance into two factors (warmth, night); `getAtmosphere`
- * blends three palettes (day, sunset, night) into everything the renderer and the world need: sky, fog,
- * lights, sea, clouds, smoke, bloom/glare and the street lamps / car lights level.
- */
+/** Palettes of the sky and the light: daylight that warms along the longer courses, and those of the three kingdoms (R403). */
 import * as THREE from 'three';
+import type { CircuitId } from '../circuits';
+import type { SkyPictures } from './hdri/panorama';
 
-export type TimeOfDay = 'night' | 'day' | 'cycle';
-export const TIMES_OF_DAY: readonly TimeOfDay[] = ['night', 'day', 'cycle'];
-export type LightingChoice = 'circuit' | TimeOfDay;
-export const TIME_OF_DAY_LABELS: Record<TimeOfDay, string> = { night: 'NOITE', day: 'DIA', cycle: 'DIA → NOITE' };
-export const DEFAULT_TIME_OF_DAY: TimeOfDay = 'night';
 /** Low over the water on the coastal straight, high enough to light the road over a crest. */
 export const SKY_SUN = new THREE.Vector3(-0.46, 0.36, 0.88).normalize();
-
-export function parseTimeOfDay(value: string | null | undefined): TimeOfDay {
-  return TIMES_OF_DAY.includes(value as TimeOfDay) ? value as TimeOfDay : DEFAULT_TIME_OF_DAY;
-}
-
-export interface DayPhase {
-  /** 0..1 golden-hour warmth. */
-  warmth: number;
-  /** 0..1 night. */
-  night: number;
-}
-
-const smooth = THREE.MathUtils.smoothstep;
-
-export function getDayPhase(time: TimeOfDay, distance: number, raceLength = 17500): DayPhase {
-  if (time === 'night') return { warmth: 0, night: 1 };
-  if (time === 'day') return { warmth: smooth(distance, 9000, 16500) * 0.52, night: 0 };
-  const progress = distance / raceLength;
-  return { warmth: smooth(progress, 0.30, 0.50), night: smooth(progress, 0.60, 0.76) };
-}
 
 export interface Atmosphere {
   skyTop: THREE.Color;
   skyHorizon: THREE.Color;
   /** Resolved circuit sky for reflection, including the night palette and horizon haze. */
-  waterSky?: { top: THREE.Color; horizon: THREE.Color };
+  waterSky?: { top: THREE.Color; horizon: THREE.Color; pictures?: SkyPictures };
   /** Low band over the horizon: afterglow at sunset, the coast's neon haze at night. */
   skyGlow: THREE.Color;
   glow: number;
   sunDisk: number;
-  moonDisk: number;
+  /** Stars, the band of the galaxy and the moon: 0 by day, 1 in a clear night (R403). */
   stars: number;
   fog: THREE.Color;
   fogNear: number;
@@ -79,8 +49,8 @@ const rgb = (r: number, g: number, b: number) => new THREE.Color().setRGB(r, g, 
 const hex = (value: string) => new THREE.Color(value);
 
 const DAY: Atmosphere = {
-  skyTop: rgb(0.14, 0.56, 0.76), skyHorizon: rgb(0.69, 0.86, 0.86), skyGlow: rgb(1, 0.83, 0.56), glow: 0,
-  sunDisk: 1, moonDisk: 0, stars: 0,
+  skyTop: rgb(0.095, 0.43, 0.80), skyHorizon: rgb(0.64, 0.84, 0.93), skyGlow: rgb(1, 0.83, 0.56), glow: 0,
+  sunDisk: 1, stars: 0,
   fog: hex('#b5d5d5'), fogNear: 240, fogFar: 1450,
   hemiSky: hex('#f3faff'), hemiGround: hex('#a28e78'), hemi: 1.75,
   key: rgb(1, 0.91, 0.75), keyIntensity: 2.6, environment: 0.6,
@@ -93,7 +63,7 @@ const DAY: Atmosphere = {
 
 const SUNSET: Atmosphere = {
   skyTop: rgb(0.22, 0.3, 0.56), skyHorizon: rgb(1, 0.6, 0.36), skyGlow: rgb(1, 0.42, 0.24), glow: 0.55,
-  sunDisk: 1, moonDisk: 0, stars: 0,
+  sunDisk: 1, stars: 0,
   fog: hex('#e6ad8a'), fogNear: 200, fogFar: 1300,
   hemiSky: hex('#ffe0c4'), hemiGround: hex('#776670'), hemi: 1.5,
   key: rgb(1, 0.7, 0.44), keyIntensity: 2.4, environment: 0.45,
@@ -103,16 +73,67 @@ const SUNSET: Atmosphere = {
   bloomStrength: 0.35, bloomThreshold: 1.25, glare: 0.9, glareColor: hex('#ffad6a'), lamps: 0.3,
 };
 
-const NIGHT: Atmosphere = {
-  skyTop: rgb(0.004, 0.006, 0.03), skyHorizon: rgb(0.06, 0.03, 0.13), skyGlow: rgb(0.42, 0.07, 0.34), glow: 0.9,
-  sunDisk: 0, moonDisk: 1, stars: 1,
-  fog: hex('#17122f'), fogNear: 90, fogFar: 1150,
-  hemiSky: hex('#8198c0'), hemiGround: hex('#39364b'), hemi: 1.22,
-  key: hex('#cadaff'), keyIntensity: 1.26, environment: 0.26,
-  seaDeep: rgb(0.006, 0.018, 0.045), seaShallow: rgb(0.012, 0.035, 0.075), seaFar: rgb(0.06, 0.03, 0.11),
-  glitter: 1, glitterColor: rgb(0.75, 0.82, 1),
-  cloud: hex('#3b3563'), cloudOpacity: 0.5, smoke: hex('#c3c8e2'),
-  bloomStrength: 0.55, bloomThreshold: 1.05, glare: 0.3, glareColor: hex('#c2d2ff'), lamps: 1,
+/** Jungle: a humid morning, the haze of the falls in the third stage, a golden lagoon. */
+const CANOPY: Atmosphere = {
+  ...DAY,
+  skyTop: rgb(0.045, 0.29, 0.80), skyHorizon: rgb(0.54, 0.79, 0.96), skyGlow: rgb(1, 0.87, 0.62), glow: 0.10,
+  fog: hex('#b0d0d8'), fogNear: 150, fogFar: 1380,
+  hemiSky: hex('#eaf8f4'), hemiGround: hex('#7d9a52'), hemi: 1.62,
+  key: rgb(1, 0.92, 0.74), keyIntensity: 2.85,
+  seaDeep: rgb(0.02, 0.27, 0.27), seaShallow: rgb(0.06, 0.52, 0.42), seaFar: rgb(0.50, 0.74, 0.74),
+  cloudOpacity: 0.75,
+};
+const FALLS: Atmosphere = {
+  ...CANOPY,
+  skyTop: rgb(0.065, 0.33, 0.80), skyHorizon: rgb(0.64, 0.85, 0.96),
+  fog: hex('#c0dae2'), fogNear: 95, fogFar: 1180, hemi: 1.74, keyIntensity: 2.7, cloudOpacity: 0.9,
+};
+const LAGOON: Atmosphere = {
+  ...CANOPY,
+  skyTop: rgb(0.13, 0.36, 0.68), skyHorizon: rgb(0.96, 0.80, 0.60), skyGlow: rgb(1, 0.62, 0.30), glow: 0.34,
+  fog: hex('#d9cfa9'), fogNear: 150, fogFar: 1360,
+  hemiSky: hex('#fdeed3'), hemiGround: hex('#8a9152'), hemi: 1.55, key: rgb(1, 0.82, 0.54), keyIntensity: 2.8,
+  seaShallow: rgb(0.12, 0.48, 0.38), glitter: 1, glitterColor: rgb(1, 0.82, 0.50), cloud: hex('#ffeccb'),
+};
+
+/** Over the clouds: thin, very blue air and light coming up from the white below. */
+const ZENITH: Atmosphere = {
+  ...DAY,
+  skyTop: rgb(0.030, 0.205, 0.66), skyHorizon: rgb(0.44, 0.73, 0.97), skyGlow: rgb(1, 0.92, 0.78), glow: 0.08,
+  fog: hex('#bfdcf7'), fogNear: 260, fogFar: 1450,
+  hemiSky: hex('#e6f2ff'), hemiGround: hex('#c9d8ea'), hemi: 1.82, key: rgb(1, 0.95, 0.84), keyIntensity: 2.95, environment: 0.7,
+  cloud: hex('#ffffff'), cloudOpacity: 1,
+};
+const SUNWAY: Atmosphere = {
+  ...ZENITH,
+  skyTop: rgb(0.075, 0.23, 0.62), skyHorizon: rgb(0.99, 0.78, 0.62), skyGlow: rgb(1, 0.56, 0.34), glow: 0.36,
+  fog: hex('#eccfc6'), hemiSky: hex('#ffeede'), hemiGround: hex('#d9c1cb'), hemi: 1.7, key: rgb(1, 0.80, 0.56), keyIntensity: 2.8,
+  cloud: hex('#ffe3cb'), glareColor: hex('#ffc890'),
+};
+
+/** Ice: moonlight on the glacier, then the glow of the lava coming up from the floor of the gorge. */
+const GLACIER: Atmosphere = {
+  ...DAY,
+  skyTop: rgb(0.0055, 0.013, 0.046), skyHorizon: rgb(0.036, 0.080, 0.205), skyGlow: rgb(0.16, 0.34, 0.72), glow: 0.16,
+  sunDisk: 0, stars: 1,
+  fog: hex('#142446'), fogNear: 130, fogFar: 1300,
+  hemiSky: hex('#86aef0'), hemiGround: hex('#4c5f96'), hemi: 1.5, key: rgb(0.58, 0.75, 1), keyIntensity: 2.0, environment: 0.7,
+  seaDeep: rgb(0.01, 0.05, 0.12), seaShallow: rgb(0.03, 0.14, 0.26), seaFar: rgb(0.05, 0.10, 0.20),
+  glitter: 0.4, glitterColor: rgb(0.6, 0.78, 1), cloud: hex('#4c639a'), cloudOpacity: 0.45, smoke: hex('#a9b8d6'),
+  bloomStrength: 0.5, bloomThreshold: 1.0, glare: 0.12, glareColor: hex('#bcd4ff'), lamps: 1,
+};
+const EMBERS: Atmosphere = {
+  ...GLACIER,
+  skyTop: rgb(0.0075, 0.012, 0.038), skyHorizon: rgb(0.105, 0.066, 0.135), skyGlow: rgb(1, 0.30, 0.07), glow: 0.13,
+  fog: hex('#33202f'), fogNear: 120, fogFar: 1260,
+  hemiSky: hex('#8fa6e4'), hemiGround: hex('#d2602c'), hemi: 1.55, keyIntensity: 1.8, cloud: hex('#6a5570'), smoke: hex('#c4aaa8'),
+};
+
+/** What the sky of a circuit is at shares of its course; the others keep the shared daylight. */
+const COURSES: Partial<Record<CircuitId, { length: number; keys: readonly (readonly [share: number, palette: Atmosphere])[] }>> = {
+  'reino-selva': { length: 12480, keys: [[0, CANOPY], [.34, CANOPY], [.50, FALLS], [.66, FALLS], [.86, LAGOON]] },
+  'reino-nuvens': { length: 11920, keys: [[0, ZENITH], [.58, ZENITH], [.90, SUNWAY]] },
+  'reino-gelo': { length: 10560, keys: [[0, GLACIER], [.26, GLACIER], [.46, EMBERS]] },
 };
 
 function mix(a: Atmosphere, b: Atmosphere, t: number, out: Atmosphere): Atmosphere {
@@ -134,16 +155,21 @@ function clone(source: Atmosphere): Atmosphere {
   return out;
 }
 
-/** Reusable output: blends day → sunset by warmth, then → night. */
-export function createAtmosphere(): { get(phase: DayPhase): Atmosphere } {
+/** Reusable lighting values for the current point in a course. */
+export function createAtmosphere() {
   const out = clone(DAY);
-  const warm = clone(DAY);
   return {
-    get(phase) {
-      mix(DAY, SUNSET, THREE.MathUtils.clamp(phase.warmth, 0, 1), warm);
-      return mix(warm, NIGHT, THREE.MathUtils.clamp(phase.night, 0, 1), out);
+    get(distance = 0, circuit?: CircuitId): Atmosphere {
+      const course = circuit && COURSES[circuit];
+      if (course) {
+        const share = distance / course.length, { keys } = course;
+        const next = keys.findIndex(([at]) => at > share);
+        if (next === 0) return mix(keys[0][1], keys[0][1], 0, out);
+        const [from, palette] = keys[next < 0 ? keys.length - 1 : next - 1];
+        if (next < 0) return mix(palette, palette, 0, out);
+        return mix(palette, keys[next][1], THREE.MathUtils.smoothstep(share, from, keys[next][0]), out);
+      }
+      return mix(DAY, SUNSET, THREE.MathUtils.smoothstep(distance, 9000, 16500) * .52, out);
     },
   };
 }
-
-// The moon stands where each circuit's sky puts it (R283, render/skies.ts).

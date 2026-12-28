@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const SPECIES = ['cedar', 'pine', 'cypress', 'birch', 'goldenBirch', 'oak', 'maple', 'cherry', 'weeping', 'palm', 'bentPalm',
   'fern', 'shrub', 'flowers', 'agave', 'reed', 'cattail', 'pampas',
   'spruce', 'larch', 'umbrellaPine', 'aspen', 'willow', 'poplar', 'snowFir', 'snowPine', 'winterBirch', 'snowShrub',
-  'olive', 'fanPalm', 'juniper', 'heather', 'wildflowers'] as const;
+  'olive', 'fanPalm', 'juniper', 'heather', 'wildflowers', 'jungle', 'kapok'] as const;
 export type Species = typeof SPECIES[number];
 
 const tones: Record<Species, readonly string[]> = {
@@ -40,6 +40,8 @@ const tones: Record<Species, readonly string[]> = {
   juniper: ['#253d3c', '#3e5c51', '#678371', '#899c76'],
   heather: ['#453237', '#76565d', '#a37080', '#cc99ad'],
   wildflowers: ['#415443', '#7c914d', '#d5b554', '#e9dec2'],
+  jungle: ['#123b22', '#24632c', '#3f8f35', '#79b843'],
+  kapok: ['#174427', '#2c6d31', '#4d973c', '#93c552'],
 };
 
 function generator(seed: number) {
@@ -165,6 +167,28 @@ function broadleaf(ctx: Ink, species: Species, colors: readonly string[], rand: 
   for (const [x, y, radius] of clusters) leafCluster(ctx, x, y, radius, colors, rand, species === 'maple');
 }
 
+/** Rainforest trees: domes of leaves lit from above; the kapok spreads three of them over a tall pale trunk. */
+function rainforest(ctx: Ink, giant: boolean, colors: readonly string[], rand: Random) {
+  const lean = (rand() - .5) * 18, crown = 128 + lean;
+  polygon(ctx, giant ? '#8b7c66' : '#4a3a2c', [giant ? 112 : 119, 256], [giant ? 144 : 138, 256], [crown + 5, 96], [crown - 5, 96]);
+  if (giant) polygon(ctx, '#a99a80', [119, 256], [126, 256], [crown - 1, 100], [crown - 4, 100]);
+  const domes: [number, number, number, number][] = giant
+    ? [[crown - 66, 92, 58, 27], [crown + 64, 88, 60, 28], [crown - 28, 60, 62, 32], [crown + 30, 52, 60, 34], [crown, 88, 50, 24]]
+    : [[crown - 40, 128, 62, 50], [crown + 42, 122, 60, 52], [crown - 14, 84, 66, 56], [crown + 24, 74, 58, 50], [crown, 142, 72, 42]];
+  for (const [x, y] of domes) stroke(ctx, giant ? '#7a6b57' : '#433426', giant ? 5 : 4, [crown, giant ? 142 : 170], [(crown + x) / 2, (y + (giant ? 142 : 170)) / 2 - 6], [x, y]);
+  for (const [cx, cy, w, h] of domes) for (let i = 0; i < 300; i++) {
+    const theta = rand() * Math.PI * 2, d = Math.sqrt(rand());
+    const x = cx + Math.cos(theta) * d * w, y = cy + Math.sin(theta) * d * h;
+    // The dome catches the light on its upper side, in scallops.
+    const lit = .5 - Math.sin(theta) * d * .62 + (rand() - .5) * .5 + (Math.sin(x * .22) * Math.cos(y * .27)) * .16;
+    ctx.fillStyle = colors[Math.max(0, Math.min(3, Math.floor(lit * 3.9)))];
+    const size = 4.4 + rand() * 6;
+    ctx.beginPath();
+    ctx.ellipse(Math.max(9, Math.min(247, x)), Math.max(9, y), size, size * .72, theta, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function bareBirch(ctx: Ink, colors: readonly string[], rand: Random) {
   for (const stem of [-1, 0, 1]) {
     const base = 128 + stem * 6;
@@ -283,6 +307,7 @@ function drawPlant(ctx: Ink, species: Species, variant: number): void {
   const colors = tones[species];
   if (['cedar', 'pine', 'cypress', 'spruce', 'larch', 'snowFir', 'snowPine'].includes(species)) conifer(ctx, species, colors, rand);
   else if (species === 'winterBirch') bareBirch(ctx, colors, rand);
+  else if (species === 'jungle' || species === 'kapok') rainforest(ctx, species === 'kapok', colors, rand);
   else if (species === 'fanPalm') fanPalm(ctx, colors, rand);
   else if (species === 'palm' || species === 'bentPalm') palm(ctx, species, colors, rand);
   else if (['birch', 'goldenBirch', 'oak', 'maple', 'cherry', 'weeping', 'shrub', 'flowers',

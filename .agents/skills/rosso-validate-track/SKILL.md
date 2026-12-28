@@ -7,7 +7,7 @@ description: Valida uma pista do Rosso Coast antes da entrega ou depois de mudan
 
 Comece quando a pista estiver jogável e todo o cenário estiver carregado. Use a versão de entrega e os modos em que a pista aparece.
 
-1. Confira traçado, largura, faixas, greide, elevação e emendas com os testes da pista e `tests/circuits.test.ts`, `tests/clearance.test.ts` e `tests/speed-effects.test.ts`. Nas bifurcações, inclua `tests/heart-roads.test.ts`.
+1. Confira traçado, largura, faixas, greide, elevação e emendas com os testes da pista e `tests/circuits.test.ts`, `tests/clearance.test.ts` e `tests/speed-effects.test.ts`.
 2. Faça o build e rode as sondagens em Chrome headless.
 
    ```sh
@@ -16,8 +16,7 @@ Comece quando a pista estiver jogável e todo o cenário estiver carregado. Use 
    ```
 
    Passe em `--at` as distâncias das emendas, dos portais, dos ápices mais fechados e dos objetos suspeitos, separadas por vírgulas. A opção refaz uma sondagem mais fina ao redor desses pontos. Leia `track-audit.json` e as imagens dos primeiros achados. O teste compara a superfície visível à altura da pista usada pela física e sonda o espaço de circulação pelas faixas, no centro e junto às bordas.
-3. No Taxi Rush, use `--taxi=true --route=LRRL` com a combinação de lados desejada. Em circuitos de quatro bifurcações, use `LLLL`, `LLLR`, `LLRL`, `RLLR`, `LRRL`, `RRLR`, `RRRL` e `RRRR` para cobrir as duas saídas de cada coluna em cada etapa. Confira a abertura e o encontro de cada variante em velocidade de jogo.
-4. Use `tour` e a câmera deslocada para inspecionar também fora do asfalto. Confira o apoio de árvores, postes, cercas e construções no terreno, a altura das copas, a junção dos portais com o terreno e as extremidades de pontes, taludes e barreiras. Revise a aproximação e a saída de cada ponto. Faça trechos pilotados ou uma volta da IA para confirmar colisões, passagem por portões e comportamento nas mudanças de greide.
-5. Investigue cada achado pelo circuito, metragem, faixa e objeto. Cruze a captura com `src/world/clearance.ts`, `src/world/sceneryClearance.ts`, o traçado e a configuração de colisão. Os vagões do Ghost Line com posição compatível com a colisão aparecem no relatório como `planned`. Verifique visualmente o espaço para contorná-los. Corrija a fonte da colocação ou da malha, repita as sondagens afetadas e registre a cobertura e qualquer ressalva antes de concluir.
+3. Use `tour` e a câmera deslocada para inspecionar também fora do asfalto. Confira o apoio de árvores, postes, cercas e construções no terreno, a altura das copas, a junção dos portais com o terreno e as extremidades de pontes, taludes e barreiras. Revise a aproximação e a saída de cada ponto. Faça trechos pilotados ou uma volta da IA para confirmar colisões, passagem por portões e comportamento nas mudanças de greide.
+4. Investigue cada achado pelo circuito, metragem, faixa e objeto. Cruze a captura com `src/world/clearance.ts`, `src/world/sceneryClearance.ts`, o traçado e a configuração de colisão. Os vagões do Ghost Line com posição compatível com a colisão aparecem no relatório como `planned`. Verifique visualmente o espaço para contorná-los. Corrija a fonte da colocação ou da malha, repita as sondagens afetadas e registre a cobertura e qualquer ressalva antes de concluir.
 
 A distância entre sondas limita o tamanho das falhas detectadas. Para um item estreito ou uma dúvida de alinhamento, reduza o passo ou inclua o ponto em `--at` e confira a captura. A inspeção do apoio dos objetos no solo continua visual.

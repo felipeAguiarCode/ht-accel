@@ -1,5 +1,5 @@
 // title-shot (R341): the title screen's background, captured from the game itself: two cars drifting through a bend at
-// night, seen from ahead. An OUTRUN duel against a drifter; before the bend the rival is put a few metres ahead of the
+// night, seen from ahead. A Race duel against a drifter; before the bend the rival is put a few metres ahead of the
 // player (setGap), the player drives into the bend with the arcade drift entry (wheel turned, brake tap) while the AI
 // rival slides through it its own way; the lens is held ahead of the cars on the road's heading (view `road`), low,
 // looking back between them, every page overlay hidden, and a burst of frames is captured. The frame where both cars
@@ -38,7 +38,7 @@ export default async function titleShot(game, {
   if (use) { await save(String(use)); return; }
   await withStorage(game, { 'rosso-circuit': circuit, 'rosso-point-to-point-circuit': circuit, 'rosso-course': 'free' });
   await game.waitFor(state => state.assetsReady, 90000);
-  await game.debug('battle', { rival, car, rule: 'sp', course: 'free', distance: 'full' });
+  await game.debug('battle', { rival, car, rule: 'grid', course: 'free' });
   for (let i = 0; i < 400; i++) {
     const state = await game.getState();
     if (state.loading) await game.debug('skipLoading');
@@ -60,8 +60,6 @@ export default async function titleShot(game, {
   // The AI rival decides its own slides (its line, the player in its way, its show-off acts): a few runs at the bend,
   // each with another gap, and the best frame of them all.
   for (let run = 0; run < Number(tries); run++) {
-    const sp = await game.debug('battleState');
-    for (const car of [0, 1]) await game.debug('sp', car, sp?.battle?.spMax?.[car] ?? 100);
     await game.down('KeyW');
     await game.debug('view', null);
     await game.debug('teleport', start, Number(kmh), 4, Number(lateral));

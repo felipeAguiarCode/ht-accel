@@ -154,7 +154,6 @@ Audio was chosen and cut from waveforms/spectrograms; nothing was auditioned by 
 - `ui/ui-tick.mp3`: Picked from the Interface Sounds pack as timer tick. (source: `Audio/tick_004.ogg` in Interface Sounds)
 - `ui/ui-start.mp3`: Picked from the Interface Sounds pack as start. (source: `Audio/confirmation_002.ogg` in Interface Sounds)
 - `ui/ui-error.mp3`: Picked from the Interface Sounds pack as error. (source: `Audio/error_006.ogg` in Interface Sounds)
-- `ui/coin-drop.mp3`: Freesound #696745 HQ preview (MP3): a coin pushed into a machine slot, rattling down and landing. The title screen coin drop (R177).
 - `music/course-intro.mp3`: Stereo music jingle, OGG source from the zip. (source: `ogg_Racing Game Finish & Jingle/Course Intro (Jingle).ogg` in Racing Game Finish & Jingle)
 - `music/start-grid.mp3`: Stereo music jingle, OGG source from the zip. (source: `ogg_Racing Game Finish & Jingle/Start Grid (Jingle).ogg` in Racing Game Finish & Jingle)
 - `music/final-lap.mp3`: Stereo music jingle, OGG source from the zip. (source: `ogg_Racing Game Finish & Jingle/Final Lap (Jingle).ogg` in Racing Game Finish & Jingle)

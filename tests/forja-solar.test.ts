@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { circuitForMode } from '../src/circuits';
+import { getCircuit } from '../src/circuits';
 import { orangeTrackLayout } from '../src/procedural/orangeTrack/layout';
 import { createFlatSample, getRoadSample, roadPoint } from '../src/track';
 import { FORJA_SOLAR } from '../src/tracks/forjaSolar';
@@ -31,6 +31,6 @@ test('Forja Solar generates a continuous, repeatable alignment with banked curve
   }
   assert.ok(peakBank > .39 && peakBank < .51);
   assert.ok(peakGrade > .13 && peakGrade < .16);
-  assert.equal(circuitForMode('forja-solar', false).id, 'forja-solar');
-  assert.equal(circuitForMode('forja-solar', 'race').id, 'forja-solar');
+  assert.equal(getCircuit('forja-solar').id, 'forja-solar');
+  assert.equal(getCircuit('monaco').id, 'forja-solar');
 });

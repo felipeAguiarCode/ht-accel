@@ -1,7 +1,6 @@
 import { getCircuit } from '../../src/circuits.ts';
 import { editedGeometry } from '../../src/content/roads.ts';
 import { createFlatSample } from '../../src/track.ts';
-import { createHeartRoad, HEART_STAGE_METRES } from '../../src/heartRoads.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 function svgNode(name, attrs) {
@@ -10,12 +9,10 @@ function svgNode(name, attrs) {
   return node;
 }
 let cached;
-export function mapGeometry(base, edit, route) {
-  const key = JSON.stringify([base.id, edit.segments, edit.bends, edit.checkpoints, route]);
+export function mapGeometry(base, edit) {
+  const key = JSON.stringify([base.id, edit.segments, edit.checkpoints]);
   if (cached?.key === key) return cached;
-  const road = base.areas ? createHeartRoad(base.id, base.id, edit.bends) : null;
-  if (road) road.forks.forEach((f, i) => road.advance(f.chooseAt + 1, route[i] === 'R' ? 4 : -4));
-  const track = road?.track ?? editedGeometry(getCircuit(base.id).track(), edit);
+  const track = editedGeometry(getCircuit(base.id).track(), edit);
   const here = createFlatSample();
   function sample(track, d) {
     track.sampleInto(d, here);
@@ -29,27 +26,20 @@ export function mapGeometry(base, edit, route) {
   ]);
   for (let d = 0; d < base.length; d += 12) marks.add(d);
   const line = [...marks].sort((a, b) => a - b).map((d) => sample(track, d));
-  const branches = (road?.connections ?? []).map((c) => {
-    const path = [];
-    for (let d = c.fork.start; d < Math.min(base.length, c.fork.start + HEART_STAGE_METRES); d += 36)
-      path.push(sample(c.track, d));
-    return path;
-  });
-  cached = { key, track, line, branches };
+  cached = { key, track, line };
   return cached;
 }
 
-export function drawMap(host, base, edit, at, segmentIndex, onMove, route) {
+export function drawMap(host, base, edit, at, segmentIndex, onMove) {
   const svg = svgNode('svg', {
     viewBox: '0 0 640 430',
     role: 'img',
     'aria-label': 'Traçado e perfil de elevação',
   });
   host.replaceChildren(svg);
-  const { line, branches } = mapGeometry(base, edit, route);
-  const extent = [...line, ...branches.flat()];
-  const xs = extent.map((p) => p[1]),
-    zs = extent.map((p) => p[2]),
+  const { line } = mapGeometry(base, edit);
+  const xs = line.map((p) => p[1]),
+    zs = line.map((p) => p[2]),
     ys = line.map((p) => p[3]);
   const minX = Math.min(...xs),
     maxX = Math.max(...xs),
@@ -64,13 +54,6 @@ export function drawMap(host, base, edit, at, segmentIndex, onMove, route) {
     381 - ((p[3] - minY) / Math.max(15, maxY - minY)) * 54,
   ];
   const append = (tag, attrs) => svg.appendChild(svgNode(tag, attrs));
-  for (const path of branches)
-    append('polyline', {
-      points: path.map((p) => map(p).join(',')).join(' '),
-      fill: 'none',
-      stroke: '#738798',
-      'stroke-width': 2,
-    });
   for (const [projection, color, width] of [
     [map, '#202a33', 12],
     [map, '#b9eb77', 4],

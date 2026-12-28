@@ -1,9 +1,4 @@
-/*
- * MIDNIGHT MIAMI DRIFT race HUD, Forza Horizon-like: white type and thin white lines on almost transparent glass,
- * soft shadows instead of ink outlines. One light cyan accent marks what moves (progress bars, the rev arc,
- * the player arrow, small labels); red stays for danger and the red zone, the style rank keeps its tint.
- * Everything sits in the corners and the top band so the car stays clear.
- */
+/* Race HUD */
 .rh {
   --w: #ffffff;
   --w-dim: rgba(255, 255, 255, .66);
@@ -12,11 +7,14 @@
   --glass-strong: rgba(255, 255, 255, .18);
   --glass-line: rgba(255, 255, 255, .34);
   --danger: #ff5a5a;
-  --accent: #4fdcff;
-  --accent-dim: rgba(79, 220, 255, .78);
-  --accent-soft: rgba(79, 220, 255, .38);
-  --accent-glow: 0 0 10px rgba(79, 220, 255, .5);
+  --accent: #cef479;
+  --accent-dim: #d5f69bc9;
+  --accent-soft: #bce86b61;
+  --accent-glow: 0 0 8px #c4ef6461;
   --soft: 0 1px 3px rgba(0, 0, 0, .55), 0 0 14px rgba(0, 0, 0, .22);
+  --rh-edge: clamp(12px, 2.2vw, 36px);
+  --rh-bottom: clamp(12px, 2.5vh, 28px);
+  --rh-map-width: clamp(118px, min(19vw, 25vh), 222px);
   --rh-display: 'Saira', 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --rh-jp: 'Dela Gothic One', 'Saira', sans-serif;
   position: absolute;
@@ -55,16 +53,16 @@
 .rh-stage-text strong { font-size: 20px; font-weight: 700; letter-spacing: 1.5px; white-space: nowrap; text-transform: uppercase; }
 .rh-stage-text small { font-family: var(--rh-jp); font-size: 9px; color: var(--accent-dim); letter-spacing: 2px; margin-top: 3px; }
 .rh-route { position: relative; margin-top: 10px; }
-.rh-route, .bh-route { height: 4px; background: var(--w-faint); border-radius: 2px; }
-.rh-route > span, .bh-route-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); border-radius: 2px; box-shadow: var(--accent-glow); }
-.rh-route i, .bh-route-checkpoints > i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--w-dim); }
+.rh-route { height: 4px; background: var(--w-faint); border-radius: 2px; }
+.rh-route > span { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); border-radius: 2px; box-shadow: var(--accent-glow); }
+.rh-route i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--w-dim); }
 .rh-route b { position: absolute; top: -4px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--w); box-shadow: 0 0 0 3px var(--accent-soft), var(--accent-glow); }
 .rh-route-cap { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.2px; color: var(--w-dim); }
 
-/* ---------- left: mission + corner sign ---------- */
+/* ---------- mission and corner warning ---------- */
 .rh-challenge {
   position: absolute;
-  top: 178px;
+  top: 106px;
   left: 20px;
   width: 250px;
   padding: 8px 12px 9px;
@@ -145,7 +143,7 @@
 .rh-check.pop strong { animation: rh-note-pop .42s cubic-bezier(.2, .9, .25, 1.35) both; }
 .rh-check.pop span, .rh-check.pop small { animation: rh-note-text .38s ease-out both; }
 
-/* Above the navigation handset, following the dash at every viewport size. */
+/* Above the map, following the dash at every viewport size. */
 .rh-np {
   position: absolute;
   left: 0;
@@ -170,57 +168,43 @@
 .rh-np em { font-size: 9px; font-style: normal; opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .rh-np { transform: none; transition: opacity .25s; } }
 
-/* ---------- top-centre: time (cabinet style: dark slanted plate, TIME tab, big italic digits) ---------- */
+/* ---------- race clock ---------- */
 .rh-time {
   position: absolute;
-  top: 10px;
+  top: 15px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  align-items: stretch;
-  height: 70px;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 14px 5px 12px;
+  background: #141a19c9;
+  border-radius: 4px;
+  box-shadow: inset 2px 0 var(--accent);
   line-height: 1;
 }
-.rh-time::before {
-  content: '';
-  position: absolute;
-  inset: 0 -18px 0 -10px;
-  background: linear-gradient(180deg, rgba(4, 6, 10, .82), rgba(12, 14, 20, .72));
-  border-top: 2px solid rgba(255, 176, 0, .9);
-  border-bottom: 2px solid rgba(255, 255, 255, .22);
-  transform: skewX(-14deg);
-}
 .rh-time small {
-  position: relative;
-  align-self: center;
-  margin-right: 12px;
-  padding: 5px 9px 4px 7px;
-  font: italic 900 14px/1 'Saira', 'Barlow Condensed', sans-serif;
-  letter-spacing: 2px;
-  color: #000;
-  background: linear-gradient(180deg, #ffd54a, #ff9a00);
-  transform: skewX(-14deg);
+  font: 700 11px/1 var(--rh-display);
+  letter-spacing: .15em;
+  color: var(--accent);
 }
-.rh-time div { position: relative; display: flex; align-items: baseline; justify-content: center; padding-top: 2px; min-width: 128px; }
+.rh-time div { display: flex; align-items: baseline; justify-content: end; min-width: 88px; }
 .rh-time span, .rh-time em {
-  font-family: 'Saira', 'Barlow Condensed', sans-serif;
-  font-style: italic;
-  font-weight: 900;
-  font-stretch: 112%;
+  font-family: var(--rh-display);
+  font-style: normal;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #ffd23a;
-  text-shadow: 0 0 16px rgba(255, 176, 0, .45), 3px 3px 0 #000;
+  color: var(--w);
 }
-.rh-time span { font-size: 62px; letter-spacing: 0; }
-.rh-time em { font-size: 26px; margin-left: 3px; color: #ffe58a; }
-.rh-time.urgent::before { border-top-color: #ff2f48; }
-.rh-time.urgent small { color: #fff; background: linear-gradient(180deg, #ff5a6e, #c40a22); }
-.rh-time.urgent span, .rh-time.urgent em { color: #ff3b52; text-shadow: 0 0 16px rgba(255, 47, 72, .6), 3px 3px 0 #000; animation: rh-soft-pulse .5s ease-in-out infinite alternate; }
+.rh-time span { font-size: 36px; }
+.rh-time em { font-size: 20px; color: var(--w-dim); }
+.rh-time.urgent { box-shadow: inset 2px 0 var(--danger); }
+.rh-time.urgent :is(small, span, em) { color: var(--danger); }
 
 /* ---------- top-centre under time: skill chain ---------- */
 .rh-chain {
   position: absolute;
-  top: 104px;
+  top: 80px;
   left: 50%;
   width: 380px;
   margin-left: -190px;
@@ -241,7 +225,7 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge) { background: linear-gradient(v
 /* The speed vignette (a full-screen inset shadow) fades on its own layer: drawn once, never redrawn. */
 #speed-vignette { will-change: opacity; }
 .rh-chain-top { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.rh-chain-top strong { font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+.rh-chain-top strong { color: var(--accent); font-size: 36px; font-weight: 750; line-height: 1; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
 .rh-chain[data-tier='2'] .rh-chain-top strong,
 .rh-chain[data-tier='3'] .rh-chain-top strong,
 .rh-chain[data-tier='4'] .rh-chain-top strong { text-shadow: var(--soft), 0 0 18px rgba(255, 255, 255, .45); }
@@ -249,8 +233,8 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge) { background: linear-gradient(v
   padding: 2px 9px 1px;
   font-size: 20px;
   font-weight: 800;
-  color: #06202b;
-  background: linear-gradient(180deg, #ffffff 0%, #c9f4ff 100%);
+  color: #f5f8ed;
+  background: #161e17d9;
   border-radius: 4px;
   box-shadow: 0 0 0 1px var(--accent-soft), var(--accent-glow);
   text-shadow: none;
@@ -355,15 +339,15 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge) { background: linear-gradient(v
 /* ---------- top-right: score ---------- */
 .rh-score { position: absolute; top: 10px; right: 20px; text-align: right; line-height: 1; }
 .rh-score small { display: block; font-size: 11px; font-weight: 600; letter-spacing: 5px; color: var(--accent-dim); }
-.rh-score strong { display: block; margin-top: 3px; font-family: 'DSEG7', 'Saira', sans-serif; font-size: 32px; font-weight: 700; font-style: italic; letter-spacing: 3px; text-shadow: 0 0 14px rgba(255, 225, 77, .28), 2px 2px 0 rgba(8, 6, 18, .85); }
+.rh-score strong { display: block; margin-top: 3px; font-size: 29px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
 
 /* ---------- right: style rank (D → SSS): white with a soft tint of the rank colour ---------- */
 .rh-style {
   --rank-color: #8fb3c9;
   --rank-tint: color-mix(in srgb, var(--rank-color) 32%, #ffffff);
   position: absolute;
-  top: 84px;
-  right: 22px;
+  top: clamp(126px, 24vh, 185px);
+  right: var(--rh-edge);
   width: 230px;
   text-align: right;
   opacity: 0;
@@ -430,115 +414,138 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge) { background: linear-gradient(v
   animation: rh-sss-glint 3.2s ease-in-out infinite;
 }
 
-/* ---------- bottom-left: H-pattern gearbox and portrait GPS ---------- */
-.rh-dash { position: absolute; left: 22px; bottom: 14px; display: flex; flex-direction: column-reverse; align-items: center; gap: clamp(14px, 2.4vh, 24px); }
-.rh-gearbox { position: relative; width: 132px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.rh-gearbox svg { width: 132px; height: 106px; overflow: visible; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); }
-.rh-gate { fill: none; stroke: rgba(255, 255, 255, .82); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-.rh-gate-dot { fill: rgba(10, 12, 18, .5); stroke: rgba(255, 255, 255, .9); stroke-width: 2.4; }
-.rh-gate-num { font: 700 13px 'Saira', 'Barlow Condensed', sans-serif; fill: #ffffff; }
-.rh-knob circle { fill: #e8262e; stroke: #ffffff; stroke-width: 2.6; }
-.rh-knob text { font: 800 14px 'Saira', 'Barlow Condensed', sans-serif; fill: #ffffff; }
-.rh-knob { filter: drop-shadow(0 0 5px rgba(255, 50, 50, .7)); }
-/* Six to eight gears: same box, smaller numerals. */
-.rh-gearbox.dense .rh-gate-num { font-size: 11.5px; }
-.rh-gearbox.dense .rh-knob text { font-size: 12.5px; }
-.rh-gearbox.dense .rh-gate { stroke-width: 2.8; }
-.rh-gearbox-mode { font: italic 800 17px 'Saira', 'Barlow Condensed', sans-serif; letter-spacing: 1px; color: #ff3b3b; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
-/* The lever clunks home: the gate flashes and the box nudges. */
-.rh-gearbox.clunk svg { animation: rh-gear-clunk .24s ease-out; }
-.rh-gearbox.clunk .rh-gate { animation: rh-gate-flash .3s ease-out; }
-@keyframes rh-gear-clunk { 0% { transform: translate(0, 0); } 70% { transform: translate(0, 0); } 82% { transform: translate(1.5px, 1px); } 100% { transform: translate(0, 0); } }
-@keyframes rh-gate-flash { 0% { stroke: #ffffff; } 40% { stroke: #ffd9d9; } 100% { stroke: rgba(255, 255, 255, .82); } }
-/* Portrait navigation handset above the shift gate. */
-.rh-map { position: relative; width: clamp(82px, min(8.4vw, 14.4vh), 132px); aspect-ratio: 1 / 1.95;
-  box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; isolation: isolate;
-  border: 3px solid #24262c; border-radius: 17px; background: #11151c; color: white;
-  box-shadow: 0 0 0 1px #9a9da4, 0 3px 8px #0006; font-family: 'Barlow Condensed',sans-serif; }
-.rh-nav-distance { display: flex; align-items: baseline; justify-content: space-between; padding: 5px 7px 3px; gap: 2px; }
-.rh-nav-distance small { color: #9dd8e8; font-size: 8px; letter-spacing: .06em; }
-.rh-nav-distance b { font-size: 13px; }
-.rh-map canvas { width: 100%; flex: 1; min-height: 0; background: #f4f3ee; }
-.rh-nav-road { padding: 2px 5px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
-  color: #f3edff; background: #402d6a; font-size: 11px; font-weight: 700; }
-.rh-map::after { content: ''; position: absolute; bottom: 2px; left: 36%; width: 28%; height: 2px; border-radius: 2px; background: #fffc; }
-
-/* ---------- bottom-right: tachometer (white, red only in the red zone) ---------- */
-.rh-tach { position: absolute; right: 16px; bottom: 10px; width: 236px; height: 236px; }
-.rh-tach::before {
-  content: '';
+/* Heading-up route map */
+.rh-dash {
   position: absolute;
-  inset: 3%;
-  border-radius: 50%;
-  /* The printed dial covers this disk. Give it a backing without filtering the moving track behind it. */
-  background: rgba(6, 10, 18, .22);
+  left: var(--rh-edge);
+  bottom: var(--rh-bottom);
+  width: var(--rh-map-width);
 }
-.rh-tach svg { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
-.rh-tach-num { font-family: var(--rh-display); font-weight: 600; font-size: 17px; fill: var(--m-ink, rgba(255, 255, 255, .9)); }
-.rh-tach-num.red { fill: var(--m-red, var(--danger)); }
-.rh-tach-num.speed { font-size: 15px; }
-.rh-tach-unit { font-family: var(--rh-display); font-weight: 600; font-size: 9px; letter-spacing: 2px; fill: var(--m-minor, rgba(255, 255, 255, .55)); }
-.rh-tach [data-speed-arc] { filter: drop-shadow(0 0 4px var(--m-arc)); }
+.rh-map { position: relative; }
+.rh-map canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, #18272190 12%, #101913b5 66%, #1018137f 75%);
+  border: 1px solid #d6e6d54d;
+  box-shadow: 0 2px 12px #0d130f4d;
+}
+.rh-nav-distance {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 9px;
+  color: #fff;
+  background: #141d19db;
+  border-radius: 4px;
+  font: 700 clamp(12px, 2vh, 17px) / 1.25 var(--rh-display);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #000, 0 0 4px #000;
+}
+.rh-nav-distance b { font-weight: inherit; }
+.rh-nav-distance i {
+  width: .57em;
+  height: .57em;
+  border: 2px solid var(--accent);
+  border-radius: 50% 50% 50% 12%;
+  transform: translateY(-8%) rotate(-45deg);
+  box-shadow: 0 1px 3px #0b181b;
+}
 
-/* The car's meter (R200): numeral type and back light per meter style; the self-test glow at the start. */
-:is(.rh-tach, .rh-revs) .rh-dial-ink { filter: drop-shadow(0 0 2.5px var(--m-glow, transparent)); }
-:is(.rh-tach, .rh-revs)[data-face='light'] .rh-dial-ink { filter: none; }
-:is(.rh-tach, .rh-revs)[data-font='sport'] :is(.rh-tach-num, .rh-revs-num) { font-family: 'Saira', var(--rh-display); font-style: italic; font-weight: 600; }
-:is(.rh-tach, .rh-revs)[data-font='classic'] :is(.rh-tach-num, .rh-revs-num) { font-family: 'Barlow Condensed', var(--rh-display); font-style: normal; font-weight: 500; }
-:is(.rh-tach, .rh-revs)[data-font='square'] :is(.rh-tach-num, .rh-revs-num) { font-family: 'Barlow Condensed', var(--rh-display); font-style: normal; font-weight: 700; letter-spacing: .5px; }
-.rh-tach[data-font='square'] .rh-tach-readout strong { font-family: 'DSEG7', var(--rh-display); font-style: italic; font-size: 34px; letter-spacing: 1px; }
-.rh-tach[data-font='classic'] .rh-tach-readout strong { font-family: 'Barlow Condensed', var(--rh-display); font-weight: 700; }
-:is(.rh-tach, .rh-revs).waking .rh-dial-ink { animation: rh-meter-wake 1.2s ease-out; }
-@keyframes rh-meter-wake { 0% { opacity: .35; } 30% { opacity: 1; filter: drop-shadow(0 0 6px var(--m-glow, #fff)) brightness(1.35); } 100% { opacity: 1; } }
+/*
+ * The instrument cluster (R400). --g is the dial's diameter: 32.9% of the screen's height, as measured on the
+ * reference; the gear arc and the speed box around it make the whole cluster 1.59 × 1.26 dials.
+ */
+.rh-cluster {
+  --g: clamp(112px, min(32.9vh, 24.7vw), 640px);
+  --g-accent: #ffb31c;
+  position: absolute;
+  right: var(--rh-edge);
+  bottom: var(--rh-bottom);
+  width: calc(var(--g) * 1.59);
+  height: calc(var(--g) * 1.26);
+}
+.rh-cluster[data-meter='race'] { --g-accent: #89e5ef; }
+.rh-revs, .rh-gear, .rh-tach-readout, .rh-rev-lamp, .rh-cluster svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rh-cluster svg { overflow: visible; }
+.rh-cluster text { font-family: var(--rh-display); }
 
-/* Small tachometer at the speedometer's upper-left corner (R186): discreet, the red zone and a shift lamp. */
-.rh-revs { position: absolute; right: 214px; bottom: 148px; width: 118px; height: 118px; }
-.rh-revs::before { content: ''; position: absolute; inset: 5.5%; border-radius: 50%; background: rgba(6, 10, 18, .22); }
-.rh-revs svg { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
-/* R293: each dial in three layers of its own: the printed face (rasterised once), the live parts (lit arc, shift
-   lamp) and the needle with its hub, which the compositor turns around the dial's centre without repainting. The
-   readout's digits get their own layer too, so changing them never redraws the face under them. */
-:is(.rh-tach, .rh-revs) svg { will-change: transform; }
-:is(.rh-tach, .rh-revs) svg:is(.rh-live, .rh-needle) { position: absolute; left: 0; top: 0; }
-:is(.rh-tach, .rh-revs) svg.rh-needle { transform-origin: 50% 50%; filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, .55)); }
-.rh-tach-readout { will-change: transform; }
-.rh-revs-num { font-family: var(--rh-display); font-weight: 600; font-size: 11px; fill: var(--m-ink, rgba(255, 255, 255, .82)); }
-.rh-revs-num.red { fill: var(--m-red, var(--danger)); }
-.rh-revs-unit { font-family: var(--rh-display); font-weight: 600; font-size: 6.5px; letter-spacing: 1px; fill: var(--m-minor, rgba(255, 255, 255, .5)); }
-.rh-revs [data-rpm-arc] { stroke-opacity: .9; }
-.rh-revs.redzone [data-rpm-arc] { stroke: var(--m-red, var(--danger)); stroke-opacity: 1; }
-.rh-revs [data-shift-lamp] { fill: rgba(128, 128, 128, .18); stroke: var(--m-minor, rgba(255, 255, 255, .3)); stroke-width: 1; }
-.rh-revs.shift-now [data-shift-lamp] { fill: #ff4b3b; stroke: #ffd2c8; filter: drop-shadow(0 0 4px #ff3b3b); animation: rh-soft-pulse .25s ease-in-out infinite alternate; }
+.rh-rpm-face { fill: #1a2027d1; stroke: #0b0f14; stroke-width: 2; }
+.rh-rpm-ring { fill: none; stroke: #dfe6ea70; stroke-width: 1; }
+.rh-rpm-red { fill: #e0242e52; }
+.rh-rev-tick { fill: none; stroke: #e9eef0; }
+.rh-rev-tick.minor { stroke-width: 1.7; }
+.rh-rev-tick.major { stroke-width: 4; }
+.rh-rev-tick.red { stroke: #ff3a40; }
+.rh-revs-num { fill: #eef2f3; font-size: 17px; font-weight: 600; }
+.rh-revs-num.red { fill: #ff5157; }
+.rh-revs-unit { fill: #dbe2e5; font-size: 11px; font-weight: 700; letter-spacing: .4px; }
+.rh-revs-power { fill: #ff454c; font-size: 13.5px; font-weight: 800; font-style: italic; }
+.rh-revs-box { fill: #b6bfc4; font-size: 9.5px; font-weight: 700; font-style: italic; }
+.rh-needle, .rh-needle-ghost { fill: #ff1e1a; }
+.rh-needle-ghost:nth-child(1) { opacity: .5; }
+.rh-needle-ghost:nth-child(2) { opacity: .34; }
+.rh-needle-ghost:nth-child(3) { opacity: .2; }
+.rh-needle-ghost:nth-child(4) { opacity: .1; }
+.rh-needle-hub { fill: #0a0c0f; }
+.rh-cluster.perfect .rh-needle { fill: #8df5cf; }
+
+/* The indicators: 0.66 s a blink, a quick rise, held for half of it and a slower fade. */
+.rh-turn { fill: #2f6b3a80; }
+.rh-turn-lit { fill: #35f01e; opacity: 0; }
+.rh-cluster.turn-left [data-side='left'] .rh-turn-lit, .rh-cluster.turn-right [data-side='right'] .rh-turn-lit { animation: rh-indicator .66s linear infinite; }
+@keyframes rh-indicator { 0%, 100% { opacity: 0; } 11%, 64% { opacity: 1; } 88% { opacity: 0; } }
+
+.rh-rev-lamp circle { fill: #6b1a20; }
+.rh-rev-lamp text { fill: #c2333b; font-size: 13px; font-weight: 800; }
+.rh-cluster.rev .rh-rev-lamp circle { fill: #ff2018; stroke: #ff20185c; stroke-width: 6; }
+.rh-cluster.rev .rh-rev-lamp text { fill: #ff5a52; }
+
+/* The gear arc, its black plate (moved by raceGauges.ts) and the transmission tab. */
+.rh-gear-band { fill: #1a20279e; stroke: #e4eaed; stroke-width: 1.8; stroke-linejoin: round; }
+.rh-gear-step { fill: #b8c2c86b; font-size: 16.5px; font-weight: 700; }
+.rh-gear-plate { fill: #0a0c0f; stroke: #f4f7f8; stroke-width: 2; stroke-linejoin: round; }
+.rh-gear-now { fill: #fff; font-size: 24px; font-weight: 800; }
+.rh-trans-tab, .rh-speed-box { fill: #1a2027c4; stroke: #e4eaed; stroke-width: 1.8; stroke-linejoin: round; }
+.rh-cluster .rh-trans, .rh-cluster .rh-speed-unit {
+  fill: #ff9420; font-style: italic; font-weight: 800; paint-order: stroke; stroke: #0a0c0f; stroke-width: 3.4px; stroke-linejoin: round;
+}
+.rh-cluster .rh-trans { font-size: 18px; }
+.rh-cluster .rh-speed-unit { font-size: 16px; }
+.rh-cluster .rh-speed-on, .rh-cluster .rh-speed-off { font: 700 44px 'DSEG7', monospace; }
+.rh-speed-on { fill: var(--g-accent); }
+.rh-speed-off { fill: var(--g-accent); opacity: .13; }
+.rh-cluster.perfect .rh-speed-on { animation: rh-perfect-rev .27s ease-out both; }
+@keyframes rh-perfect-rev { 50% { fill: #fff6d2; } }
+
+.rh-shift {
+  position: absolute;
+  right: 0;
+  bottom: 83%;
+  color: #ffdc89;
+  background: #151c18db;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font: 750 clamp(10px, 1.75vh, 14px) / 1 var(--rh-display);
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+.rh-shift:empty { display: none; }
+.rh-cluster.shift-now .rh-shift { animation: rh-soft-pulse .45s ease-in-out infinite alternate; }
+.rh-cluster.perfect .rh-shift { animation: none; color: #a0f9d8; }
+@media (prefers-reduced-motion: reduce) {
+  .rh-cluster.shift-now .rh-shift, .rh-cluster.perfect .rh-speed-on { animation: none; }
+  .rh-cluster.turn-left [data-side='left'] .rh-turn-lit, .rh-cluster.turn-right [data-side='right'] .rh-turn-lit { animation: none; opacity: 1; }
+}
 
 /* R183: the stylish rank is hidden unless the player turns it back on (pause menu). */
 .rh.no-style .rh-style { display: none; }
-.rh-tach-readout { position: absolute; left: 0; right: 0; top: 128px; display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.rh-tach-readout strong { font-weight: 700; font-size: 44px; letter-spacing: -1px; font-variant-numeric: tabular-nums; color: var(--m-readout, var(--w)); }
-.rh-tach-readout small { font-size: 10px; font-weight: 600; letter-spacing: 3px; color: var(--m-minor, var(--w-dim)); margin-top: 2px; text-transform: uppercase; }
-/* Light faces (white, silver, racing): dark readout without the dark halo. */
-.rh-tach[data-face='light'] .rh-tach-readout strong, .rh-tach[data-face='light'] .rh-tach-readout small { text-shadow: none; }
-.rh-gear {
-  position: absolute;
-  top: -50px;
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 1px 9px 2px;
-  border: 1.5px solid rgba(255, 255, 255, .6);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, .1);
-}
-.rh-gear b { font-weight: 700; font-size: 26px; }
-.rh-gear span { font-size: 9px; font-weight: 600; letter-spacing: 1px; color: var(--w-dim); }
-.rh-tach.shift-now .rh-gear { border-color: var(--w); background: rgba(255, 255, 255, .26); }
-.rh-tach.redzone .rh-gear { border-color: var(--danger); }
-.rh-tach[data-face='light'] .rh-gear { color: var(--m-readout); border-color: rgba(0, 0, 0, .55); background: rgba(0, 0, 0, .06); text-shadow: none; }
-.rh-tach[data-face='light'] .rh-gear span { color: var(--m-minor); }
-:is(.rh-tach, .rh-revs)[data-face='light'] svg text { text-shadow: none; }
-.rh-tach[data-face='light'].shift-now .rh-gear { border-color: var(--m-red); background: rgba(0, 0, 0, .12); }
-.rh-shift { position: absolute; left: 0; right: 0; top: -16px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 3px; }
-.rh-tach.shift-now .rh-shift { animation: rh-soft-pulse .5s ease-in-out infinite alternate; }
-.rh-shift.perfect { animation: none; text-shadow: var(--soft), 0 0 12px rgba(255, 255, 255, .8); }
 
 /* ---------- animations (soft: no flashing) ---------- */
 @keyframes rh-soft-pulse { from { opacity: 1; } to { opacity: .45; } }
@@ -586,9 +593,7 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge) { background: linear-gradient(v
 @keyframes rh-sss-beat { 0%, 100% { transform: skewX(-8deg) scale(1); } 50% { transform: skewX(-8deg) scale(1.04); } }
 @keyframes rh-sss-glint { 0%, 50%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); } 66% { opacity: 1; transform: scale(1) rotate(45deg); } 82% { opacity: 0; transform: scale(.6) rotate(90deg); } }
 
-/* ---------- drift calls (R202): a word now and then in a long drift, in the Wangan cabinets' type ----------
-   Heavy italic, gold chrome with a black outline (the louder lines in the cabinets' blue chrome), an amber tab with
-   the Japanese line. On the inside of the drift, clear of the skill chain, the car and the gauges. */
+/* Race and drift callouts */
 .rh-call { position: absolute; top: 52%; left: 26%; --dir: -1; opacity: 0; visibility: hidden; transform: translate(-50%, -50%); pointer-events: none; z-index: 2; }
 .rh-call[data-side='right'] { left: 74%; --dir: 1; }
 .rh-call-burst { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; transform: skewX(-12deg) rotate(calc(var(--dir) * -4deg)); }
@@ -610,78 +615,42 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge) { background: linear-gradient(v
   clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
   z-index: -1;
 }
+.rh-call {
+  --call-accent: #ffb524;
+  --call-dark: #842606;
+}
+.rh-call[data-tone='blue'] { --call-accent: #76e8ff; --call-dark: #103d91; }
+.rh-call[data-tone='red'] { --call-accent: #ff7660; --call-dark: #8c2134; }
+.rh-call[data-tone='king'] { --call-accent: #ffc448; --call-dark: #722147; }
 .rh-call b {
   display: block;
-  font: italic 900 clamp(32px, 4.4vw, 62px) / .95 'Saira', 'Barlow Condensed', sans-serif;
-  font-stretch: 118%;
-  letter-spacing: .02em;
+  font: italic 900 clamp(28px, 4.25vw, 62px) / .98 'Barlow Condensed', 'Saira', sans-serif;
+  letter-spacing: .045em;
   white-space: nowrap;
-  background: linear-gradient(180deg, #fffbe0 0%, #ffe066 34%, #ffb300 50%, #ff8a00 54%, #ffd23a 74%, #fff4b8 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: none;
-  -webkit-text-stroke: 2px var(--call-outline, #140900);
+  color: #fff8e5;
+  -webkit-text-stroke: 4px #10243a;
   paint-order: stroke fill;
-  filter: drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 var(--call-radius, 16px) var(--call-glow, rgba(255, 160, 0, .5)));
+  filter: drop-shadow(2px 3px 0 var(--call-dark)) drop-shadow(0 0 2px var(--call-accent));
 }
-.rh-call small {
-  padding: 2px 12px 3px;
-  font: 400 clamp(12px, 1.25vw, 16px) / 1.1 var(--rh-jp);
-  letter-spacing: .22em;
-  color: #1a1000;
-  text-shadow: none;
-  background: linear-gradient(180deg, #ffd54a, #ff9a00);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, .55);
+.rh-call-burst::before {
+  inset: 19% -18% -9%;
+  height: auto;
+  background: linear-gradient(90deg, transparent, var(--call-dark) 24%, #0b223ad6 73%, transparent);
+  border-bottom: 3px solid var(--call-accent);
 }
 .rh-call.strong b { font-size: clamp(36px, 5vw, 70px); }
-.rh-call[data-tone='blue'] b {
-  background-image: linear-gradient(180deg, #ffffff 0%, #eaf6ff 36%, #86b9ff 49%, #2a64d8 51%, #bfe2ff 70%, #ffffff 100%);
-  --call-outline: #021446;
-  --call-glow: rgba(63, 224, 255, .55);
-  --call-radius: 18px;
-}
-.rh-call[data-tone='blue'] .rh-call-burst::before { background: linear-gradient(90deg, transparent, rgba(63, 180, 255, .3) 30%, rgba(200, 240, 255, .55) 50%, rgba(63, 180, 255, .3) 70%, transparent); }
-.rh-call[data-tone='blue'] small { color: #fff; background: linear-gradient(180deg, #3a8cff, #0b3fb8); }
-/* Red chrome: the duel's bad news (R216). */
-.rh-call[data-tone='red'] b {
-  background-image: linear-gradient(180deg, #fff1ee 0%, #ff9a8a 34%, #ff3b2f 50%, #b8000f 54%, #ff6a55 74%, #ffe2dc 100%);
-  --call-outline: #2a0004;
-  --call-glow: rgba(255, 40, 40, .55);
-}
-.rh-call[data-tone='red'] .rh-call-burst::before { background: linear-gradient(90deg, transparent, rgba(255, 60, 40, .3) 30%, rgba(255, 190, 170, .55) 50%, rgba(255, 60, 40, .3) 70%, transparent); }
-.rh-call[data-tone='red'] small { color: #fff; background: linear-gradient(180deg, #ff4a3a, #a8000c); }
-/* The king's chrome (R353): the line of the drift that reaches ×5 (LET'S GO! since R354…). Platinum into gold
-   into a royal magenta, a violet outline with a gold rim, a gold-and-violet streak and a royal tab; bigger, and it
-   stays 2 s (the size shrinks in src/ui/driftCall.ts when a long line would not fit its side). */
-.rh-call.king b { font-size: clamp(38px, 5.4vw, 78px); letter-spacing: .03em; }
-.rh-call[data-tone='king'] b {
-  background-image: linear-gradient(180deg, #ffffff 0%, #fff3c4 24%, #ffd23a 42%, #ff9a1a 50%, #ff2f8e 54%, #ffb3dc 72%, #fff7e0 100%);
-  --call-outline: #2a0638;
-  filter: drop-shadow(0 0 1px #ffd23a) drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 22px rgba(255, 70, 190, .6));
-}
-.rh-call[data-tone='king'] .rh-call-burst::before {
-  background: linear-gradient(90deg, transparent, rgba(160, 60, 255, .34) 22%, rgba(255, 214, 80, .62) 50%, rgba(255, 60, 170, .34) 78%, transparent);
-  height: 54%;
-  top: 18%;
-}
-.rh-call[data-tone='king'] small {
-  color: #ffe9a8;
-  letter-spacing: .26em;
-  background: linear-gradient(180deg, #7a1fd0, #3b0a78);
-  box-shadow: 0 0 0 2px #ffcf3a, 0 3px 0 rgba(0, 0, 0, .55);
-}
+.rh-call.king b { font-size: clamp(38px, 5.4vw, 78px); }
 .rh-call.king.on { animation-duration: 2s; }
 .rh-call.king.on .rh-call-burst::before { animation-duration: 2s; }
 /* The duel's calls (R216, R256): the same words, motion, slant and places as the drift calls (the sides, at 52%);
    the player's on the left, the rival's on the right, the shared ones on either side in turn. placeDuelCall keeps
    them off the right while the rival's phone is up and off a side a drift word holds; with both taken, the duel
    word stacks above the drift word. */
-.rh-call.duel.stacked { top: 37%; }
 /* The outcome (YOU WIN / YOU LOSE) alone stays in the middle, straight on, before the result splash. */
 .rh-call.duel[data-side='center'] { --dir: 0; top: 34%; left: 50%; }
 .rh-call[data-side='center'] .rh-call-burst { transform-origin: 50% 50%; }
 .rh-call.duel b { font-size: clamp(26px, 3.5vw, 50px); }
+.rh-call.duel:not([data-side='center']) b { font-size: clamp(21px, 2.65vw, 39px); }
 .rh-call.duel.strong b { font-size: clamp(34px, 4.6vw, 64px); }
 .rh-call.on { visibility: visible; animation: rh-call 1.3s cubic-bezier(.2, .7, .2, 1) both; }
 .rh-call.on .rh-call-burst::before { animation: rh-call-streak 1.3s ease-out both; }
@@ -701,13 +670,7 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge) { background: linear-gradient(v
   .rh-check { top: 190px; scale: .85; transform-origin: top right; }
   .rh-chain { top: 96px; }
   .rh-feed { top: 200px; }
-  .rh-tach { width: 190px; height: 190px; }
-  .rh-revs { right: 172px; bottom: 120px; width: 96px; height: 96px; }
-  .rh-tach-readout { top: 110px; }
-  .rh-tach-readout strong { font-size: 30px; }
-  .rh-gear { top: -40px; }
-  .rh-dash { left: 8px; bottom: 8px; transform-origin: bottom left; transform: scale(.72); }
-  .rh-style { top: 70px; transform-origin: top right; scale: .8; }
+  .rh-style { transform-origin: top right; scale: .8; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rh *, .rh *::before, .rh *::after { animation: none !important; transition: none !important; }
@@ -997,67 +960,6 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge) { background: linear-gradient(v
   box-shadow: inset 0 0 110px rgba(70, 175, 255, .28);
   /* Its own layer: the opacity changes every frame and must not repaint the full-screen gradient and shadow. */
   will-change: opacity;
-}
-
-/*
- * R346: the coin slot's notice (src/ui/coinSlot.ts): where no credit counter is on screen (race, pause, a duel's
- * result), a coin put in with the 1 key pops a small CREDIT 03 at the bottom centre, in the cabinet's credit face
- * (white monospace outlined in black, as the menus' counter), with a gold coin; MAX in amber when the box is full.
- * Over every screen, under nothing; it never takes the mouse. The animation is the whole life of the notice (1.9 s).
- */
-.coin-notice {
-  --cu: min(1vh, 1.7778vw);
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--cu) * 2.2);
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--cu) * 1);
-  padding: calc(var(--cu) * .7) calc(var(--cu) * 1.6) calc(var(--cu) * .7) calc(var(--cu) * 1);
-  border-radius: calc(var(--cu) * 3);
-  background: rgba(8, 8, 10, .62);
-  box-shadow: 0 0 0 1px rgba(255, 210, 120, .35), 0 calc(var(--cu) * .4) calc(var(--cu) * 1.6) rgba(0, 0, 0, .45);
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  translate: -50% 0;
-}
-.coin-notice.show { animation: coin-notice-life 1.9s cubic-bezier(.2, .9, .3, 1) both; }
-/* The pause keeps its control pill at the bottom centre: the notice sits above it. */
-body:has(#pause-overlay:not(.hidden)) .coin-notice { bottom: calc(var(--cu) * 9.4); }
-.coin-notice b {
-  font: 700 calc(var(--cu) * 2.4) / 1 'Consolas', 'Lucida Console', 'Courier New', monospace;
-  letter-spacing: .06em;
-  color: #fff;
-  text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000, 0 calc(var(--cu) * .25) 0 #000;
-}
-.coin-notice.full b { color: #ffd200; }
-.coin-notice-coin {
-  flex: none;
-  width: calc(var(--cu) * 2.6);
-  height: calc(var(--cu) * 2.6);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff6c8, #ffc23a 45%, #b87400 100%);
-  box-shadow: inset 0 0 0 calc(var(--cu) * .28) rgba(130, 80, 0, .6), 0 0 calc(var(--cu) * 1.2) rgba(255, 194, 26, .7);
-}
-.coin-notice.show .coin-notice-coin { animation: coin-notice-drop .5s cubic-bezier(.5, 0, .9, .4) both; }
-@keyframes coin-notice-life {
-  0% { opacity: 0; transform: translateY(calc(var(--cu) * 2)) scale(.7); }
-  12% { opacity: 1; transform: translateY(0) scale(1.08); }
-  20% { transform: none; }
-  82% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(calc(var(--cu) * 1)); }
-}
-@keyframes coin-notice-drop {
-  from { transform: translateY(calc(var(--cu) * -4)) rotate(-30deg) scale(.8); opacity: 0; }
-  60% { opacity: 1; }
-  to { transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .coin-notice.show { animation-name: coin-notice-fade; }
-  .coin-notice.show .coin-notice-coin { animation: none; }
-  @keyframes coin-notice-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 }
 
 /*

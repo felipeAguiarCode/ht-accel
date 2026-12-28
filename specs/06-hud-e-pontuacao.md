@@ -908,3 +908,21 @@ As capturas foram vistas: nada cobre o corte de batida do rival nem a caixa dele
 - [x] O aviso de guardrail aparece sem o brilho laminado.
 
 **Como ficou:** O marcador acompanha o teto do rival e passa para a borda com direção e distância quando ele sai da câmera. A animação de brilho foi limitada às mensagens positivas. A corrida de teste conferiu seis distâncias entre −830 e 720 m e o estilo exibido no aviso.
+
+## R400 · 2026-12-27 10:34 · ✅ Feito
+
+> estude quadro a quadro como é esse velocimetro https://www.youtube.com/watch?v=GsYTnsVQ3WU&pp=ygUNYXV0b21vZGVsaXN0YQ%3D%3D
+> veja as aniamça~]oes, tamanho que ocupa em tela e etc, e implemente no nosso
+
+**Critérios de aceite:**
+- [x] Estudo quadro a quadro do velocímetro do vídeo: posição, tamanho na tela, elementos e animações, com medidas
+- [x] O velocímetro do jogo segue a mesma disposição, proporção na tela e animações, com desenho próprio
+- [x] Nenhum texto cortado ou sobreposto nas resoluções testadas, sem perda de FPS
+
+**Como ficou:** Velocímetro refeito a partir do estudo quadro a quadro do vídeo: mesma disposição, proporção na tela e tempos de animação, com desenho próprio. Conta-giros grande no canto inferior direito, arco de marchas com placa que desliza, velocidade em sete segmentos, setas de curva e luz REV.
+
+Tamanho no jogo: 32,9% da altura da tela em 1024 × 768 e em 1920 × 1080 (igual ao vídeo) e 30,2% em 1100 × 900. Nenhum texto cortado nas três.
+
+Troca de marcha medida no jogo: a placa vazia desliza entre 50 e 84 ms, o número novo está aceso em 234 ms, o ponteiro cai em 0,1 s na subida e mergulha a 72% na redução.
+
+Arquivos: `src/ui/raceGauges.ts`, `src/styles/hud.css`. Testes: `tests/gearbox.test.ts`; `npm test` 525/525.

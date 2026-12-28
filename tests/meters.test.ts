@@ -18,7 +18,7 @@ function response(spring: Spring, target: number, max: number, seconds = 1.5): {
   return { peak, t90, end: needle.value };
 }
 
-test('R200: every car drives with its own standard meter, in many dashboard styles; the racing meter is one for all', () => {
+test('R200: every car drives with its own standard meter, with the Hot Wheels dashboard style; the racing meter is one for all', () => {
   const styles = new Set<string>();
   for (const car of CARS) {
     const meter = carMeter(car);
@@ -27,15 +27,9 @@ test('R200: every car drives with its own standard meter, in many dashboard styl
     styles.add(meter.style.id);
     assert.equal(carMeter(car, 'race').style.id, 'race');
   }
-  assert.ok(styles.size >= 8, `only ${styles.size} styles`);
+  assert.deepEqual([...styles], ['toro-digital']);
   assert.deepEqual([...METER_TYPES], ['car', 'race']);
-  // The family looks: the yellow tachometer of the modern Italian V8s, the white faces of the S-chassis.
-  assert.equal(carMeter(CARS.find(car => car.id === 'ferrari-enzo')!).style.tachFace, '#f4c417');
-  assert.equal(carMeter(CARS.find(car => car.id === 'f40')!).style.id, 'italia-classic');
-  assert.equal(carMeter(CARS.find(car => car.id === 'silvia-s13')!).style.id, 'jdm-white');
-  // Modern digital clusters light their arc in the car's colour.
-  const aventador = CARS.find(car => car.id === 'lamborghini-veneno')!;
-  assert.equal(carMeter(aventador).style.arc, aventador.color);
+
 });
 
 test('R200/R201: the speedometer ends at each car\'s top speed; the tach has the car\'s scale and red zone', () => {
@@ -58,8 +52,6 @@ test('R200/R201: the speedometer ends at each car\'s top speed; the tach has the
   assert.equal(meterSpeedScale(324).labelFrom, 0);
   assert.equal(meterSpeedScale(355).max, 340);
   assert.equal(meterSpeedScale(230).label, 20);
-  assert.equal(carMeter(CARS.find(car => car.id === 'f40')!).tach.max, 10000);
-  assert.equal(carMeter(CARS.find(car => car.id === 'porsche-930')!).tach.max, 7000);
 });
 
 test('R200: needles are springs: the tach overshoots a touch and settles, the speed needle is slower and steadier', () => {
@@ -109,8 +101,8 @@ test('R200: opening sweep goes to full scale and back; the limiter flutters just
 });
 
 test('R201: at the limiter the speed stops rising in every gear, and the speed needle holds still until the shift', () => {
-  for (const id of ['f40', 'ferrari-enzo', 'silvia-s13', 'porsche-930']) {
-    const car = CARS.find(candidate => candidate.id === id)!;
+  for (const car of CARS) {
+    const { id } = car;
     const { speed: scale, style } = carMeter(car);
     for (let gear = 1; gear < car.gears; gear++) {
       const state = createGame(car.id, 'manual');

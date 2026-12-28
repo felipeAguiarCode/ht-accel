@@ -7,7 +7,6 @@ import { assignWheelNodes } from '../src/content/vehicleRig';
 import { placedProps } from '../src/content/scene';
 import { CARS, getGearLimit } from '../src/game';
 import { CIRCUITS } from '../src/circuits';
-import { stageWeather } from '../src/heartRoads';
 import type { Chunk } from '../src/world/common';
 
 afterEach(() => Object.assign(content, emptyCatalog()));
@@ -17,21 +16,25 @@ test('an empty studio catalog keeps every circuit instance and all gear limits',
   installCars(cars);
   assert.deepEqual(cars, CARS);
 });
-test('a cloned drivetrain uses its own gear cutoffs without modifying its donor', () => {
+test('published vehicle edits preserve the catalogue and can tune a retained model', () => {
   const base = CARS[0],
     cars = structuredClone(CARS);
   content.cars.custom = { base: base.id, props: { acceleration: 53 }, limits: [80, 147, 290] };
+  content.cars[base.id] = { ...content.cars.custom };
   installCars(cars);
-  const car = cars.at(-1)!;
+  delete content.cars[base.id];
+  delete content.cars.custom;
+  const car = cars[0];
+  assert.deepEqual(cars.map(entry => entry.id), CARS.map(entry => entry.id));
   assert.equal(car.acceleration, 53);
   assert.deepEqual(
     [1, 2, 3].map((g) => Math.round(getGearLimit(car, g))),
     [80, 147, 290],
   );
-  assert.deepEqual(cars[0], base);
+  assert.notEqual(base.acceleration, car.acceleration);
 });
 test('a track draft uses the authored grade, lane offsets, checkpoints and obstacle footprint', () => {
-  const base = CIRCUITS.find((c) => c.id === 'highway')!;
+  const base = CIRCUITS[0];
   const checkpoints = base.stages.slice(1).map((s) => s.start + 4);
   content.tracks.custom = {
     base: base.id,
@@ -94,35 +97,4 @@ test('assigning imported wheel meshes keeps their world coordinates and creates 
   assignWheelNodes(root, { FR: '0' });
   assert.equal(wheel.parent?.name, 'rc_wheel_FR');
   assert.ok(wheel.getWorldPosition(new THREE.Vector3()).distanceTo(old) < 1e-6);
-});
-test('a hidden wagon removes only its collision from the coupled consist', () => {
-  const c = CIRCUITS.find((c) => c.id === 'ghostline')!,
-    wagon = c.obstacles!.find((w) => w.cars > 1)!;
-  content.tracks.custom = {
-    base: c.id,
-    props: [
-      {
-        id: 'wagon:' + wagon.start + ':0',
-        model: 'ghost_boxcar',
-        distance: wagon.start,
-        lateral: 0,
-        height: 0,
-        scale: 1,
-        angle: 0,
-        hidden: true,
-      },
-    ],
-  };
-  const result = installTracks([c])[1].obstacles!;
-  assert.ok(result.every((w) => w.start !== wagon.start));
-  assert.ok(result.some((w) => w.start > wagon.start && w.end <= wagon.end + 0.01));
-});
-test('a weather schedule blends adjoining eclipse stages and keeps automatic Taxi events available', () => {
-  assert.equal(stageWeather('eclipse-in', 'eclipse-out', 0, 2699, 2700).eclipse, 1);
-  assert.equal(stageWeather('eclipse-out', undefined, 1, 920, 2700).eclipse, 0);
-  const road = CIRCUITS.find((c) => c.id === 'cassino-laguna')!.heartRoad!;
-  content.environment[road.id] = { weather: [null, 'fog', null, null, null] };
-  road.reset(() => 0.1);
-  assert.equal(road.weather(2800).event, 'fog');
-  assert.equal(typeof road.weather(0).event, 'string');
 });

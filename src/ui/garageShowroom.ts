@@ -1,5 +1,5 @@
-import { VEHICLE_ACTIONS, vehicleActionIds, vehicleConfigurationGroups, type VehicleAction, type VehicleSetup } from '../content/vehicleSetup';
-import { CARS, carTitle, garageCategory, type CarConfig } from '../game';
+import { skinPortrait, vehicleActionIds, vehicleActionLabel, vehicleConfigurationGroups, vehicleSkins, type VehicleAction, type VehicleSetup } from '../content/vehicleSetup';
+import { CARS, type CarConfig } from '../game';
 import { readPadLayout, type EdgeAction } from '../input';
 import { paintChoices } from '../paints';
 import { GARAGE_ANGLES, type createGarageOrbit, type GarageAngle } from '../render/garageOrbit';
@@ -22,8 +22,7 @@ interface ShowroomHost {
   orbit: ReturnType<typeof createGarageOrbit>;
 }
 
-const cars = [...CARS].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name, undefined, { numeric: true }));
-const categories = [...new Set(cars.map(garageCategory))].sort();
+const cars = [...CARS].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 const deadzone = (value: number) => Math.sign(value) * Math.max(0, Math.abs(value) - .18) / .82;
 
 export function createGarageShowroom(root: HTMLElement, host: ShowroomHost) {
@@ -32,9 +31,8 @@ export function createGarageShowroom(root: HTMLElement, host: ShowroomHost) {
     <div class="gs-interface">
       <header class="gs-header">
         <button type="button" class="gs-back" data-showroom="back">‹ Menu principal</button>
-        <h1>Garage</h1>
+        <h1>My Collection</h1>
         <div class="gs-catalog">
-          <label>Marca ou categoria<select data-showroom="brand"></select></label>
           <label>Modelo<select data-showroom="model"></select></label>
         </div>
       </header>
@@ -62,7 +60,6 @@ export function createGarageShowroom(root: HTMLElement, host: ShowroomHost) {
   const surface = root.querySelector<HTMLElement>('.gs-surface')!;
   const panel = root.querySelector<HTMLElement>('.gs-interface')!;
   panel.id = 'garage-showroom-ui';
-  const brand = find<HTMLSelectElement>('brand');
   const model = find<HTMLSelectElement>('model');
   const setupPanel = find('setup');
   const partsPanel = find('parts');
@@ -81,12 +78,11 @@ export function createGarageShowroom(root: HTMLElement, host: ShowroomHost) {
   let menusHidden = false;
   const pointers = new Map<number, { x: number; y: number }>();
 
-  brand.replaceChildren(...categories.map(name => new Option(name, name)));
+  model.replaceChildren(...cars.map(car => new Option(car.name, car.id)));
   for (const action of vehicleActionIds) {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.showroomPart = action;
-    button.textContent = VEHICLE_ACTIONS[action].label;
     button.addEventListener('click', () => host.act(action));
     partButtons.set(action, button);
     partsPanel.append(button);
@@ -118,20 +114,47 @@ export function createGarageShowroom(root: HTMLElement, host: ShowroomHost) {
   }
 
   function refreshSetup(car: CarConfig) {
-    const field = (document.activeElement as HTMLElement | null)?.dataset.showroomField;
+    const focus = (document.activeElement as HTMLElement | null)?.dataset;
     const setup = host.setup(car.id);
     const groups = vehicleConfigurationGroups(car.id, setup);
-    const fields = groups.map(group => selectField(group.label, group.choices, group.active, next => {
-      host.configure(car.id, group.apply(next));
-      refreshSetup(car);
-    }));
+    const fields = groups.map(group => {
+      const apply = (index: number) => { host.configure(car.id, group.apply(index)); refreshSetup(car); };
+      if (group.icon !== 'skin') return selectField(group.label, group.choices, group.active, apply);
+      const collection = document.createElement('fieldset');
+      collection.className = 'gs-liveries';
+      const heading = document.createElement('legend');
+      heading.textContent = 'Pinturas da coleção';
+      collection.append(heading);
+      vehicleSkins(car.id).forEach((skin, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.showroomSkin = skin.id;
+        button.setAttribute('aria-pressed', String(index === group.active));
+        const portrait = document.createElement('img');
+        portrait.src = skinPortrait(car.id, skin.id);
+        portrait.alt = '';
+        portrait.loading = 'lazy';
+        const caption = document.createElement('span');
+        caption.textContent = skin.label;
+        button.append(portrait, caption);
+        button.addEventListener('click', () => apply(index));
+        collection.append(button);
+      });
+      return collection;
+    });
     const colors = paintChoices(car, setup);
     fields.push(selectField('Pintura', colors.map(color => color?.name ?? 'Original'),
       Math.max(0, colors.findIndex(color => (color?.color ?? null) === host.paint(car.id))), next => {
         host.repaint(car.id, colors[next]?.color ?? null);
       }));
     setupPanel.replaceChildren(...fields);
-    if (field) [...setupPanel.querySelectorAll('select')].find(select => select.dataset.showroomField === field)?.focus({ preventScroll: true });
+    if (focus?.showroomSkin) {
+      [...setupPanel.querySelectorAll<HTMLButtonElement>('[data-showroom-skin]')]
+        .find(button => button.dataset.showroomSkin === focus.showroomSkin)?.focus({ preventScroll: true });
+    } else if (focus?.showroomField) {
+      [...setupPanel.querySelectorAll('select')]
+        .find(select => select.dataset.showroomField === focus.showroomField)?.focus({ preventScroll: true });
+    }
     status = undefined;
     refreshStatus();
   }
@@ -146,12 +169,9 @@ export function createGarageShowroom(root: HTMLElement, host: ShowroomHost) {
 
   function setModel(car: CarConfig, remember: boolean) {
     if (remember) host.select(car.id);
-    const category = garageCategory(car);
-    brand.value = category;
-    model.replaceChildren(...cars.filter(choice => garageCategory(choice) === category)
-      .map(choice => new Option(choice.concept ? carTitle(choice) : choice.short, choice.id)));
     model.value = car.id;
     host.frame(menusHidden);
+    for (const [action, button] of partButtons) button.textContent = vehicleActionLabel(car.id, action);
     refreshSetup(car);
   }
 
@@ -179,10 +199,6 @@ export function createGarageShowroom(root: HTMLElement, host: ShowroomHost) {
     select.dispatchEvent(new Event('change'));
   }
 
-  brand.addEventListener('change', () => {
-    const car = cars.find(choice => garageCategory(choice) === brand.value);
-    if (car) setModel(car, true);
-  });
   model.addEventListener('change', () => {
     const car = cars.find(choice => choice.id === model.value);
     if (car) setModel(car, true);

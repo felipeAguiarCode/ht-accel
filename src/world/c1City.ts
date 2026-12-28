@@ -347,8 +347,8 @@ export function tokyoBackdrop(root: THREE.Group, m: Materials): BackgroundHooks 
     update(elapsed) {
       water.uniforms.time.value = elapsed;
     },
-    setAtmosphere(atmosphere: Atmosphere, dir, rain) {
-      setWaterAtmosphere(water, atmosphere, dir, rain);
+    setAtmosphere(atmosphere: Atmosphere, dir) {
+      setWaterAtmosphere(water, atmosphere, dir);
       const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.12, 0.85);
       facades.uniforms.uNight.value = night;
       facades.uniforms.uLight.value.copy(daylight).lerp(nightFill, night);

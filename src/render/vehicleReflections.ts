@@ -57,7 +57,6 @@ function waterBeads(): THREE.DataTexture {
     }
   }
   const texture = new THREE.DataTexture(pixels, size, size, THREE.RedFormat);
-  texture.name = 'Water beads on vehicle panels';
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -70,28 +69,23 @@ function waterBeads(): THREE.DataTexture {
 export class VehicleReflections {
   readonly travel = { value: new THREE.Vector3() };
   readonly light = { value: new THREE.Vector4(0, 0, 0, 1) };
-  readonly wet = { value: 0 };
   private strip?: THREE.DataTexture;
-  private beadMap?: THREE.DataTexture;
 
   get texture() { return this.strip ??= reflectionStrip(); }
-  get beads() { return this.beadMap ??= waterBeads(); }
 
   studio(): void {
     this.travel.value.set(0, 0, 0);
     this.light.value.set(0, .72, 0, .95);
-    this.wet.value = 0;
   }
 
   road(distance: number, right: THREE.Vector3, car: THREE.Vector3, camera: THREE.Vector3,
-    urban: boolean, lamps: number, tunnel: number, wet = 0): void {
+    urban: boolean, lamps: number, tunnel: number): void {
     const x = right.z, z = -right.x;
     const atCamera = distance + (camera.x - car.x) * x + (camera.z - car.z) * z;
     const period = 210;
     this.travel.value.set(x / period, z / period, (atCamera / period) % 1);
     this.light.value.set(urban ? 1 : 0, 1 - tunnel, Math.max(tunnel, urban ? lamps : 0), tunnel);
-    this.wet.value = wet;
   }
 
-  dispose(): void { this.strip?.dispose(); this.beadMap?.dispose(); }
+  dispose(): void { this.strip?.dispose(); }
 }

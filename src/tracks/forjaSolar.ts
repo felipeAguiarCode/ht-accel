@@ -15,7 +15,7 @@ export const FORJA_SOLAR: CircuitConfig = {
   ]),
   profile: { length, roadHalfWidth: 7.35, shoulderHalfWidth: 8, edgeLineOffset: 7.06, railOffset: 8.45, gradeShare: .7 },
   track: () => track, lanes: [-4.25, 0, 4.25], trafficScale: 0,
-  seaLevel: 0, defaultTime: 'day', timeScale: { start: 1, bonus: 1 },
+  seaLevel: 0, timeScale: { start: 1, bonus: 1 },
   courses: {
     free: { time: { start: 125, bonus: 111 } }, easy: { time: { start: 108, bonus: 99 } },
     normal: { time: { start: 96, bonus: 87 } }, hard: { time: { start: 87, bonus: 79 } },

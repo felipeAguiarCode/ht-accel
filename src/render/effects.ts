@@ -1,13 +1,9 @@
 /**
  * Arcade drift and speed effects, each one instanced draw call:
- * - smoke: tapered manga-style tyre jets thrown back off each
- *   rear tyre's contact patch (laid continuously between frames, so the two plumes never break into dots), opening
- *   into cel-shaded billows that spread low over the road (a held drift leaves a smoke
- *   corridor); puffs fade softly where they meet the road instead of cutting a hard line into it;
- * - sparks: stretched additive streaks with gravity and bounces (rail scrapes,
- *   crashes);
- * - flames: bright, tinted trails from the contact patches with a flickering light;
- * - wind streaks: NFS Underground-style white streaks in 3D around the camera that rush past at speed.
+ * - smoke (R401): what a tyre throws, not a cloud that lingers. Sharp white fans off the rear contact patches,
+ *   redrawn every few frames; flat dashes along the road under them; and, on a hard slide, tall curtains of vertical
+ *   streaks that stand where they were born and are gone in about a third of a second. Slow slides leave only thin
+ *   lines, a launch rolls out small round cloudlets, and sand comes up as low dust;
  * Everything builds up with time, smoothly: the smoke starts thin and thickens over the first seconds of a drift,
  * and a held (or linked) drift heats the rear wheels up: small licks of flame grow into the full
  * fire. A higher multiplier or style rank heats them faster; between drifts they cool off slowly and the flames die
@@ -18,7 +14,6 @@ import { ARCADE_FLAME_FRAGMENT } from '../procedural/arcadeFlame';
 import { SMOKE_ATLAS, SMOKE_VARIANTS, createSmokeAtlas } from '../procedural/smokeAtlas';
 
 export interface EffectsFrame {
-  wetness?: number;
   /** Emission allowed (racing). */
   active: boolean;
   /** World positions of the tyre contact points: rear-left, rear-right, front-left, front-right. */
@@ -31,9 +26,6 @@ export interface EffectsFrame {
   /** Right-positive drift angle (rad). */
   slip: number;
   drifting: boolean;
-  /** OutRun uses the outside front contact patch as a third source through a drift. */
-  outrun?: boolean;
-  steering?: number;
   /** Drift multiplier (a higher one heats the tyres up faster). */
   multiplier: number;
   /** Style rank −1..6 (D..SSS): a higher rank heats the tyres up a little faster. */
@@ -53,7 +45,6 @@ export interface EffectsFrame {
   /** Smoke colour of the current stage light (white on the Riviera, golden at sunset). */
   smokeColor: THREE.Color;
   /** World direction toward the sun, to light the smoke. */
-  sunDirection?: THREE.Vector3;
   camera: THREE.Camera;
   /**
    * Two-wheel driving: grounded side (+1 right wheels), lean 0..1, apparent underbody scrape 0..1 and how
@@ -63,27 +54,52 @@ export interface EffectsFrame {
 }
 
 const MAX = {
-  smoke: { high: 1500, low: 520 },
+  smoke: { high: 640, low: 320 },
   sparks: { high: 840, low: 300 },
   flames: { high: 200, low: 90 },
   wind: { high: 160, low: 70 },
 };
 
 export const EFFECTS = {
-  /** Smoke billows per second per rear wheel at full drift. */
-  smokeRate: { high: 58, low: 24 },
-  /** Tyre jets: small dense puffs per second per rear wheel at full drift, their life (s), size and swell (m). */
-  jetRate: { high: 120, low: 48 },
-  jetLife: [0.55, 1.05] as const,
-  jetSize: [0.26, 0.42] as const,
-  jetGrow: [1.5, 2.3] as const,
-  smokeLife: [1.55, 2.75] as const,
-  smokeSize: [0.9, 1.5] as const,
-  smokeGrow: [2.7, 4.8] as const,
+  /** R401, per second and rear tyre at full slide: fans, road dashes, low-speed lines and cloudlets (launch, sand). */
+  smokeRate: { high: 62, low: 30 },
+  mistRate: { high: 24, low: 12 },
+  whiskerRate: { high: 30, low: 15 },
+  puffRate: { high: 34, low: 17 },
+  /** Lives (s): a fan holds for 5 to 9 frames, a curtain for about 0.36 s. */
+  fanLife: [0.075, 0.15] as const,
+  mistLife: [0.13, 0.25] as const,
+  whiskerLife: [0.09, 0.17] as const,
+  puffLife: [0.3, 0.46] as const,
+  columnLife: [0.32, 0.41] as const,
+  /** Reach of a fan's longest rays and height of a curtain at full strength (m), and the time between curtains (s). */
+  fanReach: [1.7, 2.75] as const,
+  columnHeight: [4.3, 5.7] as const,
+  /**
+   * R409, the reference's slide: soft, see-through tufts low behind both rear tyres that come and go. Sprites per
+   * second and tyre while a tuft lasts, its life, the seconds it blows and rests, and how solid it is. The cut fans
+   * and curtains of R401 stay under it, smaller, so the close camera keeps the road in sight.
+   */
+  tuftRate: { high: 46, low: 22 },
+  tuftLife: [0.22, 0.34] as const,
+  tuftBlow: [0.1, 0.2] as const,
+  tuftRest: [0.12, 0.34] as const,
+  tuftAlpha: 0.85,
+  heldFan: 0.5,
+  heldColumn: 0.42,
+  columnGap: [0.46, 0.84] as const,
+  /** The inner rear tyre's share of the outer one's smoke. */
+  smokeInner: 0.42,
+  /** Fans take over from the thin lines across these speeds (km/h). */
+  fanSpeed: [62, 118] as const,
   /** Flame licks per second per rear wheel at full heat. */
   flameRate: { high: 51, low: 27 },
-  /** Smoke: share at the start of a drift and the seconds it takes to thicken fully (and to thin out again). */
-  smokeStart: 0.22,
+  /**
+   * Smoke: seconds for the first fans to open fully, their share of a long drift's size, and the seconds the drift
+   * takes to reach it (and to lose it again).
+   */
+  smokeAttack: 0.3,
+  smokeStart: 0.68,
   smokeBuildTime: 3.5,
   smokeFadeTime: 1.4,
   /**
@@ -103,12 +119,13 @@ export const EFFECTS = {
 import { content } from '../content/catalog';
 const sparkDensity = content.effects.sparks ?? 1;
 for (const tier of ['high', 'low'] as const) {
-  EFFECTS.smokeRate[tier] *= content.effects.smoke ?? 1;
+  for (const rate of [EFFECTS.smokeRate, EFFECTS.mistRate, EFFECTS.whiskerRate, EFFECTS.puffRate, EFFECTS.tuftRate]) rate[tier] *= content.effects.smoke ?? 1;
   EFFECTS.flameRate[tier] *= content.effects.fire ?? 1;
 }
 
 const SMOKE_SHADE = new THREE.Color('#a5a7ad');
 const DUST = new THREE.Color('#d9c29a');
+const bleach = new THREE.Color();
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const smooth = (edge0: number, edge1: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
@@ -142,91 +159,79 @@ void main() {
   if (root.z > -0.5) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
 }`;
 
-/** Smoke puffs: billboards rotated per particle, sampling one cell of the procedural atlas. */
+/**
+ * Smoke sprites, one cell of the procedural atlas each. A cloud (iAxis zero) is a billboard turned by its own angle;
+ * a jet is rooted at iPos, stretches along iAxis in the world and turns its width toward the camera.
+ */
 const SMOKE_VERTEX = /* glsl */`
 attribute vec3 iPos;
-attribute vec4 iData; // size, alpha, rotation, variant + shade (fract)
-attribute float iGround; // road height under the puff
-attribute vec2 iFlow; // horizontal travel direction for the ink strokes
+attribute vec4 iData; // size, alpha, rotation (jet: break-up 0..1, negative: mirrored), variant + shade (fract)
+attribute float iGround; // road height under the sprite
+attribute vec3 iAxis; // jet: root to tip (m)
 varying vec2 vUv;
 varying vec2 vCell;
 varying float vAlpha;
 varying float vShade;
 varying float vFade;
 varying float vHeight;
-varying vec2 vRot;
+varying float vBreak;
 uniform vec2 uGrid;
+uniform vec3 uRoadUp; // the road's normal under the car: jets are cut along it, clouds along a level floor
 void main() {
   vUv = position.xy + 0.5;
+  vec3 up = viewMatrix[1].xyz;
   float variant = floor(iData.w);
   vShade = fract(iData.w);
   vCell = vec2(mod(variant, uGrid.x), floor(variant / uGrid.x));
   vec4 mv = viewMatrix * vec4(iPos, 1.0);
-  float angle = iData.z;
-  if (variant > 5.5) {
-    vec3 direction = mat3(viewMatrix) * vec3(iFlow.x, 0.0, iFlow.y);
-    vec2 projected = direction.xy + mv.xy * (direction.z / max(1.0, -mv.z));
-    if (dot(projected, projected) > 0.0001) angle += atan(projected.y, projected.x);
+  vec3 axis = mat3(viewMatrix) * iAxis;
+  float far = max(-mv.z, -mv.z - axis.z);
+  vec3 offset;
+  if (dot(iAxis, iAxis) > 0.0001) {
+    vec2 side = vec2(axis.y, -axis.x);
+    float span = length(side);
+    side = span > 0.0001 ? side / span : vec2(1.0, 0.0);
+    offset = axis * vUv.y + vec3(side * position.x * iData.x, 0.0);
+    if (iData.z < 0.0) vUv.x = 1.0 - vUv.x;
+    vBreak = abs(iData.z);
+    up = mat3(viewMatrix) * uRoadUp;
+  } else {
+    float c = cos(iData.z), s = sin(iData.z);
+    offset = vec3(c * position.x - s * position.y, s * position.x + c * position.y, 0.0) * iData.x;
+    vBreak = 0.0;
   }
-  float c = cos(angle), s = sin(angle);
-  vRot = vec2(c, s);
-  vec2 corner = vec2(c * position.x - s * position.y, s * position.x + c * position.y);
-  mv.xy += corner * iData.x;
-  // Height of this corner above the road (the view-space offset taken back to world space).
-  vHeight = iPos.y - iGround + dot(viewMatrix[1].xy, corner * iData.x); // world up in view space . offset
-  vFade = smoothstep(1.4, 6.0, -mv.z);
+  mv.xyz += offset;
+  // Height of this corner above the road.
+  vHeight = iPos.y - iGround + dot(up, offset);
+  vFade = smoothstep(0.9, 2.8, -mv.z);
   vAlpha = iData.y;
   gl_Position = projectionMatrix * mv;
-  // R293: a puff that cannot show (dead, or faded out against the camera, where it would fill the whole view)
+  // R293: a sprite that cannot show (dead, or faded out against the camera, where it would fill the whole view)
   // is clipped whole here: the fragment stage would only have thrown every one of its pixels away.
-  if (vAlpha * vFade < 0.004) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+  if (vAlpha * smoothstep(0.9, 2.8, far) < 0.004) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
 }`;
 
-/**
- * Cel smoke: coverage from the atlas, three flat tones from the atlas normal lit by the sun (view space), a
- * warm rim on the lit edge and an ink line around the silhouette.
- */
+/** Shapes cut from the procedural atlas in two tones. A jet breaks up from its flanks and tips into single strokes. */
 const SMOKE_FRAGMENT = /* glsl */`
 uniform sampler2D uAtlas;
 uniform vec2 uGrid;
-uniform vec3 uSun;
 uniform vec3 uLight;
-uniform vec3 uMid;
 uniform vec3 uShadow;
 uniform vec3 uInk;
-uniform vec3 uRim;
 varying vec2 vUv;
 varying vec2 vCell;
 varying float vAlpha;
 varying float vShade;
 varying float vFade;
 varying float vHeight;
-varying vec2 vRot;
+varying float vBreak;
 void main() {
   vec4 texel = texture2D(uAtlas, (vCell + vUv) / uGrid);
-  float coverage = texel.a;
-  float density = texel.b;
-  if (coverage < 0.05 || vHeight < -0.02) discard;
-  // Normal in screen space: the quad is rotated by vRot, so rotate the stored normal with it.
-  vec2 nt = texel.rg * 2.0 - 1.0;
-  vec3 n = normalize(vec3(vRot.x * nt.x - vRot.y * nt.y, vRot.y * nt.x + vRot.x * nt.y, max(0.15, 1.0 - dot(nt, nt))));
-  // Three readable tones, with a narrow antialiasing band at each transition.
-  float light = dot(n, uSun) * 0.6 + density * 0.5;
-  vec3 color = mix(uShadow, uMid, smoothstep(0.18, 0.27, light));
-  color = mix(color, uLight, smoothstep(0.52, 0.68, light));
-  // Sunlit rim on the thin edge facing the sun.
-  float rim = (1.0 - smoothstep(0.08, 0.4, density)) * smoothstep(0.1, 0.5, dot(n.xy, uSun.xy));
-  color = mix(color, uRim, rim * 0.45);
-  color *= 0.92 + vShade * 0.1;
-  float ink = (1.0 - smoothstep(0.14, 0.65, coverage)) * smoothstep(0.05, 0.18, coverage);
-  color = mix(color, uInk, ink * 0.23);
-  float stroke = step(5.5, vCell.x + vCell.y * uGrid.x);
-  color = mix(color, mix(uLight, vec3(1.0), 0.19), stroke * 0.42);
-  float body = smoothstep(0.04, mix(0.27, 0.14, stroke), density);
-  float alpha = vAlpha * vFade * body * smoothstep(-0.02, 0.17, vHeight);
-  if (alpha < 0.01) discard;
-  gl_FragColor = vec4(color, alpha);
-  #include <tonemapping_fragment>
+  float cover = texel.a * smoothstep(vBreak * .9 - .24, vBreak * .9 + .02, texel.b);
+  float alpha = cover * vFade * vAlpha * smoothstep(-.08, .045, vHeight);
+  if (alpha < .012) discard;
+  vec3 paint = mix(uLight, uShadow, texel.g) * (.95 + .10 * vShade);
+  gl_FragColor = vec4(mix(paint, uInk, texel.r * .89), alpha);
   #include <colorspace_fragment>
 }`;
 
@@ -310,20 +315,22 @@ function markDirty(pool: Pool): void {
 interface Particle {
   alive: boolean; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number;
   size: number; grow: number; alpha: number; seed: number; ground: number; heat: number;
-  /** Smoke only: rotation, spin (rad/s), atlas variant, brightness, growth rate and swirl phase. */
+  /** Smoke only: rotation (a jet: ±1, mirrored or not), spin (rad/s), atlas variant, brightness, growth rate, swirl. */
   rot: number; spin: number; variant: number; shade: number; growRate: number; swirl: number;
-  flowX: number; flowZ: number;
+  /** A jet: its root to tip at birth (m), the length it ends its life with (×) and the seconds it takes to open. */
+  jet: boolean; /** A cloudlet that travels with the road's slope under the car. */ ride: boolean; ax: number; ay: number; az: number; stretch: number; open: number;
 }
 interface FlameParticle extends Particle { trail: THREE.Vector3 }
 const makeParticles = (count: number): Particle[] => Array.from({ length: count }, () => ({
   alive: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 1, size: 1, grow: 1, alpha: 0, seed: 0, ground: 0, heat: 1,
-  rot: 0, spin: 0, variant: 0, shade: 0, growRate: 2.4, swirl: 0, flowX: 0, flowZ: 0,
+  rot: 0, spin: 0, variant: 0, shade: 0, growRate: 2.4, swirl: 0,
+  jet: false, ride: false, ax: 0, ay: 0, az: 0, stretch: 1, open: 0,
 }));
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 
 export interface DriftEffects {
   update(dt: number, frame: EffectsFrame): void;
-  /** Big puffs from both rear wheels (drift entry, transfer, multiplier up). */
+  /** A curtain of streaks off the outer rear tyre and a flurry of fans (drift entry, transfer, multiplier up). */
   smokeBurst(frame: EffectsFrame, puffs: number): void;
   /** A crash burst at the contact, with an optional direction away from the struck surface. */
   sparkBurst(position: THREE.Vector3, velocity: THREE.Vector3, count: number, away?: THREE.Vector3): void;
@@ -334,6 +341,8 @@ export interface DriftEffects {
   railShower(position: THREE.Vector3, velocity: THREE.Vector3, away: THREE.Vector3, severity: number): void;
   /** Back on four wheels: a puff from the tyres that came down (+ a few sparks on a hard landing). */
   twoWheelLanding(frame: EffectsFrame, side: number, strength: number): void;
+  /** R410: down from a jump: white smoke off the rear tyres as they take the weight, a wisp off the fronts. */
+  touchdown(frame: EffectsFrame, strength: number): void;
   /** A puff of grey dust and debris smoke at a hit. */
   dustBurst(position: THREE.Vector3, velocity: THREE.Vector3, away: THREE.Vector3, count: number): void;
   /**
@@ -344,8 +353,8 @@ export interface DriftEffects {
   setQuality(quality: 'high' | 'low'): void;
   setFlameColor(color: THREE.Color): void;
   /**
-   * R293: smoke density 0.4..1 from the frame-rate governor's lightest steps. Fewer billows, each a little more
-   * opaque, so the drift's smoke corridor reads the same while the GPU blends fewer layers of it.
+   * R293: smoke density 0.4..1 from the frame-rate governor's lightest steps. Fewer jets, each a little more
+   * opaque, so the drift's smoke reads the same while the GPU blends fewer layers of it.
    */
   setDensity(density: number): void;
   reset(): void;
@@ -359,17 +368,20 @@ export interface DriftEffects {
 export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   let quality: 'high' | 'low' = 'high';
   const atlas = createSmokeAtlas();
+  const roadUp = new THREE.Vector3(0, 1, 0);
   const smokeMaterial = new THREE.ShaderMaterial({
     vertexShader: SMOKE_VERTEX, fragmentShader: SMOKE_FRAGMENT, transparent: true, depthWrite: false, toneMapped: false,
+    // Plain alpha blending for the colour. The frame's own alpha keeps what the smoke leaves uncovered, and the ink pass
+    // (post.ts) reads it: the car's outline goes under the smoke in front of it instead of being drawn over it.
+    blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     uniforms: {
       uAtlas: { value: atlas },
       uGrid: { value: new THREE.Vector2(SMOKE_ATLAS.columns, SMOKE_ATLAS.rows) },
-      uSun: { value: new THREE.Vector3(-0.5, 0.7, 0.5).normalize() },
       uLight: { value: new THREE.Color('#ffffff') },
-      uMid: { value: new THREE.Color('#e4e9f1') },
       uShadow: { value: new THREE.Color('#b9c4d6') },
-      uInk: { value: new THREE.Color('#4a536a') },
-      uRim: { value: new THREE.Color('#fff1cf') },
+      uInk: { value: new THREE.Color('#23364f') },
+      uRoadUp: { value: roadUp },
     },
   });
   const flameMaterial = new THREE.ShaderMaterial({
@@ -390,9 +402,9 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   const smokeGround = new Float32Array(MAX.smoke.high);
   const smokeGroundAttribute = new THREE.InstancedBufferAttribute(smokeGround, 1).setUsage(THREE.DynamicDrawUsage);
   smokePool.geometry.setAttribute('iGround', smokeGroundAttribute);
-  const smokeFlow = new Float32Array(MAX.smoke.high * 2);
-  const smokeFlowAttribute = new THREE.InstancedBufferAttribute(smokeFlow, 2).setUsage(THREE.DynamicDrawUsage);
-  smokePool.geometry.setAttribute('iFlow', smokeFlowAttribute);
+  const smokeAxis = new Float32Array(MAX.smoke.high * 3);
+  const smokeAxisAttribute = new THREE.InstancedBufferAttribute(smokeAxis, 3).setUsage(THREE.DynamicDrawUsage);
+  smokePool.geometry.setAttribute('iAxis', smokeAxisAttribute);
   const flamePool = createPool(MAX.flames.high, 4, flameMaterial, true, 7);
   flamePool.geometry.name = 'tyre-flame-trails';
   flamePool.geometry.instanceCount = 0;
@@ -405,22 +417,27 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   scene.add(smokePool.mesh, flamePool.mesh, sparkPool.mesh, windPool.mesh);
   const light = new THREE.PointLight(0xff7a2a, 0, 9, 1.6);
   scene.add(light);
-  const carry = { smoke: [0, 0, 0, 0], jets: [0, 0, 0, 0], flames: [0, 0, 0, 0], wind: 0, scrape: 0, underbody: 0 };
+  const carry = { smoke: [0, 0, 0, 0], mist: [0, 0, 0, 0], whiskers: [0, 0, 0, 0], puffs: [0, 0, 0, 0], tufts: [0, 0, 0, 0], flames: [0, 0, 0, 0], wind: 0, scrape: 0, underbody: 0 };
   const lastWheels = Array.from({ length: 4 }, () => new THREE.Vector3());
   let lastWheelsValid = false;
   const lastScrapePoint = new THREE.Vector3();
   let hasScrapePoint = false;
   const along = new THREE.Vector3();
+  const point = new THREE.Vector3();
+  const spot = new THREE.Vector3();
   const flameFlow = new THREE.Vector3();
   const cameraPosition = new THREE.Vector3();
   const cameraForward = new THREE.Vector3();
   const tmp = new THREE.Vector3();
   let flicker = 0;
   let smokeBuild = 0;
+  /** How far the fans have opened since the tyres let go, and the seconds to the next curtain. */
+  let smokeOpen = 0;
+  let columnWait = 0;
   let heat = 0;
   let tyreFlare = 0;
   let flareWait = 0;
-  /** R293: share of the billows emitted, and how much more opaque each one is to make up for the rest. */
+  /** R293: share of the jets emitted, and how much more opaque each one is to make up for the rest. */
   let density = 1;
   let densityAlpha = 1;
 
@@ -432,80 +449,142 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
     return particle;
   }
 
+  /** The outside of the slide: +1 right, −1 left (a positive slip turns right). */
+  const outerSide = (frame: EffectsFrame) => frame.slip > 0 ? -1 : 1;
+
+  /** The road's normal from the four contact patches: on a banked bend the jets lean with it instead of cutting into it. */
+  function readRoad(frame: EffectsFrame): void {
+    const [rl, rr, fl, fr] = frame.wheels;
+    point.copy(fl).add(fr).sub(rl).sub(rr);
+    spot.copy(rr).add(fr).sub(rl).sub(fl);
+    roadUp.crossVectors(point, spot);
+    if (roadUp.y < 0) roadUp.negate();
+    if (frame.twoWheel || roadUp.y < 0.5 * roadUp.length()) roadUp.set(0, 1, 0);
+    else roadUp.normalize();
+  }
+
+  /** The direction the road takes the smoke: against the car's travel (its tail when it hardly moves). */
+  function trail(frame: EffectsFrame): THREE.Vector3 {
+    along.set(-frame.velocity.x, 0, -frame.velocity.z);
+    if (along.lengthSq() < 1) along.set(-frame.forward.x, 0, -frame.forward.z);
+    return along.normalize();
+  }
+
   /**
-   * One smoke puff. Kinds: billows (most), dense balls (entries, bursts) and quick wisps; a few darker
-   * rubber-burn puffs; every puff gets its own shape, spin, growth rate, brightness and swirl.
+   * One jet rooted at `at`: `out`, `up` and `back` are its reach (m) to the tyre's side, off the road and against the
+   * travel; `follow` is the share of the car's speed it keeps, `age` how long ago in this frame it was born.
    */
-  function emitSmoke(frame: EffectsFrame, wheel: THREE.Vector3, side: number, strength: number, big = false): void {
+  function emitJet(kind: 'fan' | 'column' | 'mist' | 'whisker', frame: EffectsFrame, at: THREE.Vector3, side: number, out: number, up: number, back: number, width: number, follow: number, alpha: number, life: number, age = 0): Particle {
     const p = take(smoke, smokePool, 'smoke');
-    const roll = Math.random();
-    const kind = big ? (roll < 0.6 ? 'ball' : 'billow') : roll < 0.48 ? 'billow' : roll < 0.64 ? 'ball' : 'wisp';
-    p.alive = true;
-    // Born just behind the tyre, low: the billows open out of the tyre jets.
-    p.x = wheel.x - frame.forward.x * rand(0.3, 0.9) + rand(-0.2, 0.2);
-    p.y = wheel.y + rand(0.1, 0.35);
-    p.z = wheel.z - frame.forward.z * rand(0.3, 0.9) + rand(-0.2, 0.2);
-    p.ground = wheel.y - 0.04;
-    // Mostly left in place (tyre smoke does not travel with the car), rolled outward and up; a small throw keeps
-    // the two rear plumes apart at first, and they merge as they swell.
-    const out = side * rand(0.35, 1.5) * (big ? 1.9 : 1) * (kind === 'wisp' ? 1.5 : 1);
-    const carry = kind === 'wisp' ? 0.32 : 0.14;
-    p.vx = frame.velocity.x * carry + frame.right.x * out + rand(-0.9, 0.9);
-    p.vy = rand(0.3, 1.1) * (big ? 1.5 : 1) * (kind === 'ball' ? 0.8 : 1);
-    p.vz = frame.velocity.z * carry + frame.right.z * out + rand(-0.9, 0.9);
-    p.age = 0;
-    const lifeScale = kind === 'wisp' ? 0.45 : kind === 'ball' ? 1.1 : 1;
-    p.life = rand(EFFECTS.smokeLife[0], EFFECTS.smokeLife[1]) * (0.75 + 0.25 * strength) * lifeScale;
-    p.size = rand(EFFECTS.smokeSize[0], EFFECTS.smokeSize[1]) * (big ? 1.6 : 1) * (kind === 'wisp' ? 0.8 : 1);
-    p.grow = rand(EFFECTS.smokeGrow[0], EFFECTS.smokeGrow[1]) * (0.6 + 0.4 * strength) * (big ? 1.25 : 1) * (kind === 'ball' ? 0.85 : kind === 'wisp' ? 0.75 : 1);
-    p.growRate = rand(1.6, 3.2) * (kind === 'wisp' ? 1.6 : 1);
-    p.alpha = Math.min(0.95, (0.5 + 0.38 * strength) * (kind === 'wisp' ? 0.7 : 1) * densityAlpha);
-    p.seed = Math.random();
-    p.rot = kind === 'wisp' ? rand(-.26, .26) : Math.random() * Math.PI * 2;
-    p.flowX = -frame.velocity.x + frame.right.x * out * 9;
-    p.flowZ = -frame.velocity.z + frame.right.z * out * 9;
-    p.spin = rand(-0.7, 0.7) * (kind === 'wisp' ? 1.8 : 1);
+    const flow = trail(frame);
+    p.alive = p.jet = true;
+    p.x = at.x; p.y = at.y + 0.02; p.z = at.z;
+    p.ground = at.y - 0.04;
+    // Along the road and off it: the flat directions are laid onto the road's plane.
+    const flatX = frame.right.x * side * out + flow.x * back, flatZ = frame.right.z * side * out + flow.z * back;
+    p.ax = flatX + roadUp.x * up;
+    p.ay = roadUp.y * up - (flatX * roadUp.x + flatZ * roadUp.z) / roadUp.y;
+    p.az = flatZ + roadUp.z * up;
+    p.vx = frame.velocity.x * follow; p.vz = frame.velocity.z * follow;
+    p.vy = -(p.vx * roadUp.x + p.vz * roadUp.z) / roadUp.y;
+    p.age = age;
+    p.x += p.vx * age; p.y += p.vy * age; p.z += p.vz * age;
+    p.life = life;
+    p.size = width;
+    p.grow = width * 1.18;
+    p.alpha = Math.min(0.97, alpha);
+    p.rot = Math.random() < 0.5 ? -1 : 1;
+    p.spin = p.swirl = 0;
     p.variant = pick(SMOKE_VARIANTS[kind]);
-    // A few darker rubber-burn puffs break up the white.
-    p.shade = Math.random() < 0.12 ? rand(0, 0.25) : rand(0.55, 0.99);
+    p.shade = rand(0.5, 0.99);
+    p.seed = Math.random();
+    p.heat = 1;
+    p.stretch = 1.3;
+    p.open = 0.022;
+    return p;
+  }
+
+  function emitFan(frame: EffectsFrame, at: THREE.Vector3, side: number, strength: number, age = 0): void {
+    // About one in six flares up well past the others.
+    const flare = Math.random() < 0.16 ? 1.4 : 1;
+    const reach = rand(EFFECTS.fanReach[0], EFFECTS.fanReach[1]) * (0.34 + 0.66 * strength) * flare * (frame.drifting ? EFFECTS.heldFan : 1);
+    emitJet('fan', frame, at, side, reach * rand(0.32, 0.86), reach * rand(0.56, 0.98), reach * rand(0.1, 0.5),
+      reach * rand(1.35, 1.8), rand(0.3, 0.62), (0.74 + 0.24 * strength) * densityAlpha, rand(EFFECTS.fanLife[0], EFFECTS.fanLife[1]), age);
+  }
+
+  /** The curtain: one wide sheet and two thinner ones beside it, standing still on the road. */
+  function emitColumn(frame: EffectsFrame, at: THREE.Vector3, side: number, strength: number): void {
+    const height = rand(EFFECTS.columnHeight[0], EFFECTS.columnHeight[1]) * (0.5 + 0.5 * strength) * EFFECTS.heldColumn;
+    const sheets = quality === 'high' && density > 0.7 ? 3 : 1;
+    for (let i = 0; i < sheets; i++) {
+      const main = i === 0;
+      const apart = main ? 0 : (i === 1 ? 1 : -0.6) * rand(0.55, 1);
+      point.copy(at).addScaledVector(frame.right, side * (0.3 + apart)).addScaledVector(trail(frame), main ? 0.3 : rand(0.4, 1.5));
+      const p = emitJet('column', frame, point, side, rand(0.05, 0.3), height * (main ? 1 : rand(0.5, 0.82)), rand(0, 0.3),
+        height * (main ? rand(0.42, 0.5) : rand(0.2, 0.3)), 0.015, main ? 0.97 : 0.84, rand(EFFECTS.columnLife[0], EFFECTS.columnLife[1]) * (main ? 1 : 0.8));
+      p.stretch = 0.42;
+      p.grow = p.size * 0.86;
+      p.open = 0.034;
+    }
+  }
+
+  let lastPuff: Particle | null = null;
+  /** A soft round cloudlet left behind: a launch, a landing, sand under the tyres. */
+  function emitPuff(frame: EffectsFrame, at: THREE.Vector3, side: number, strength: number, age = 0): void {
+    const p = take(smoke, smokePool, 'smoke');
+    p.alive = true;
+    p.jet = p.ride = false;
+    p.x = at.x - frame.forward.x * 0.25 + rand(-0.14, 0.14);
+    p.y = at.y + rand(0.12, 0.3);
+    p.z = at.z - frame.forward.z * 0.25 + rand(-0.14, 0.14);
+    p.ground = at.y - 0.04;
+    lastPuff = p;
+    const back = rand(0.8, 2.6), out = side * rand(0.3, 1.7);
+    p.vx = frame.velocity.x * 0.06 - frame.forward.x * back + frame.right.x * out;
+    p.vy = rand(0.25, 0.8);
+    p.vz = frame.velocity.z * 0.06 - frame.forward.z * back + frame.right.z * out;
+    p.age = age;
+    p.life = rand(EFFECTS.puffLife[0], EFFECTS.puffLife[1]) * (0.75 + 0.25 * strength);
+    p.size = rand(0.5, 0.75);
+    p.grow = rand(1.4, 2.15) * (0.65 + 0.35 * strength);
+    p.growRate = rand(5, 8);
+    p.alpha = Math.min(0.95, (0.5 + 0.4 * strength) * densityAlpha);
+    p.rot = Math.random() * Math.PI * 2;
+    p.spin = rand(-0.9, 0.9);
+    p.variant = pick(SMOKE_VARIANTS.puff);
+    p.shade = rand(0.5, 0.99);
+    p.seed = Math.random();
     p.swirl = Math.random() * Math.PI * 2;
     p.heat = 1;
   }
 
-  /**
-   * One tyre jet puff, laid at `fraction` (0..1) of the way from last frame's wheel position to this one and aged
-   * by the rest of the frame: a small dense round puff at the contact patch, thrown back off the spinning tyre,
-   * that swells fast and hands over to the billows.
-   */
-  function emitJet(frame: EffectsFrame, from: THREE.Vector3, to: THREE.Vector3, fraction: number, dt: number, side: number, strength: number, steer = 0): void {
-    const p = take(smoke, smokePool, 'smoke');
-    along.copy(from).lerp(to, fraction);
-    p.alive = true;
-    p.x = along.x - frame.forward.x * 0.28 + rand(-0.07, 0.07);
-    p.y = along.y + rand(0.06, 0.2);
-    p.z = along.z - frame.forward.z * 0.28 + rand(-0.07, 0.07);
-    p.ground = along.y - 0.04;
-    const back = rand(1.2, 3.4), out = side * rand(0.1, 0.65) - Math.sin(steer) * back;
-    p.vx = frame.velocity.x * rand(0.04, 0.12) - frame.forward.x * back + frame.right.x * out;
-    p.vy = rand(0.2, 0.7);
-    p.vz = frame.velocity.z * rand(0.04, 0.12) - frame.forward.z * back + frame.right.z * out;
-    p.age = (1 - fraction) * dt;
-    p.x += p.vx * p.age; p.y += p.vy * p.age; p.z += p.vz * p.age;
-    p.life = rand(EFFECTS.jetLife[0], EFFECTS.jetLife[1]) * (0.7 + 0.3 * strength);
-    p.size = rand(EFFECTS.jetSize[0], EFFECTS.jetSize[1]);
-    p.grow = rand(EFFECTS.jetGrow[0], EFFECTS.jetGrow[1]) * (0.75 + 0.25 * strength);
-    p.growRate = rand(3.2, 4.6);
-    p.alpha = 0.7 + 0.28 * strength;
-    p.seed = Math.random();
-    const stylized = frame.drifting && frame.speedKmh > 45;
-    p.rot = stylized ? rand(-.18, .18) : Math.random() * Math.PI * 2;
-    p.flowX = -frame.velocity.x + frame.right.x * side * 10;
-    p.flowZ = -frame.velocity.z + frame.right.z * side * 10;
-    p.spin = stylized ? rand(-0.26, 0.26) : rand(-1.2, 1.2);
-    p.variant = pick(stylized ? SMOKE_VARIANTS.wisp : SMOKE_VARIANTS.ball);
-    p.shade = rand(0.78, 0.99);
-    p.swirl = Math.random() * Math.PI * 2;
-    p.heat = 1;
+  /** A tuft of the held slide: a cloudlet that stays low, see-through and short-lived. */
+  function emitTuft(frame: EffectsFrame, at: THREE.Vector3, side: number, strength: number, age = 0): void {
+    emitPuff(frame, at, side, strength, age);
+    const p = lastPuff!;
+    // It keeps most of the car's speed, so it hangs behind the wheel for its whole life instead of jumping past the lens.
+    const follow = rand(0.82, 0.9);
+    p.vx = frame.velocity.x * follow + frame.right.x * side * rand(0.4, 1.8);
+    p.vz = frame.velocity.z * follow + frame.right.z * side * rand(0.4, 1.8);
+    // Along the road's own slope: at this speed a climb would swallow it within its life.
+    p.vy = rand(0.25, 0.7) - (p.vx * roadUp.x + p.vz * roadUp.z) / roadUp.y;
+    p.ride = true;
+    p.life = rand(EFFECTS.tuftLife[0], EFFECTS.tuftLife[1]);
+    p.size = rand(0.5, 0.75);
+    p.grow = rand(1.5, 2.3);
+    p.alpha = EFFECTS.tuftAlpha * rand(0.75, 1.15) * densityAlpha;
+  }
+
+  /** Emit `rate` per second from a wheel, spread over the path it travelled this frame (no gaps at speed). */
+  function stream(bank: number[], index: number, wheel: THREE.Vector3, rate: number, dt: number, emit: (at: THREE.Vector3, age: number) => void): void {
+    const before = bank[index];
+    bank[index] += rate * dt;
+    const count = Math.floor(bank[index]);
+    for (let k = 0; k < count; k++) {
+      const fraction = Math.min(1, (k + 1 - before) / Math.max(1e-6, bank[index] - before));
+      emit(spot.copy(lastWheels[index]).lerp(wheel, fraction), (1 - fraction) * dt);
+    }
+    bank[index] -= count;
   }
 
   function emitSpark(x: number, y: number, z: number, vx: number, vy: number, vz: number, ground: number, life: number, width: number, heat = 1): void {
@@ -571,25 +650,36 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
     const pool = smokePool;
     const max = limit('smoke');
     let alive = 0;
-    for (let i = 0; i < pool.count; i++) {
+    for (let i = 0; i < max; i++) {
       const p = smoke[i];
-      const o3 = i * 3, o4 = i * 4;
-      if (!p.alive || i >= max) { pool.data[o4] = 0; pool.data[o4 + 1] = 0; continue; }
-      alive++;
-      pool.pos[o3] = p.x; pool.pos[o3 + 1] = p.y; pool.pos[o3 + 2] = p.z;
+      if (!p.alive) continue;
+      const o3 = alive * 3, o4 = alive * 4;
       const t = p.age / p.life;
-      smokeGround[i] = p.ground;
-      smokeFlow[i * 2] = p.flowX;
-      smokeFlow[i * 2 + 1] = p.flowZ;
-      pool.data[o4] = p.size + (p.grow - p.size) * (1 - Math.exp(-p.growRate * p.age));
-      pool.data[o4 + 1] = p.alpha * Math.min(1, p.age / 0.05) * (1 - t) ** 1.35;
-      pool.data[o4 + 2] = p.rot;
+      pool.pos[o3] = p.x; pool.pos[o3 + 1] = p.y; pool.pos[o3 + 2] = p.z;
+      // A jet rides on the road, whatever its slope.
+      smokeGround[alive] = p.jet ? p.y - 0.06 : p.ride ? p.y - 0.2 : p.ground;
+      if (p.jet) {
+        // Shoots out in a frame or two, then either stretches (fans) or sinks back to the road (curtains).
+        const reach = Math.min(1, 0.4 + 0.6 * p.age / p.open) * (1 + (p.stretch - 1) * t ** 1.3);
+        smokeAxis[o3] = p.ax * reach; smokeAxis[o3 + 1] = p.ay * reach; smokeAxis[o3 + 2] = p.az * reach;
+        pool.data[o4] = p.size + (p.grow - p.size) * t;
+        pool.data[o4 + 1] = p.alpha * (1 - t * t);
+        pool.data[o4 + 2] = p.rot * (0.02 + 0.92 * t ** 1.5);
+      } else {
+        smokeAxis[o3] = smokeAxis[o3 + 1] = smokeAxis[o3 + 2] = 0;
+        pool.data[o4] = p.size + (p.grow - p.size) * (1 - Math.exp(-p.growRate * p.age));
+        pool.data[o4 + 1] = p.alpha * Math.min(1, p.age / 0.05) * (1 - t) ** 1.35;
+        pool.data[o4 + 2] = p.rot;
+      }
       pool.data[o4 + 3] = p.variant + Math.min(0.999, p.shade);
+      alive++;
     }
-    pool.geometry.instanceCount = max;
+    // One hidden sprite stays in the draw, so the first puff of a race does not meet a cold pipeline.
+    if (!alive) pool.data[1] = 0;
+    pool.geometry.instanceCount = Math.max(1, alive);
     markDirty(pool);
     smokeGroundAttribute.needsUpdate = true;
-    smokeFlowAttribute.needsUpdate = true;
+    smokeAxisAttribute.needsUpdate = true;
     return alive;
   }
 
@@ -637,6 +727,8 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   }
 
   const counts = { smoke: 0, sparks: 0, flames: 0, wind: 0 };
+  /** The two rear tyres' tufts: seconds left blowing (> 0) or resting (< 0). */
+  const tuftClock = [0, 0];
 
   return {
     setFlameColor(color) {
@@ -649,75 +741,80 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
       frame.camera.getWorldPosition(cameraPosition);
       frame.camera.getWorldDirection(cameraForward);
       const uniforms = smokeMaterial.uniforms;
-      uniforms.uLight.value.copy(frame.smokeColor);
-      uniforms.uMid.value.copy(frame.smokeColor).multiplyScalar(0.95).lerp(SMOKE_SHADE, 0.08);
-      uniforms.uShadow.value.copy(frame.smokeColor).multiplyScalar(0.86).lerp(SMOKE_SHADE, 0.22);
-      if (frame.sunDirection) uniforms.uSun.value.copy(frame.sunDirection).transformDirection(frame.camera.matrixWorldInverse);
+      // The stage's light, bleached: the smoke stays the whitest thing on the road at any hour.
+      const { r, g, b } = frame.smokeColor, peak = Math.max(r, g, b);
+      uniforms.uLight.value.copy(frame.smokeColor).lerp(bleach.setRGB(peak, peak, peak), .5);
+      uniforms.uShadow.value.copy(uniforms.uLight.value).multiplyScalar(.67).lerp(SMOKE_SHADE, .35);
       const [rl, rr, fl, fr] = frame.wheels;
       if (frame.active && dt > 0) {
         const slip = Math.abs(frame.slip);
         const pace = smooth(45, 200, frame.speedKmh);
         const sliding = frame.drifting && frame.speedKmh > 45;
-        // Build-up: thin smoke at the start of a drift, thick after a few seconds; heat climbs over a long drift.
+        // Build-up: the fans grow with the seconds of a drift; heat climbs over a long one.
         smokeBuild = sliding ? Math.min(1, smokeBuild + dt / EFFECTS.smokeBuildTime) : Math.max(0, smokeBuild - dt / EFFECTS.smokeFadeTime);
         const heatRate = (0.75 + 0.12 * (frame.multiplier - 1)) * (1 + 0.06 * Math.max(0, frame.styleRank)) * (0.6 + 0.4 * pace) / EFFECTS.burnTime;
-        const dry = 1 - (frame.wetness ?? 0);
-        heat = frame.heat && sliding && dry > .5 ? Math.min(1, heat + heatRate * dt) : Math.max(0, heat - dt / EFFECTS.burnCoolTime);
+        heat = frame.heat && sliding ? Math.min(1, heat + heatRate * dt) : Math.max(0, heat - dt / EFFECTS.burnCoolTime);
         const thickness = EFFECTS.smokeStart + (1 - EFFECTS.smokeStart) * smooth(0, 1, smokeBuild);
-        // Drift smoke, plus lighter smoke from a sliding grip turn, a lock-up or the shoulder (dust).
+        // Drift smoke, plus lighter smoke from a sliding grip turn or a lock-up.
         let strength = 0;
-        if (sliding) strength = Math.max(0.45, Math.min(1, slip / 0.45)) * (0.4 + 0.6 * pace) * (0.75 + 0.25 * frame.throttle) * thickness;
+        if (sliding) strength = Math.max(0.45, Math.min(1, slip / 0.45)) * (0.4 + 0.6 * pace)
+          // R410: the smoke comes off the driven wheels: off the throttle the slide only writes on the road.
+          * (0.18 + 0.82 * frame.throttle) * smooth(0.05, 0.2, slip) * thickness;
         else if (slip > 0.1 && frame.speedKmh > 70) strength = 0.3 * smooth(0.1, 0.3, slip);
         if (frame.braking) strength = Math.max(strength, 0.32);
-        if (frame.wheelspin) strength = Math.max(strength, 0.8 * frame.wheelspin);
         const dust = frame.offRoad && frame.speedKmh > 40;
-        if (dust) strength = Math.max(strength, 0.4 * pace);
         if (!lastWheelsValid || lastWheels[0].distanceToSquared(rl) > 16) {
           lastWheels.forEach((point, index) => point.copy(frame.wheels[index]));
         }
         // Two wheels: the lifted pair makes no smoke at all (wheel side −1 = left, +1 = right).
         const tipped = frame.twoWheel && frame.twoWheel.lean > 0.35 ? frame.twoWheel : null;
         const lifted = (wheelSide: number) => tipped !== null && wheelSide === -tipped.side;
-        const driftSide = Math.sign(frame.slip) || 1;
-        const frontDrift = frame.outrun && sliding && slip > 0.15 ? (driftSide < 0 ? 2 : 3) : -1;
-        const frontShare = smooth(0.15, 0.7, slip);
+        // The nose points into the bend: the loaded, smoking tyre is the one on the other side.
+        const driftSide = outerSide(frame);
         if (tipped && strength < 0.3 && frame.speedKmh > 60) {
           // A little smoke off the grounded tyres while it works to keep its balance.
           strength = Math.max(strength, 0.32 * smooth(0.15, 0.8, tipped.unsettled));
         }
-        if (!dust) strength *= dry;
-        if (strength > 0) {
-          const rate = EFFECTS.smokeRate[quality] * density * strength * (1 + 0.12 * (frame.multiplier - 1));
-          const jetRate = EFFECTS.jetRate[quality] * Math.min(1, strength * 1.25);
-          frame.wheels.forEach((wheel, index) => {
-            const side = index % 2 === 0 ? -1 : 1;
-            const share = index < 2 ? 1 : index === frontDrift ? 0.55 * frontShare : 0;
-            if (!share || lifted(side)) { carry.jets[index] = 0; return; }
-            const before = carry.jets[index];
-            carry.jets[index] += jetRate * share * dt;
-            const count = Math.floor(carry.jets[index]);
-            for (let k = 0; k < count; k++) {
-              const fraction = Math.min(1, (k + 1 - before) / Math.max(1e-6, carry.jets[index] - before));
-              emitJet(frame, lastWheels[index], wheel, fraction, dt, side, strength * share, index === frontDrift ? (frame.steering ?? 0) * 0.42 : 0);
-            }
-            carry.jets[index] -= count;
+        readRoad(frame);
+        smokeOpen = strength > 0 ? Math.min(1, smokeOpen + dt / EFFECTS.smokeAttack) : Math.max(0, smokeOpen - dt / 0.12);
+        // Launch and sand: round cloudlets the car leaves behind.
+        const cloudlets = Math.max(frame.wheelspin ?? 0, dust ? 0.45 + 0.35 * pace : 0);
+        const fans = smooth(EFFECTS.fanSpeed[0], EFFECTS.fanSpeed[1], frame.speedKmh);
+        const chain = 1 + 0.08 * (frame.multiplier - 1);
+        frame.wheels.forEach((wheel, index) => {
+          const side = index % 2 === 0 ? -1 : 1, rear = index < 2;
+          if (lifted(side)) { carry.smoke[index] = carry.mist[index] = carry.whiskers[index] = carry.puffs[index] = 0; return; }
+          if (rear && cloudlets > 0) stream(carry.puffs, index, wheel, EFFECTS.puffRate[quality] * density * cloudlets, dt, (at, age) => emitPuff(frame, at, side, cloudlets, age));
+          else carry.puffs[index] = 0;
+          // The outer rear tyre throws the most; the front pair only when it locks or the car is almost sideways.
+          const share = rear ? (!sliding || side === driftSide ? 1 : EFFECTS.smokeInner) : frame.braking || (frame.drifting && slip > 0.85) ? 0.3 : 0;
+          const level = strength * smokeOpen * share;
+          if (level <= 0) { carry.smoke[index] = carry.mist[index] = carry.whiskers[index] = 0; return; }
+          const rate = (0.55 + 0.45 * share) * density * chain * (dust ? 0.5 : 1);
+          if (rear && sliding) {
+            const was = tuftClock[index];
+            tuftClock[index] = was > 0 ? Math.max(0, was - dt) : Math.min(0, was + dt);
+            if (tuftClock[index] === 0) tuftClock[index] = was > 0 ? -rand(EFFECTS.tuftRest[0], EFFECTS.tuftRest[1]) : rand(EFFECTS.tuftBlow[0], EFFECTS.tuftBlow[1]);
+            if (tuftClock[index] > 0) stream(carry.tufts, index, wheel, EFFECTS.tuftRate[quality] * density * (0.6 + 0.4 * strength), dt, (at, age) => emitTuft(frame, at, side, strength, age));
+          }
+          stream(carry.smoke, index, wheel, EFFECTS.smokeRate[quality] * rate * fans, dt, (at, age) => emitFan(frame, at, side, level, age));
+          stream(carry.mist, index, wheel, EFFECTS.mistRate[quality] * rate * fans, dt, (at, age) => {
+            emitJet('mist', frame, at, side, rand(0.1, 0.5), rand(0.26, 0.5) * (0.6 + 0.4 * level), rand(0, 0.3), rand(1.5, 2.7) * (0.55 + 0.45 * level),
+              rand(0.45, 0.7), (0.4 + 0.35 * level) * densityAlpha, rand(EFFECTS.mistLife[0], EFFECTS.mistLife[1]), age);
           });
-          frame.wheels.forEach((wheel, index) => {
-            const wheelSide = index % 2 === 0 ? -1 : 1;
-            const share = index < 2 ? 1 : index === frontDrift ? 0.65 * frontShare
-              : frame.braking || (frontDrift < 0 && frame.drifting && slip > 0.85) ? 0.25 : 0;
-            if (!share || lifted(wheelSide)) { carry.smoke[index] = 0; return; }
-            carry.smoke[index] += rate * share * dt;
-            while (carry.smoke[index] >= 1) {
-              // Smoke rolls out of the slide's outer side the most.
-              emitSmoke(frame, wheel, wheelSide === driftSide ? wheelSide : wheelSide * 0.4, strength * share);
-              carry.smoke[index] -= 1;
-            }
+          stream(carry.whiskers, index, wheel, EFFECTS.whiskerRate[quality] * density * share * (1 - 0.72 * fans), dt, (at, age) => {
+            emitJet('whisker', frame, at, side, rand(0.7, 1.7), rand(0.22, 0.75), rand(0.6, 1.7), rand(0.5, 0.95),
+              rand(0.2, 0.5), (0.5 + 0.4 * level) * densityAlpha, rand(EFFECTS.whiskerLife[0], EFFECTS.whiskerLife[1]), age);
           });
+        });
+        // A hard slide keeps sending curtains up off the outer tyre.
+        columnWait = Math.max(0, columnWait - dt);
+        if (sliding && !dust && columnWait === 0 && slip > 0.2 && fans > 0.6 && smokeOpen === 1 && !lifted(driftSide)) {
+          emitColumn(frame, driftSide < 0 ? rl : rr, driftSide, strength);
+          columnWait = rand(EFFECTS.columnGap[0], EFFECTS.columnGap[1]) / (chain * (0.7 + 0.3 * strength));
         }
         if (dust) {
           smokeMaterial.uniforms.uLight.value.lerp(DUST, 0.6);
-          smokeMaterial.uniforms.uMid.value.lerp(DUST, 0.6);
           smokeMaterial.uniforms.uShadow.value.lerp(DUST, 0.5);
         }
         // Brief pulses give the heat-driven flames variation over a long drift.
@@ -729,22 +826,21 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
           flareWait = rand(0.55, 1.25) / (0.7 + 0.45 * heat);
         }
         const flameHeat = smooth(EFFECTS.flameHeat[0], EFFECTS.flameHeat[1], heat);
-        const flameLevel = Math.min(1, flameHeat * (0.73 + tyreFlare * 0.77)) * dry;
+        const flameLevel = Math.min(1, flameHeat * (0.73 + tyreFlare * 0.77));
         if (flameLevel > 0.01) {
           flameFlow.set(frame.velocity.x, 0, frame.velocity.z);
           if (flameFlow.lengthSq() < 1) flameFlow.set(frame.forward.x, 0, frame.forward.z);
           flameFlow.normalize();
           frame.wheels.forEach((wheel, index) => {
-            const share = index < 2 ? 1 : index === frontDrift ? 0.63 * frontShare : 0;
-            if (!share || lifted(index % 2 === 0 ? -1 : 1)) { carry.flames[index] = 0; return; }
+            if (index >= 2 || lifted(index % 2 === 0 ? -1 : 1)) { carry.flames[index] = 0; return; }
             // Fill the distance travelled this frame so the trails stay continuous at speed.
             const before = carry.flames[index];
-            const emitted = EFFECTS.flameRate[quality] * flameLevel ** 0.8 * share * dt;
+            const emitted = EFFECTS.flameRate[quality] * flameLevel ** 0.8 * dt;
             carry.flames[index] += emitted;
             const count = Math.floor(carry.flames[index]);
             for (let k = 0; k < count; k++) {
               const fraction = Math.min(1, (k + 1 - before) / emitted);
-              emitFlame(frame, tmp.copy(lastWheels[index]).lerp(wheel, fraction), flameLevel * share);
+              emitFlame(frame, tmp.copy(lastWheels[index]).lerp(wheel, fraction), flameLevel);
             }
             carry.flames[index] -= count;
           });
@@ -819,7 +915,13 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
           p.age += dt;
           if (p.age >= p.life) { p.alive = false; continue; }
           const drag = Math.exp(-1.5 * dt);
-          p.vx *= drag; p.vz *= drag; p.vy = p.vy * Math.exp(-0.8 * dt) + 0.12 * dt;
+          p.vx *= drag; p.vz *= drag;
+          if (p.jet) {
+            p.vy *= drag;
+            p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+            continue;
+          }
+          p.vy = p.vy * Math.exp(-0.8 * dt) + 0.12 * dt;
           // Lazy turbulence: each puff wanders on its own slow circle.
           p.swirl += dt * 0.9;
           const wander = 0.35 * Math.min(1, p.age);
@@ -858,13 +960,14 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
       counts.wind = writeStreaks(wind, windPool, 'wind');
     },
     smokeBurst(frame, puffs) {
-      const side = Math.sign(frame.slip) || 1;
-      // A drift's first puffs are light too; mid-drift (transfers, multiplier) they come out thick.
-      const count = Math.round(puffs * (quality === 'high' ? 1 : 0.5) * density * (0.35 + 0.65 * smokeBuild) * (1 - (frame.wetness ?? 0)));
-      for (let i = 0; i < count; i++) {
-        emitSmoke(frame, frame.wheels[0], -1 === side ? -1 : -0.5, 1, true);
-        emitSmoke(frame, frame.wheels[1], side === 1 ? 1 : 0.5, 1, true);
-      }
+      readRoad(frame);
+      const side = outerSide(frame);
+      const strength = Math.min(1, 0.5 + puffs / 40) * smooth(EFFECTS.fanSpeed[0], EFFECTS.fanSpeed[1], frame.speedKmh);
+      if (strength <= 0) return;
+      emitColumn(frame, frame.wheels[side < 0 ? 0 : 1], side, strength);
+      columnWait = Math.max(columnWait, EFFECTS.columnGap[0]);
+      const count = Math.round(puffs * (quality === 'high' ? 0.35 : 0.2) * density);
+      for (let i = 0; i < count; i++) emitFan(frame, frame.wheels[i % 3 ? side < 0 ? 0 : 1 : side < 0 ? 1 : 0], i % 3 ? side : -side, strength);
     },
     sparkBurst(position, velocity, count, away) {
       const total = Math.round(count * (quality === 'high' ? 1 : 0.5) * sparkDensity);
@@ -878,13 +981,20 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
           position.y - 0.48, away ? rand(0.15, 0.34) : rand(0.35, 0.8), rand(0.04, 0.085), away ? 1.7 : 1);
       }
     },
+    touchdown(frame, strength) {
+      const puffs = Math.round((quality === 'high' ? 6 : 3) * (0.4 + 0.6 * strength));
+      for (const [index, side] of [[0, -1], [1, 1], [2, -1], [3, 1]] as const) {
+        const rear = index < 2;
+        for (let i = 0; i < (rear ? puffs : 1); i++) emitTuft(frame, frame.wheels[index], side, rear ? strength : 0.4 * strength, i * 0.012);
+      }
+    },
     twoWheelLanding(frame, side, strength) {
       // The tyres that were up come down: a puff each, and on a hard landing a short spray of sparks.
       const [back, front] = side > 0 ? [frame.wheels[0], frame.wheels[2]] : [frame.wheels[1], frame.wheels[3]];
-      const puffs = Math.round((quality === 'high' ? 5 : 2) * strength * (1 - (frame.wetness ?? 0)));
+      const puffs = Math.round((quality === 'high' ? 5 : 2) * strength);
       for (let i = 0; i < puffs; i++) {
-        emitSmoke(frame, back, -side, 0.55 * strength, true);
-        if (i % 2 === 0) emitSmoke(frame, front, -side, 0.4 * strength, true);
+        emitPuff(frame, back, -side, strength);
+        if (i % 2 === 0) emitPuff(frame, front, -side, 0.7 * strength);
       }
       if (strength > 0.8) {
         const total = Math.round((quality === 'high' ? 26 : 10) * sparkDensity);
@@ -936,6 +1046,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
         p.seed = Math.random();
         p.rot = Math.random() * Math.PI * 2;
         p.spin = rand(-1, 1);
+        p.jet = false;
         p.variant = pick(SMOKE_VARIANTS.ball);
         // Grey-brown: dust and burnt paint, darker than tyre smoke.
         p.shade = rand(0.12, 0.42);
@@ -963,6 +1074,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
       p.seed = Math.random();
       p.rot = Math.random() * Math.PI * 2;
       p.spin = rand(-1, 1);
+      p.jet = false;
       p.variant = pick(SMOKE_VARIANTS.ball);
       p.shade = Math.min(0.999, Math.max(0, shade + rand(-0.06, 0.06)));
       p.swirl = Math.random() * Math.PI * 2;
@@ -990,7 +1102,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
       carry.flames.fill(0);
       flamePool.geometry.instanceCount = counts.flames = 0;
       light.intensity = 0;
-      smokeBuild = 0;
+      smokeBuild = smokeOpen = columnWait = 0;
       heat = 0;
       tyreFlare = flareWait = 0;
       lastWheelsValid = false;

@@ -279,11 +279,12 @@ test('R338 render: the body jolt leans away from a side hit, dips on a front hit
   assert.ok(Math.abs(jolt.pitch) < 0.01 && Math.abs(jolt.roll) < 0.01, 'and settles in 2 s');
 });
 
-test('R338 renderer and the rest of the game: shake by severity, the jolt, hood smoke, wreck effects; no wake from a wreck', () => {
+test('R338 renderer and the rest of the game: body jolt, directional sparks and wreck effects; no wake from a wreck', () => {
   const source = (path: string) => readFileSync(resolve(import.meta.dirname, '..', path), 'utf8');
   const renderer = source('src/renderer.ts');
   assert.match(renderer, /jolt\.kick\(/);
-  assert.match(renderer, /hoodSmoke = Math\.max\(hoodSmoke, hoodSmokeFull\)/);
+  assert.doesNotMatch(renderer, /setCrash|hoodSmoke|updateCrashCamera/);
+  assert.match(renderer, /fx\.sparkBurst\(impactPoint, frame\.velocity, .*impactAway\)/);
   assert.match(renderer, /wreckFx\.handle\(event\)/);
   assert.match(renderer, /poseWreck\(/);
   assert.match(source('src/slipstream.ts'), /car\.wreck\?\.mode === 'wreck'\) continue/);

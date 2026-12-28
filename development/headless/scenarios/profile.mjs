@@ -30,7 +30,7 @@ export default async function profile(game, { circuit = 'coast', course = 'exper
   };
   await ready();
   if (scene === 'duel') {
-    await game.debug('battle', { rival: 'rose-rivalz', rule: 'sp', course, distance: 'full' });
+    await game.debug('battle', { rival: 'rose-rivalz', rule: 'grid', course });
     await ready();
   }
   await game.down('KeyW');

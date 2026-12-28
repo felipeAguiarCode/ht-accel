@@ -4,13 +4,17 @@ import { test } from 'node:test';
 import { REV_BLIPS } from '../src/audio/arcade';
 import { ENGINE_PROFILES, engineMix, engineRecordingKey, engineRevId } from '../src/audio/engine';
 import recordings from '../dist/assets/audio/engine/recorded/index.json';
+import procedural from '../dist/assets/audio/engine/procedural/index.json';
 import { CARS } from '../src/game';
+import { vehicleSkins } from '../src/content/vehicleSetup';
 
 const audio = new URL('../dist/assets/audio/', import.meta.url);
 
-test('combustion cars use recorded race and preview takes, while the Jaguar is electric', () => {
+test('engine profiles resolve to packaged race loops and menu revs', () => {
   const files = new Map(recordings.files.map(file => [file.id, file]));
+  const local = new Map(procedural.files.map(file => [file.id, file]));
   assert.equal(files.size, recordings.files.length);
+  assert.equal(local.size, procedural.files.length);
   for (const car of CARS) {
     const key = engineRecordingKey(car.id);
     if (key === 'electric') {
@@ -22,18 +26,22 @@ test('combustion cars use recorded race and preview takes, while the Jaguar is e
     assert.ok(profile.layers.length >= 3, car.id);
     assert.ok(profile.layers.every((layer, i) => i === 0 || layer.rpm > profile.layers[i - 1].rpm), car.id);
     for (const layer of profile.layers) {
-      assert.equal(files.get(layer.id)?.loop, true, car.id);
+      assert.equal((files.get(layer.id) ?? local.get(layer.id))?.loop, true, car.id);
       if (layer.coast) assert.equal(files.get(layer.coast)?.loop, true, car.id);
     }
     const preview = engineRevId(car.id);
     assert.ok(preview);
-    assert.equal(files.get(preview)?.role, 'rev', car.id);
+    assert.ok(files.get(preview)?.role === 'rev' || local.get(preview)?.role === 'ui-rev', car.id);
+    if (local.has(preview)) for (const skin of vehicleSkins(car.id)) {
+      const variant = ENGINE_PROFILES[engineRecordingKey(car.id, skin.id)];
+      assert.ok(variant.layers.every(layer => local.get(layer.id)?.loop), skin.id);
+      assert.equal(local.get(variant.rev)?.role, 'ui-rev', skin.id);
+    }
   }
-  assert.equal(engineRecordingKey('porsche-930'), 'flat6');
-  assert.equal(engineRecordingKey('rx7-fd3s'), 'rotary');
-  assert.equal(engineRecordingKey('impreza-22b'), 'flat4');
-  assert.equal(engineRecordingKey('plymouth-superbird'), 'v8us');
   for (const id of REV_BLIPS) assert.equal(files.get(id)?.role, 'rev');
+  for (const asset of local.values()) {
+    assert.equal(readFileSync(new URL(asset.file, audio)).toString('ascii', 0, 4), 'OggS', asset.id);
+  }
   for (const asset of files.values()) {
     assert.ok(['CC0-1.0', 'CC-BY-3.0', 'PD-self'].includes(asset.license), asset.id);
     assert.ok(asset.credit && asset.source.startsWith('https://'), asset.id);

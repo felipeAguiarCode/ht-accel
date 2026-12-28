@@ -12,14 +12,14 @@ const project = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'utf8');
 const READINGS: PerfReadings = { calls: 412, triangles: 1234567, programs: 38, geometries: 410, textures: 96, width: 1600, height: 900, ratio: 1.25, quality: 'ALTA', step: 1, steps: 5 };
 
-test('R344: DEVELOPER is the sixth OPTIONS group, with its Japanese caption, line icon and two settings', () => {
+test('R344: DEVELOPER is the sixth OPTIONS group, with an icon and two settings', () => {
   const group = OPTION_GROUPS[OPTION_GROUPS.length - 1];
-  assert.deepEqual({ id: group.id, label: group.label, jp: group.jp, icon: group.icon }, { id: 'developer', label: 'DEVELOPER', jp: '開発者設定', icon: 'developer' });
+  assert.deepEqual({ id: group.id, label: group.label, icon: group.icon }, { id: 'developer', label: 'DEVELOPER', icon: 'developer' });
   assert.equal(OPTION_GROUPS.length, 6);
   assert.deepEqual(GROUP_OPTIONS.developer, ['perfOverlay', 'perfCorner']);
   for (const key of GROUP_OPTIONS.developer) {
     const text = OPTION_TEXT[key];
-    assert.ok(text.jp && text.hint && MENU_ICONS[text.icon], `${key}: caption, hint and icon`);
+    assert.ok(text.hint && MENU_ICONS[text.icon], `${key}: hint and icon`);
   }
   assert.equal(OPTION_TEXT.perfOverlay.label, 'PERFORMANCE OVERLAY');
   assert.match(PAUSE_TEXT.options.hint, /developer/);

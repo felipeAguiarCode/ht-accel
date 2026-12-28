@@ -160,7 +160,8 @@ export function alleyHairpins(): readonly Bend[] {
 const WINTER_SLOPE = new THREE.Color('#b8cbd4');
 const WINTER_ROCK = new THREE.Color('#667884');
 
-export function massifMesh(m: Massif, material: THREE.Material, winter: boolean | ((distance: number, elevation: number) => number) = false): THREE.Mesh {
+export function massifMesh(m: Massif, material: THREE.Material, winter: boolean | ((distance: number, elevation: number) => number) = false,
+  shade?: (color: THREE.Color, index: number) => void): THREE.Mesh {
   const positions = new Float32Array(m.nx * m.nz * 3);
   const colors = new Float32Array(m.nx * m.nz * 3);
   const color = new THREE.Color();
@@ -169,12 +170,15 @@ export function massifMesh(m: Massif, material: THREE.Material, winter: boolean 
     const k = j * m.nx + i;
     const y = m.height[k];
     positions.set([m.minX + i * CELL, y, m.minZ + j * CELL], k * 3);
-    color.copy(FOREST).lerp(FOREST_DARK, hash(k * 0.37));
-    // The birch forest's slopes are a lighter, yellower green.
-    if (tougeZone(m.along[k]) === 2) color.lerp(FOREST_BIRCH, 0.6);
-    if (y < LAKE_LEVEL + 6) color.lerp(SHORE, ease(LAKE_LEVEL + 6, LAKE_LEVEL, y));
-    const snow = typeof winter === 'function' ? winter(m.along[k], y) : Number(winter);
-    if (snow > 0) color.lerp(snowColor.copy(WINTER_SLOPE).lerp(WINTER_ROCK, hash(k * .37) * .72), snow);
+    if (shade) shade(color, k);
+    else {
+      color.copy(FOREST).lerp(FOREST_DARK, hash(k * 0.37));
+      // The birch forest's slopes are a lighter, yellower green.
+      if (tougeZone(m.along[k]) === 2) color.lerp(FOREST_BIRCH, 0.6);
+      if (y < LAKE_LEVEL + 6) color.lerp(SHORE, ease(LAKE_LEVEL + 6, LAKE_LEVEL, y));
+      const snow = typeof winter === 'function' ? winter(m.along[k], y) : Number(winter);
+      if (snow > 0) color.lerp(snowColor.copy(WINTER_SLOPE).lerp(WINTER_ROCK, hash(k * .37) * .72), snow);
+    }
     colors.set([color.r, color.g, color.b], k * 3);
   }
   const indices: number[] = [];
@@ -483,8 +487,8 @@ export const TOUGE_THEME: WorldTheme = {
     addInstances(root, new THREE.PlaneGeometry(1, 1.6), materials.vendingGlow, [getMatrix(-58, RAIL_OFFSET + 2.55, 1.05 + roadsideRise(-58, 1, RAIL_OFFSET + 2.55 - tougeVerge()), new THREE.Vector3(1, 1, 1), -Math.PI / 2)]);
     return {
       update(elapsed) { lake.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, glitter, rain) {
-        setWaterAtmosphere(lake, atmosphere, glitter, rain);
+      setAtmosphere(atmosphere, glitter) {
+        setWaterAtmosphere(lake, atmosphere, glitter);
         lights.opacity = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.2, 0.9);
         lights.visible = lights.opacity > 0.01;
       },

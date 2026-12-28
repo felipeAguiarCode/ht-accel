@@ -1,25 +1,28 @@
 // loading (R299): the NOW LOADING screen from transmission confirmation until it leaves, without skipping it. Takes a
 // screenshot every --every ms and, at each one, lists what is drawn over the loading screen and the screen's own
-// opacity. While the R293 warm-up overlays (.warm-ghost) are in the page, it also takes the same frame with them
-// hidden and counts the pixels that differ between the two (header and progress bar left out: they animate), so a
-// warm-up showing through the loading screen is measured, not guessed.
-// options: --circuit=coast --course=free --game=challenge|sp|race --every=500 --count=12
-//          --ghost=top   puts the overlays back where they were before R299 (over everything, 1% opacity), same build
+// opacity. While the start's interface is rehearsed (R293, R412: .warm-ghost and body.warming #hud, over the screen at
+// 0.2%), it also takes the same frame with it hidden and counts the pixels that differ between the two (header and
+// progress bar left out: they animate), so a warm-up showing through the loading screen is measured, not guessed. One
+// level of 255 is the rounding of a blend; more than that fails.
+// options: --circuit=forja-solar --course=free --game=challenge|grid|race --every=500 --count=12
+//          --ghost=top   puts the overlays back at the 1% opacity they had before R299, same build
 import sharp from 'sharp';
 import { withStorage } from '../driver.mjs';
 
 /** Confirm the transmission to open NOW LOADING (used by the warm scenario too). */
-export async function pressStart(game, { circuit = 'coast', course = 'free', gameType = 'challenge', before } = {}) {
+export async function pressStart(game, { circuit = 'forja-solar', course = 'free', gameType = 'challenge', before } = {}) {
   await game.sleep(1000);
   await withStorage(game, { 'rosso-circuit': circuit, 'rosso-course': course, 'rosso-driver-name': 'TESTE', 'rosso-game-type': gameType });
   await game.waitFor(state => state.assetsReady, 90000);
   await game.sleep(2500);
   await game.press('Enter', 900);
   await game.press('Enter', 1800);
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 20; i++) {
     const screen = await game.screen();
     if (screen === 'setup') break;
-    await game.press('Enter', screen === 'maker' ? 2800 : 2200);
+    // PERSONALIZAR goes on by its own button: ENTER there opens the variants.
+    if (screen === 'variant') { await game.evaluate(`document.querySelector('[data-variant-next]')?.click()`); await game.sleep(1500); }
+    else await game.press('Enter', 2200);
   }
   if (await game.screen() !== 'setup') throw new Error(`did not reach the setup screen (at ${await game.screen()})`);
   if (before) await before();
@@ -46,7 +49,7 @@ async function pixelDiff(a, b, from = 0.14, to = 0.88) {
   return { differ, max };
 }
 
-export default async function loading(game, { circuit = 'coast', course = 'free', game: gameType = 'challenge', every = 500, count = 12, ghost } = {}) {
+export default async function loading(game, { circuit = 'forja-solar', course = 'free', game: gameType = 'challenge', every = 500, count = 12, ghost } = {}) {
   await pressStart(game, {
     circuit, course, gameType,
     before: ghost === 'top' ? () => game.evaluate(`document.head.insertAdjacentHTML('beforeend', '<style>${GHOST_ON_TOP}</style>')`) : undefined,
@@ -96,15 +99,19 @@ export default async function loading(game, { circuit = 'coast', course = 'free'
       })()`);
       const a = await game.shot(`${name}-ghost`, { png: true });
       await game.evaluate(`(() => {
-        const g = document.querySelector('.warm-ghost'); if (g) g.style.visibility = 'hidden';
+        for (const g of document.querySelectorAll('.warm-ghost, body.warming #hud')) g.style.display = 'none';
         return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       })()`);
       const b = await game.shot(`${name}-noghost`, { png: true });
-      await game.evaluate(`(() => { const g = document.querySelector('.warm-ghost'); if (g) g.style.visibility = ''; document.getElementById('ld-hold')?.remove(); })()`);
-      diff = await pixelDiff(a, b);
-      ghostShots++;
-      if (diff.differ) showing++;
-      worst = Math.max(worst, diff.max);
+      await game.evaluate(`(() => { for (const g of document.querySelectorAll('.warm-ghost, #hud')) g.style.display = ''; document.getElementById('ld-hold')?.remove(); })()`);
+      // The screen may leave between the two: then they show different things and say nothing about the warm-up.
+      const stayed = await game.evaluate(`(() => { const root = document.querySelector('.ld-root'); return !!root && !root.hidden && !root.classList.contains('leaving') && getComputedStyle(root).display !== 'none'; })()`);
+      if (stayed) {
+        diff = await pixelDiff(a, b);
+        ghostShots++;
+        if (diff.differ) showing++;
+        worst = Math.max(worst, diff.max);
+      }
     }
     console.log(`t=${t}s`, JSON.stringify({ ...probe, diff }));
     void file;
@@ -112,4 +119,6 @@ export default async function loading(game, { circuit = 'coast', course = 'free'
   const state = await game.getState();
   console.log('summary', JSON.stringify({ gameType, ghost: ghost ?? 'as built', shotsOnLoading: seen, shotsWithSomethingAbove: overlayShots, shotsWithWarmUp: ghostShots, shotsWhereWarmUpShows: showing, worstPixelDiff: worst, mode: state.mode }));
   if (!seen) throw new Error('the loading screen never showed');
+  if (!ghostShots) throw new Error('no frame of the warm-up was compared');
+  if (ghost !== 'top' && worst > 1) throw new Error(`the warm-up shows through the loading screen: ${worst} levels`);
 }

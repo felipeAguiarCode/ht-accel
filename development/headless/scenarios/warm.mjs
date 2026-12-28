@@ -1,12 +1,11 @@
 // warm (R299): does the R293 overlay warm-up still pay off? After a real NOW LOADING (not skipped), it shows the
-// overlays a race can open with for the first time (crash title and onomatopoeia; in a duel also the rival's cut-in
-// and the phone) and records the longest frame in the 1.5 s after each, against the 1.5 s before.
+// crash title and onomatopoeia and records the longest frame in the 1.5 s after each, against the 1.5 s before.
 // With --trace=true it also records a Chrome trace over each 1.5 s and counts the GPU shader and program builds in
 // it (event names matching compile, link, program or shader), first over 1.5 s with nothing shown (the control):
 // a first time that was warmed builds nothing new. Frame times are noisy on a busy GPU; the build count is not.
-// options: --game=race|sp|challenge --circuit=coast --course=free --trace=false --settle=3000 (ms of race before the
+// options: --game=race|grid|challenge --circuit=forja-solar --course=free --trace=false --settle=3000 (ms of race before the
 //          first measure: the race's own first-time builds right after the start fall in the control otherwise)
-//          --warm=built (default: as the build places it) | none (the overlays never reach the page) | top (pre-R299)
+//          --warm=built (default: as the build places it, over the screen at .2% since R412) | none (the overlays never reach the page) | top (pre-R299: 1%)
 import { pressStart, GHOST_ON_TOP } from './loading.mjs';
 
 const RECORDER = `(() => {
@@ -40,7 +39,7 @@ async function tracedBuilds(game, fn, ms) {
   return { result, builds: Object.values(counts).reduce((a, b) => a + b, 0), names: Object.fromEntries(Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8)) };
 }
 
-export default async function warm(game, { game: gameType = 'race', circuit = 'coast', course = 'free', warm: how = 'built', trace = 'false', settle = 3000 } = {}) {
+export default async function warm(game, { game: gameType = 'race', circuit = 'forja-solar', course = 'free', warm: how = 'built', trace = 'false', settle = 3000 } = {}) {
   const setup = {
     built: null,
     // Removed as soon as it is added, before any paint: the race starts with nothing warmed.
@@ -66,9 +65,6 @@ export default async function warm(game, { game: gameType = 'race', circuit = 'c
     return { frames: f.length, max: Math.round(Math.max(0, ...f)), over50: f.filter(d => d > 50).length };
   })()`);
   const events = [['crash', `window.__rossoDebug.crash(240)`]];
-  if (gameType !== 'challenge') {
-    events.push(['cut-in', `window.__rossoDebug.rivalTalk('crash')`], ['phone', `window.__rossoDebug.rivalPhone(['😂🔥👋', 'GG?'])`]);
-  }
   // The control: 1.5 s of race with nothing new shown.
   if (tracing) events.unshift(['nothing', `true`]);
   const out = {};

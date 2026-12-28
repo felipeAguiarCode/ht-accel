@@ -68,15 +68,20 @@ export const HIGH_LOAD_STEPS: readonly RenderLoad[] = [
   { scale: 0.64, msaa: 0, reach: 0.6, hudBlur: false, smoke: 0.5 },
 ];
 
-/**
- * R335: the ULTRA quality's steps are all the full load: resolution, multisampling (8×, capped by the GPU in the
- * renderer), draw distance, smoke and the HUD's glass never come down, however slow the frames get. The governor still
- * runs (so its state and the saved step behave as on the other qualities), it just has nothing to take away.
- */
+/** Ultra starts with the full image. It can lower blend and sample costs during sustained frame pressure. */
 export const ULTRA_LOAD: RenderLoad = { scale: 1, msaa: ULTRA.msaa, reach: 1, hudBlur: true, smoke: 1 };
-export const ULTRA_LOAD_STEPS: readonly RenderLoad[] = LOAD_STEPS.map(() => ULTRA_LOAD);
+export const ULTRA_LOAD_STEPS: readonly RenderLoad[] = [
+  ULTRA_LOAD,
+  { ...ULTRA_LOAD, reach: .94, hudBlur: false, smoke: .86 },
+  { scale: 1, msaa: 4, reach: .90, hudBlur: false, smoke: .8 },
+  { scale: .94, msaa: 4, reach: .86, hudBlur: false, smoke: .76 },
+  { scale: .90, msaa: 2, reach: .82, hudBlur: false, smoke: .70 },
+  { scale: .85, msaa: 2, reach: .76, hudBlur: false, smoke: .64 },
+  { scale: .80, msaa: 0, reach: .72, hudBlur: false, smoke: .60 },
+  { scale: .74, msaa: 0, reach: .66, hudBlur: false, smoke: .55 },
+];
 
-/** The steps the governor walks on a quality (ULTRA none, R335; the high one keeps its pixels, R330/R334; the light one as in R293). */
+/** The steps the governor walks on each quality. */
 export function loadSteps(quality: Quality): readonly RenderLoad[] {
   return quality === 'ultra' ? ULTRA_LOAD_STEPS : quality === 'high' ? HIGH_LOAD_STEPS : LOAD_STEPS;
 }

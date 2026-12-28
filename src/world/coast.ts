@@ -190,7 +190,6 @@ export const COAST_THEME: WorldTheme = {
     stoneWall: new THREE.MeshStandardMaterial({ color: 0xb3a387, roughness: 1, flatShading: true }),
     wallCap: new THREE.MeshStandardMaterial({ color: 0xd8ccb4, roughness: 0.95 }),
     layby: new THREE.MeshStandardMaterial({ color: 0x5f676b, roughness: 0.95 }),
-    billboard: new THREE.MeshBasicMaterial({ map: getSignTexture('COSTA ROSSA', 'LA STRADA È TUA'), side: THREE.DoubleSide }),
   }),
   background(root) {
     const sea = createWater(root, raceCentre(TOTAL_LENGTH), SEA_LEVEL);
@@ -198,7 +197,7 @@ export const COAST_THEME: WorldTheme = {
     addSailboats(root);
     return {
       update(elapsed) { sea.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, glitter, rain) { setWaterAtmosphere(sea, atmosphere, glitter, rain); },
+      setAtmosphere(atmosphere, glitter) { setWaterAtmosphere(sea, atmosphere, glitter); },
     };
   },
   chunk(chunk: Chunk, materials: Materials) {
@@ -361,18 +360,8 @@ export const COAST_THEME: WorldTheme = {
     addInstances(chunk.detail, cubes, materials.white, stones);
     addInstances(chunk.detail, cubes, materials.red, caps);
 
-    // Banners every 600 m, distant towers on the hills (more of them at the cape town).
-    const roadsidePanels: THREE.Matrix4[] = [];
-    const bannerPosts: THREE.Matrix4[] = [];
-    for (let s = Math.ceil(chunk.start / 600) * 600 + 120; s < chunk.end; s += 600) {
-      if (s < chunk.start) continue;
-      roadsidePanels.push(getMatrix(s, 14.3, 3.15, new THREE.Vector3(1, 1, 1), -Math.PI / 2));
-      bannerPosts.push(getMatrix(s - 2.8, 14.3, 1.5, new THREE.Vector3(0.12, 3, 0.12)));
-      bannerPosts.push(getMatrix(s + 2.8, 14.3, 1.5, new THREE.Vector3(0.12, 3, 0.12)));
-    }
+    // Distant towers on the hills.
     if (chunk.start % 1500 === 0 && chunk.start > 0) place('building_tower', chunk.start + 130, 63, 23, 0.5, 1);
     if (zoneAt(chunk.start) === 'cape' && chunk.start % 600 === 0) place('building_tower', chunk.start + 210, 82 + hash(chunk.start) * 26, 19 + hash(chunk.start * 3) * 9, -0.4, 1);
-    addInstances(chunk.detail, new THREE.PlaneGeometry(6.5, 2), materials.billboard, roadsidePanels);
-    addInstances(chunk.detail, cubes, materials.metal, bannerPosts);
   },
 };

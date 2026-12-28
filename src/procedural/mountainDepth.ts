@@ -44,8 +44,8 @@ export function createMountainDepth() {
     uniforms,
     update(pose: RoadSample, atmosphere: Atmosphere, amount: number) {
       uniforms.mountainDepthStrength.value.set(
-        amount * THREE.MathUtils.lerp(.16, .27, atmosphere.moonDisk),
-        amount * THREE.MathUtils.lerp(.48, .57, atmosphere.moonDisk),
+        amount * .16,
+        amount * .48,
       );
       if (amount <= 0) return;
       uniforms.mountainRoad.value.copy(pose.position);

@@ -79,7 +79,6 @@ export function padCallouts(style: PadStyle, given: Partial<PadBindings>): Callo
     { part: part(down), label: 'SHIFT DOWN', keys: labels(padBindings.shiftDown) },
     { part: part(camera), label: 'CAMERA', keys: labels(padBindings.camera) },
     { part: 'MENU', label: 'PAUSE', keys: named(PAD.START) },
-    { part: 'RS', label: 'TWO WHEELS', keys: ['RIGHT STICK', ...padBindings.twoWheel.map(named)].join(' / ') },
   ];
   // The handbrake only when the player gave it a button (the pad has none by default).
   if (padBindings.driftTap.length) list.splice(2, 0, { part: part(padBindings.driftTap[0]), label: 'HANDBRAKE', keys: labels(padBindings.driftTap) });
@@ -146,7 +145,6 @@ export const KEY_GROUPS: { id: string; label: string; actions: Action[]; tone: s
   { id: 'driftTap', label: 'HANDBRAKE', actions: ['driftTap'], tone: '#f4a1ab' },
   { id: 'rearView', label: 'REAR VIEW', actions: ['rearView'], tone: '#84c9ef' },
   { id: 'pause', label: 'PAUSE', actions: ['pause'], tone: '#ffffff' },
-  { id: 'twoWheel', label: 'TWO WHEELS (HOLD + STEER)', actions: ['twoWheel'], tone: '#ff6fd0' },
 ];
 
 /** Which colour group each bound key belongs to (the first group that claims it). */

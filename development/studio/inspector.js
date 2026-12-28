@@ -1,6 +1,5 @@
 import { element, button, section, field, hint } from './forms.js';
-import { createAtmosphere, getDayPhase } from '../../src/render/atmosphere.ts';
-import { skyLookAt } from '../../src/render/skies.ts';
+import { createAtmosphere } from '../../src/render/atmosphere.ts';
 import { createRaceAudio } from '../../src/audio.ts';
 import { createGame } from '../../src/game.ts';
 import { content } from '../../src/content/catalog.ts';
@@ -259,89 +258,58 @@ function track(n, x) {
     ['rival', 'Lateral do rival'],
   ])
     field(p, label, grid[k], (v) => x.putTrack('grid', { ...grid, [k]: v }));
-  if (t.areas) {
-    p = section(n, 'Áreas do Taxi Rush');
-    t.areas.forEach((row, i) =>
-      row.forEach((name, j) =>
-        field(p, 'Etapa ' + (i + 1) + ' / ' + (j + 1), name, (v) => {
-          const a = structuredClone(t.areas);
-          a[i][j] = v;
-          x.putTrack('areas', a);
-        }),
-      ),
-    );
-    const bends = t.bends ?? t.areas.map((row) => row.map(() => 1));
-    bends.forEach((row, i) => {
-      if (i > 0)
-        row.forEach((value, j) =>
-          field(
-            p,
-            'Curvatura · ' + t.areas[i][j],
-            value,
-            (v) => {
-              const a = structuredClone(bends);
-              a[i][j] = v;
-              x.putTrack('bends', a);
-            },
-            { min: 0, max: 2, step: 0.1 },
-          ),
-        );
+  p = section(n, 'Curvas e elevação');
+  const segments = edit.segments ?? [],
+    s = segments[x.seg];
+  if (segments.length)
+    field(p, 'Segmento', String(x.seg), (v) => x.setSeg(Number(v)), {
+      choices: segments.map((s, i) => [i, s.start + '–' + s.end + ' m']),
     });
-    hint(p, 'Escolha a sequência de lados nas opções da corrida.');
-  } else {
-    p = section(n, 'Curvas e elevação');
-    const segments = edit.segments ?? [],
-      s = segments[x.seg];
-    if (segments.length)
-      field(p, 'Segmento', String(x.seg), (v) => x.setSeg(Number(v)), {
-        choices: segments.map((s, i) => [i, s.start + '–' + s.end + ' m']),
-      });
-    if (s) {
-      const put = (k, v) => {
-        const a = structuredClone(segments);
-        a[x.seg][k] = v;
-        x.putTrack('segments', a);
-      };
-      for (const [key, label] of [
-        ['start', 'Início (m)'],
-        ['end', 'Fim (m)'],
-        ['radius', 'Raio da curva (m)'],
-        ['grade', 'Inclinação (%)'],
-      ])
-        field(p, label, s[key], (v) => put(key, v));
-      field(p, 'Sentido', s.turn, (v) => put('turn', Number(v)), {
-        choices: [
-          [-1, 'Esquerda'],
-          [0, 'Reta'],
-          [1, 'Direita'],
-        ],
-      });
-      p.append(
-        button('Remover segmento', () => {
-          x.setSeg(0);
-          x.putTrack('segments', cut(segments, x.seg));
-        }),
-      );
-    }
+  if (s) {
+    const put = (k, v) => {
+      const a = structuredClone(segments);
+      a[x.seg][k] = v;
+      x.putTrack('segments', a);
+    };
+    for (const [key, label] of [
+      ['start', 'Início (m)'],
+      ['end', 'Fim (m)'],
+      ['radius', 'Raio da curva (m)'],
+      ['grade', 'Inclinação (%)'],
+    ])
+      field(p, label, s[key], (v) => put(key, v));
+    field(p, 'Sentido', s.turn, (v) => put('turn', Number(v)), {
+      choices: [
+        [-1, 'Esquerda'],
+        [0, 'Reta'],
+        [1, 'Direita'],
+      ],
+    });
     p.append(
-      button('＋ Segmento no cursor', () => {
-        const start = Math.min(x.distance, t.length - 120);
-        const a = [...segments, { start, end: start + 120, radius: 300, turn: 0, grade: 0 }].sort(
-          (a, b) => a.start - b.start,
-        );
-        x.putTrack('segments', a);
-        x.setSeg(a.findIndex((s) => s.start === start));
-      }),
-    );
-    p = section(n, 'Checkpoints');
-    t.checkpoints.forEach((v, i) =>
-      field(p, 'Etapa ' + (i + 2) + ' (m)', v, (value) => {
-        const a = [...t.checkpoints];
-        a[i] = value;
-        x.putTrack('checkpoints', a);
+      button('Remover segmento', () => {
+        x.setSeg(0);
+        x.putTrack('segments', cut(segments, x.seg));
       }),
     );
   }
+  p.append(
+    button('＋ Segmento no cursor', () => {
+      const start = Math.min(x.distance, t.length - 120);
+      const a = [...segments, { start, end: start + 120, radius: 300, turn: 0, grade: 0 }].sort(
+        (a, b) => a.start - b.start,
+      );
+      x.putTrack('segments', a);
+      x.setSeg(a.findIndex((s) => s.start === start));
+    }),
+  );
+  p = section(n, 'Checkpoints');
+  t.checkpoints.forEach((v, i) =>
+    field(p, 'Etapa ' + (i + 2) + ' (m)', v, (value) => {
+      const a = [...t.checkpoints];
+      a[i] = value;
+      x.putTrack('checkpoints', a);
+    }),
+  );
   p = section(n, 'Objetos na pista');
   hint(
     p,
@@ -484,21 +452,11 @@ function environment(n, x) {
       x.mutate((d) => {
         (d.environment[id] ??= {})[k] = v;
       });
-  const time = o.time ?? x.raw.time,
-    phase = getDayPhase(time, x.distance, x.track.length),
-    air = createAtmosphere().get(phase),
-    sky = skyLookAt(x.raw.id, x.distance);
+  const air = createAtmosphere().get(x.distance);
   let p = section(n, 'Iluminação e céu');
-  field(p, 'Horário', time, (v) => set('time', v), {
-    choices: [
-      ['night', 'Noite'],
-      ['day', 'Dia'],
-      ['cycle', 'Ciclo'],
-    ],
-  });
   for (const [k, name, def] of [
-    ['skyTop', 'Topo do céu', '#' + air.skyTop.clone().lerp(sky.top, phase.night).getHexString()],
-    ['skyHorizon', 'Horizonte', '#' + air.skyHorizon.clone().lerp(sky.horizon, phase.night).getHexString()],
+    ['skyTop', 'Topo do céu', '#' + air.skyTop.getHexString()],
+    ['skyHorizon', 'Horizonte', '#' + air.skyHorizon.getHexString()],
     ['key', 'Luz principal', '#' + air.key.getHexString()],
     ['fog', 'Cor da névoa', '#' + air.fog.getHexString()],
     ['seaDeep', 'Mar profundo', '#' + air.seaDeep.getHexString()],
@@ -512,30 +470,6 @@ function environment(n, x) {
     ['glitter', 'Brilho na água', air.glitter],
   ])
     field(p, name, o[k] ?? def, (v) => set(k, v));
-  p = section(n, 'Eventos por etapa');
-  const events = o.weather ?? Array(x.track.stages.length).fill(null);
-  for (let i = 0; i < x.track.stages.length; i++)
-    field(
-      p,
-      'Etapa ' + (i + 1),
-      events[i] ?? 'auto',
-      (v) => {
-        const a = [...events];
-        a[i] = v === 'auto' ? null : v;
-        set('weather', a);
-      },
-      {
-        choices: [
-          ['auto', 'Padrão do circuito'],
-          ['clear', 'Limpo'],
-          ['fog', 'Névoa forte'],
-          ['birds', 'Aves'],
-          ['meteors', 'Estrelas cadentes'],
-          ['eclipse-in', 'Eclipse entrando'],
-          ['eclipse-out', 'Eclipse saindo'],
-        ],
-      },
-    );
 }
 function traffic(n, x) {
   const p = section(n, 'Tráfego por dificuldade'),

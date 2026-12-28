@@ -1,6 +1,6 @@
 // duel-screens (R298): the duel's own screens with the game's name in them, checked for clipped text: the NOW LOADING
 // header, the VS screen and the result (VITÓRIA / DERROTA). Start a paid duel from its setup screen.
-// options: --rule=race|sp --rival=agent-nitro --circuit=coast --win=1 (1: the rival wins: since R337 the CONTINUE?
+// options: --rule=race|grid --rival=agent-nitro --circuit=coast --win=1 (1: the rival wins: since R337 the CONTINUE?
 //          screen comes instead of the sheet and is the one checked; 0: the player wins, and the sheet waits for the
 //          magazine cover)
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import { clippedText, withStorage } from '../driver.mjs';
 
 export default async function duelScreens(game, { rule = 'race', rival = 'agent-nitro', circuit = 'coast', win = '1', introOnly = 'false' } = {}) {
   await withStorage(game, { 'rosso-driver-name': 'TESTE', 'rosso-game-type': rule, 'rosso-rival': rival,
-    'rosso-circuit': circuit, 'rosso-course': 'free', 'rosso-battle-distance': 'short' });
+    'rosso-circuit': circuit, 'rosso-course': 'free' });
   await game.waitFor(s => s.assetsReady && !s.mobileWarning, 90000);
   await game.debug('menus', 'setup');
   await game.press('Digit1');
@@ -100,7 +100,7 @@ export default async function duelScreens(game, { rule = 'race', rival = 'agent-
   }
   await game.up('KeyW');
   await game.sleep(500);
-  await game.debug('battleEnd', Number(win), rule === 'race' ? 'goal' : 'distance');
+  await game.debug('battleEnd', Number(win));
   // The splash (YOU WIN / YOU LOSE), then the sheet with the title (VITÓRIA / DERROTA · the game · the reason). Since
   // R337 a lost duel opens the arcade CONTINUE? instead of the sheet: then that screen is the one checked.
   const continueShown = `(() => { const c = document.querySelector('#continue-screen'); return !!c && getComputedStyle(c).display !== 'none' && !c.classList.contains('hidden') && c.getBoundingClientRect().height > 0; })()`;

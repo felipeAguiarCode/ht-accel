@@ -1,6 +1,6 @@
 /**
  * Duel calls (R216): the duel's moments shouted in the same type as the drift calls (R202, src/ui/driftCall.ts:
- * heavy italic chrome with a black outline, a Japanese tab, the same punch-in and streak-out): who takes the lead,
+ * bold italic type, with the same punch-in and streak-out): who takes the lead,
  * SP running low (the player's or the rival's), the final stretch, the rival's start, crashes and contacts, side by
  * side, the rival closing in, pulling away or falling behind, and the outcome.
  *
@@ -8,13 +8,13 @@
  * the rival's from the right, a shared one straight in the middle. One at a time: a short queue by priority, a gap
  * between calls, a cooldown per kind, stale ones dropped. Pure and seeded: the HUD shows them, the tests replay them.
  */
-export interface CallWord { text: string; jp: string }
+export interface CallWord { text: string }
 export type CallTone = 'gold' | 'red' | 'blue';
 /** -1: the player's side (left), 1: the rival's (right), 0: the middle. */
 export type CallSide = -1 | 0 | 1;
 
 export type BattleCallKind =
-  | 'lead-player' | 'lead-rival' | 'sp-low-player' | 'sp-low-rival' | 'final-stretch'
+  | 'lead-player' | 'lead-rival' | 'final-stretch'
   | 'rival-launch-perfect' | 'rival-launch-bad' | 'rival-crash' | 'contact'
   | 'side-by-side' | 'rival-closing' | 'pulling-away' | 'falling-behind' | 'win' | 'lose';
 
@@ -31,21 +31,19 @@ interface CallSpec {
 }
 
 export const BATTLE_CALLS: Record<BattleCallKind, CallSpec> = {
-  'lead-player': { words: [{ text: 'TAKE THE LEAD!', jp: 'トップ奪取!' }, { text: 'OVERTAKE!', jp: '抜いた!' }, { text: "YOU'RE AHEAD!", jp: '先行!' }], tone: 'gold', side: -1, priority: 6, cooldown: 3 },
-  'lead-rival': { words: [{ text: 'RIVAL AHEAD!', jp: 'ライバル先行!' }, { text: 'OVERTAKEN!', jp: '抜かれた!' }, { text: 'GET IT BACK!', jp: '抜き返せ!' }], tone: 'red', side: 1, priority: 6, cooldown: 3 },
-  'sp-low-player': { words: [{ text: 'SP LOW!', jp: 'SPピンチ!' }, { text: 'DANGER! SP LOW!', jp: '危険! SPピンチ!' }], tone: 'red', side: -1, priority: 8, cooldown: 8 },
-  'sp-low-rival': { words: [{ text: 'RIVAL SP LOW!', jp: 'ライバルSPピンチ!' }, { text: 'FINISH IT!', jp: 'とどめだ!' }], tone: 'gold', side: 1, priority: 8, cooldown: 8 },
-  'final-stretch': { words: [{ text: 'FINAL STRETCH!', jp: 'ラストスパート!' }], tone: 'blue', side: 0, priority: 7, cooldown: 30 },
-  'rival-launch-perfect': { words: [{ text: 'RIVAL PERFECT START!', jp: 'ライバル好スタート!' }], tone: 'red', side: 1, priority: 5, cooldown: 0 },
-  'rival-launch-bad': { words: [{ text: 'RIVAL BOGGED DOWN!', jp: 'ライバル出遅れ!' }], tone: 'gold', side: 1, priority: 5, cooldown: 0 },
-  'rival-crash': { words: [{ text: 'RIVAL CRASHED!', jp: 'ライバルクラッシュ!' }, { text: 'RIVAL SPUN OUT!', jp: 'ライバルスピン!' }], tone: 'gold', side: 1, priority: 5, cooldown: 4 },
-  contact: { words: [{ text: 'CONTACT!', jp: '接触!' }, { text: 'BUMP!', jp: 'ドン!' }], tone: 'blue', side: 0, priority: 4, cooldown: 5 },
-  'side-by-side': { words: [{ text: 'SIDE BY SIDE!', jp: '横並び!' }, { text: 'NECK AND NECK!', jp: '大接戦!' }], tone: 'blue', side: 0, priority: 3, cooldown: 14 },
-  'rival-closing': { words: [{ text: 'RIVAL CLOSING IN!', jp: 'ライバル接近!' }, { text: 'WATCH YOUR MIRROR!', jp: '後ろに注意!' }], tone: 'red', side: 1, priority: 3, cooldown: 12 },
-  'pulling-away': { words: [{ text: 'PULLING AWAY!', jp: '引き離した!' }, { text: 'KEEP THE GAP!', jp: '差をキープ!' }], tone: 'gold', side: -1, priority: 3, cooldown: 15 },
-  'falling-behind': { words: [{ text: 'CATCH UP!', jp: '追いつけ!' }, { text: "DON'T GIVE UP!", jp: '諦めるな!' }], tone: 'red', side: 1, priority: 3, cooldown: 15 },
-  win: { words: [{ text: 'YOU WIN!', jp: '勝利!' }], tone: 'gold', side: 0, priority: 10, cooldown: 0, strong: true },
-  lose: { words: [{ text: 'YOU LOSE', jp: '敗北' }], tone: 'red', side: 0, priority: 10, cooldown: 0, strong: true },
+  'lead-player': { words: [{ text: 'TAKE THE LEAD!' }, { text: 'OVERTAKE!' }, { text: "YOU'RE AHEAD!" }], tone: 'gold', side: -1, priority: 6, cooldown: 3 },
+  'lead-rival': { words: [{ text: 'RIVAL AHEAD!' }, { text: 'OVERTAKEN!' }, { text: 'GET IT BACK!' }], tone: 'red', side: 1, priority: 6, cooldown: 3 },
+  'final-stretch': { words: [{ text: 'FINAL STRETCH!' }], tone: 'blue', side: 0, priority: 7, cooldown: 30 },
+  'rival-launch-perfect': { words: [{ text: 'RIVAL PERFECT START!' }], tone: 'red', side: 1, priority: 5, cooldown: 0 },
+  'rival-launch-bad': { words: [{ text: 'RIVAL BOGGED DOWN!' }], tone: 'gold', side: 1, priority: 5, cooldown: 0 },
+  'rival-crash': { words: [{ text: 'RIVAL CRASHED!' }, { text: 'RIVAL SPUN OUT!' }], tone: 'gold', side: 1, priority: 5, cooldown: 4 },
+  contact: { words: [{ text: 'CONTACT!' }, { text: 'BUMP!' }], tone: 'blue', side: 0, priority: 4, cooldown: 5 },
+  'side-by-side': { words: [{ text: 'SIDE BY SIDE!' }, { text: 'NECK AND NECK!' }], tone: 'blue', side: 0, priority: 3, cooldown: 14 },
+  'rival-closing': { words: [{ text: 'RIVAL CLOSING IN!' }, { text: 'WATCH YOUR MIRROR!' }], tone: 'red', side: 1, priority: 3, cooldown: 12 },
+  'pulling-away': { words: [{ text: 'PULLING AWAY!' }, { text: 'KEEP THE GAP!' }], tone: 'gold', side: -1, priority: 3, cooldown: 15 },
+  'falling-behind': { words: [{ text: 'CATCH UP!' }, { text: "DON'T GIVE UP!" }], tone: 'red', side: 1, priority: 3, cooldown: 15 },
+  win: { words: [{ text: 'YOU WIN!' }], tone: 'gold', side: 0, priority: 10, cooldown: 0, strong: true },
+  lose: { words: [{ text: 'YOU LOSE' }], tone: 'red', side: 0, priority: 10, cooldown: 0, strong: true },
 };
 
 /** Timing (s) and distances (m) of the calls. */

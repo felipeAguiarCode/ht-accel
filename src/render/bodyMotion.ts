@@ -29,6 +29,9 @@ export function mountSprungBody(model: THREE.Group, wheels: readonly { node: THR
   return shell;
 }
 
+/** R410: how far the car noses into a bend per g of cornering (rad), and how quickly (1/s). */
+export const ATTITUDE = { perG: 0.125, rate: 7 } as const;
+
 type RoadHeight = (distance: number, lateral: number) => number;
 
 /** Sparse, rounded hollows and rises in metres. Both cars sample the same surface, including on later laps. */
@@ -77,6 +80,11 @@ export class BodySuspension {
   private lateralLoad = 0;
   private clock = 0;
   buffet = 0;
+  /**
+   * R410: on grip the whole car noses into the bend it is taking (rad about +Y, left-positive), up to about ten degrees,
+   * and squares up as the road straightens. A slide has its own real angle, so this gives way to it.
+   */
+  attitude = 0;
 
   constructor(readonly shell: THREE.Group, setup: HandlingConfig, model: string) {
     const inverseMass = THREE.MathUtils.clamp(1400 / setup.mass, 0.55, 1.85);
@@ -89,7 +97,8 @@ export class BodySuspension {
     const trim = sequence(seed);
     this.omega = (7.6 + stiffness * 5.1 + trim() * 1.5) * this.response;
     this.dampingRatio = 0.76 + 0.12 * stiffness + trim() * 0.07;
-    this.rollGain = (0.043 - 0.023 * stiffness) * inertiaRadius * (0.88 + trim() * 0.24);
+    // R410: half as much again as before, for the 5 to 6 degrees of roll measured in a hard bend.
+    this.rollGain = 1.5 * (0.043 - 0.023 * stiffness) * inertiaRadius * (0.88 + trim() * 0.24);
     this.pitchGain = (2.55 / setup.wheelbase) * (1.3 - 0.6 * stiffness + trim() * 0.15);
     this.speedStiffness = 0.07 + stiffness * 0.18;
     this.halfBase = setup.wheelbase * 0.5;
@@ -98,10 +107,13 @@ export class BodySuspension {
     this.aeroRate = 14 + 5 * stiffness + trim() * 4;
   }
 
+  /** Cornering felt by the body, in g, positive in a right-hand bend. */
+  get cornering(): number { return this.lateralLoad; }
+
   reset(): void {
     this.previousDistance = NaN;
     this.lateralLoad = 0;
-    this.clock = this.buffet = 0;
+    this.clock = this.buffet = this.attitude = 0;
     this.travel.set(0, 0, 0);
     this.velocity.set(0, 0, 0);
     this.shell.position.y = 0;
@@ -112,7 +124,13 @@ export class BodySuspension {
     this.velocity.y += (up ? (perfect ? 0.31 : 0.18) : -0.12) * this.response;
   }
 
-  update(dt: number, car: Pick<GameState, 'distance' | 'speed' | 'lateral' | 'steering' | 'slip' | 'yawOffset'> & Partial<Pick<GameState, 'scraping' | 'scrapeSide'>> & { car?: Pick<CarConfig, 'maxSpeed'> },
+  /** Four wheels back on the road after a jump: the body drops onto its springs and the nose comes up. */
+  land(impact: number): void {
+    this.velocity.x -= 1.25 * impact * this.response;
+    this.velocity.y -= 0.62 * impact * this.response;
+  }
+
+  update(dt: number, car: Pick<GameState, 'distance' | 'speed' | 'lateral' | 'steering' | 'slip' | 'yawOffset'> & Partial<Pick<GameState, 'scraping' | 'scrapeSide' | 'airHeight'>> & { car?: Pick<CarConfig, 'maxSpeed'> },
     heading: number, grade: number, accelKmhS: number, heightAt: RoadHeight): void {
     if (dt <= 0) return;
     if (Math.abs(car.distance - this.previousDistance) > 30) this.reset();
@@ -124,6 +142,10 @@ export class BodySuspension {
     const turn = THREE.MathUtils.euclideanModulo(this.previousCourse - course + Math.PI, 2 * Math.PI) - Math.PI;
     const cornerLoad = fresh ? 0 : THREE.MathUtils.clamp(turn * speed / (dt * 9.81), -1.4, 1.4);
     this.lateralLoad += (cornerLoad - this.lateralLoad) * -Math.expm1(-11 * dt);
+    const flight = car.airHeight ?? 0;
+    const gripping = 1 - THREE.MathUtils.smoothstep(Math.abs(car.slip), 0.06, 0.3);
+    const nose = -ATTITUDE.perG * this.lateralLoad * gripping * THREE.MathUtils.smoothstep(car.speed, 60, 140);
+    this.attitude += (nose - this.attitude) * -Math.expm1(-ATTITUDE.rate * dt);
     const gradeLoad = fresh ? 0 : THREE.MathUtils.clamp((grade - this.previousGrade) * speed / (dt * 9.81), -1, 1);
     this.previousDistance = car.distance;
     this.previousGrade = grade;
@@ -161,7 +183,9 @@ export class BodySuspension {
       const rearLeft = heightAt(station - this.halfBase, left), rearRight = heightAt(station - this.halfBase, right);
       const front = (frontLeft + frontRight) * 0.5, rear = (rearLeft + rearRight) * 0.5;
       this.target.set(
-        roadGain * (front + rear) * 0.5 - 0.017 * gradeLoad / this.response - 0.011 * Math.abs(scrape),
+        // In the air the wheels hang and the body floats up on its springs.
+        flight > 0 ? Math.min(0.05, flight * 0.4)
+          : roadGain * (front + rear) * 0.5 - 0.017 * gradeLoad / this.response - 0.011 * Math.abs(scrape),
         roadGain * (rear - front) / (2 * this.halfBase) + weightTransfer,
         roadGain * (frontLeft + rearLeft - frontRight - rearRight) / (2 * (right - left)) + lean,
       );

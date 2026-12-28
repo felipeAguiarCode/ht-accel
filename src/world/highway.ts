@@ -35,7 +35,7 @@ const NEON = NEON_HUES.map(c => c.clone().multiplyScalar(1.45));
  */
 export const HIGHWAY_LIGHT = {
   windows: { towers: 0.4, blocks: 0.44, skyline: 0.85, vary: 0.5 },
-  signs: 1.08, boards: 1.0, gate: 1.08, canopy: 1.8, rail: 1.55, under: 1.6, beacon: 1.5,
+  signs: 1.08, gate: 1.08, canopy: 1.8, rail: 1.55, under: 1.6, beacon: 1.5,
   /** Facade light at night (the shared shader dims it to 0.22..0.34 elsewhere). */
   facade: new THREE.Color(0.4, 0.37, 0.56),
   /** Coloured spill on the road from the buildings and signs beside it. */
@@ -46,13 +46,6 @@ const POOL = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const SIGN_WORDS: [string, string][] = [
   ['HOTEL', '#ff2d95'], ['BAR', '#29e7ff'], ['ラーメン', '#ffe14d'], ['カラオケ', '#b45cff'],
   ['GARAGE', '#3dff9a'], ['24H', '#ff8a1e'], ['CAFE', '#29e7ff'], ['ネオン', '#ff2d95'],
-];
-/** Rooftop and facade billboards (made-up ads, drawn here). */
-const BILLBOARDS: [string, string, string, string][] = [
-  ['AKARI MOTORS', '0 → 400 · ゼロヨン', '#ff8a1e', '#3a0d00'],
-  ['NIGHT LINE FM', '88.4 · 深夜放送', '#29e7ff', '#001c2e'],
-  ['TURBO SODA', 'シュワッと加速', '#ff2d95', '#2a0018'],
-  ['NEON CUP', 'HIGHWAY RUN · 高速', '#ffe14d', '#241c00'],
 ];
 /** Overhead guide signs: course distance, top line, bottom line. */
 const GUIDES: [number, string, string][] = [
@@ -84,29 +77,6 @@ function groundShape(s: number, offset: number, roadY: number): { y: number; col
     color = d < 1.2 ? KERB.clone() : CITY.clone();
   }
   return { y, color: color.multiplyScalar(0.9 + hash(s * 0.31 + offset) * 0.16) };
-}
-
-/** A big backlit billboard: bold title over a dark gradient, a strip of colour and a subtitle. */
-function billboard(title: string, sub: string, color: string, dark: string): THREE.CanvasTexture {
-  return canvasTexture(512, 256, ctx => {
-    const fill = ctx.createLinearGradient(0, 0, 512, 256);
-    fill.addColorStop(0, dark);
-    fill.addColorStop(1, '#05060c');
-    ctx.fillStyle = fill;
-    ctx.fillRect(0, 0, 512, 256);
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 186, 512, 10);
-    ctx.textAlign = 'center';
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'italic 900 70px Arial, sans-serif';
-    ctx.fillText(title, 256, 128, 480);
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = color;
-    ctx.font = '700 34px Arial, sans-serif';
-    ctx.fillText(sub, 256, 236, 470);
-  });
 }
 
 /** Expressway route sign: a white shield on blue with the route name. */
@@ -291,7 +261,6 @@ export const HIGHWAY_THEME: WorldTheme = {
     gate: new THREE.MeshBasicMaterial({ map: gateSign(), toneMapped: false, color: new THREE.Color(1, 1, 1).multiplyScalar(HIGHWAY_LIGHT.gate) }),
     route: new THREE.MeshBasicMaterial({ map: routeSign() }),
     ...Object.fromEntries(SIGN_WORDS.map(([word, color]) => [`sign-${word}`, new THREE.MeshBasicMaterial({ map: neonSign(word, color), toneMapped: false, color: new THREE.Color(1, 1, 1).multiplyScalar(HIGHWAY_LIGHT.signs) })])),
-    ...Object.fromEntries(BILLBOARDS.map(([title, sub, color, dark], index) => [`board-${index}`, new THREE.MeshBasicMaterial({ map: billboard(title, sub, color, dark), toneMapped: false, color: new THREE.Color(1, 1, 1).multiplyScalar(HIGHWAY_LIGHT.boards) })])),
     ...Object.fromEntries(GUIDES.map(([s, top, bottom]) => [`guide-${s}`, new THREE.MeshBasicMaterial({ map: guideSign(top, bottom) })])),
   }),
   background(root, materials) {
@@ -303,8 +272,8 @@ export const HIGHWAY_THEME: WorldTheme = {
     const spill = materials.spill as THREE.MeshBasicMaterial;
     return {
       update(elapsed) { harbor.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, glitter, rain) {
-        setWaterAtmosphere(harbor, atmosphere, glitter, rain);
+      setAtmosphere(atmosphere, glitter) {
+        setWaterAtmosphere(harbor, atmosphere, glitter);
         const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.1, 0.9);
         lights.opacity = night;
         lights.visible = night > 0.01;
@@ -359,13 +328,10 @@ export const HIGHWAY_THEME: WorldTheme = {
           const lateral = side * (RAIL_OFFSET + 9 + hash(s * 0.7 + side) * 10 + width / 2);
           towers.push(getMatrix(s, lateral, y + height / 2, new THREE.Vector3(width, height, 24 + n * 6)));
           towerColors.push(new THREE.Color().setHSL(0.57 + n * 0.08, 0.25, 0.26 + hash(s + side) * 0.14));
-          // LED corner strips on some, a billboard on the road face of others.
+          // LED corner strips.
           if (n > 0.6) {
             neon.push(getMatrix(s, lateral - side * width / 2, y + height / 2, new THREE.Vector3(0.35, height, 0.35)));
             neonColors.push(NEON[Math.floor(n * 13) % NEON.length]);
-          } else if (n > 0.35) {
-            const board = Math.floor(hash(s * 3.9 + side) * BILLBOARDS.length);
-            (signs[`board-${board}`] ??= []).push(getMatrix(s, lateral - side * (width / 2 + 0.3), y + 24 + n * 30, new THREE.Vector3(18, 9, 1), facing(side)));
           }
         } else {
           const neonZone = zone === 'neon';
@@ -387,10 +353,6 @@ export const HIGHWAY_THEME: WorldTheme = {
             const h = y + roadLevel + 3 + k * 5.5;
             if (h - y > height - 2) break;
             (signs[`sign-${word}`] ??= []).push(getMatrix(s + (k % 2 ? 4 : -4), face, h, new THREE.Vector3(width * 0.62, width * 0.2, 1), facing(side)));
-          }
-          if (neonZone && n > 0.7) {
-            const board = Math.floor(hash(s * 6.3 + side) * BILLBOARDS.length);
-            (signs[`board-${board}`] ??= []).push(getMatrix(s, lateral, y + height + 5.5, new THREE.Vector3(16, 8, 1), facing(side)));
           }
         }
       }

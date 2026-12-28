@@ -1,8 +1,0 @@
-Furgão de trânsito
-Van Low Poly — AFCM
-https://sketchfab.com/3d-models/van-low-poly-26fbad1f08ce454ba02ec6b0e7587303
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Objaverse 1.0: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-090/26fbad1f08ce454ba02ec6b0e7587303.glb
-Verificado em 2026-12-10.
-traffic-van.glb  SHA-256 e681f99c65f7741ede8f25a459efba6817ff614afceee63f59bea020a457e81c
-Piso de apresentação removido. Cor da carroceria e dos vidros adaptada. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.

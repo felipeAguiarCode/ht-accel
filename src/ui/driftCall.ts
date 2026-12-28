@@ -1,16 +1,16 @@
 /**
  * Drift calls (R202), as the classic arcade cabinets shout at the player: when one drift goes on for a long time, a
  * big word now and then (GO!, GO! GO!, KEEP IT!…) bursts onto the screen in the Wangan cabinets' type: heavy
- * italic, gold chrome, black outline, a Japanese line under it. Never on every drift: only a long one, at random
+ * italic with a heavy outline. Never on every drift: only a long one, at random
  * moments, a roll of the dice each time, at most two per drift and a long quiet time after each.
  *
  * R353: a much bigger repertoire, and a king's line for the epic drift: the drift that reaches the top multiplier
- * (×5, 10 s) always gets one (LET'S GO!, KING OF THE NIGHT!…), once per drift, in its own chrome.
+ * (×5, 10 s) always gets one (LET'S GO!, KING OF THE TRACK!…), once per drift, in its own chrome.
  * The first of a race is always LET'S GO! (R354: it was YOU ARE THE DRIFT KING!, which the player wanted in the skill
  * chain box instead: the hype line HYPE_KING in src/skills.ts).
  */
 
-export interface DriftCallWord { text: string; jp: string }
+export interface DriftCallWord { text: string }
 
 /** Timing (s) and odds of the calls. */
 export const DRIFT_CALL = {
@@ -36,57 +36,57 @@ export const DRIFT_CALL = {
 } as const;
 
 /** The first king's line of every race (R354, the player's own words; R353 had YOU ARE THE DRIFT KING! here). */
-export const LETS_GO = { text: "LET'S GO!", jp: 'レッツゴー!' } as const;
+export const LETS_GO = { text: "LET'S GO!" } as const;
 
 export const DRIFT_CALL_WORDS: { normal: readonly DriftCallWord[]; strong: readonly DriftCallWord[]; king: readonly DriftCallWord[] } = {
   normal: [
-    { text: 'GO!', jp: '行け!' },
-    { text: 'GO! GO!', jp: 'いけいけ!' },
-    { text: 'KEEP IT!', jp: 'キープ!' },
-    { text: 'HOLD IT!', jp: '保て!' },
-    { text: 'NO LIFT!', jp: 'アクセル全開!' },
-    { text: 'STAY SIDEWAYS!', jp: '横向きのまま!' },
-    { text: 'PUSH!', jp: '踏め!' },
-    { text: 'MORE!', jp: 'もっと!' },
+    { text: 'GO!' },
+    { text: 'GO! GO!' },
+    { text: 'KEEP IT!' },
+    { text: 'HOLD IT!' },
+    { text: 'NO LIFT!' },
+    { text: 'STAY SIDEWAYS!' },
+    { text: 'PUSH!' },
+    { text: 'MORE!' },
     // R353
-    { text: 'NICE ANGLE!', jp: 'ナイスアングル!' },
-    { text: 'SMOOTH!', jp: 'スムーズ!' },
-    { text: 'SIDEWAYS!', jp: '真横だ!' },
-    { text: 'STYLISH!', jp: 'スタイリッシュ!' },
-    { text: 'CLEAN LINE!', jp: 'きれいなライン!' },
-    { text: 'BURN RUBBER!', jp: 'タイヤを焦がせ!' },
-    { text: 'SMOKE IT UP!', jp: '煙を上げろ!' },
-    { text: 'LOOKING GOOD!', jp: 'いい感じ!' },
+    { text: 'NICE ANGLE!' },
+    { text: 'SMOOTH!' },
+    { text: 'SIDEWAYS!' },
+    { text: 'STYLISH!' },
+    { text: 'CLEAN LINE!' },
+    { text: 'BURN RUBBER!' },
+    { text: 'SMOKE IT UP!' },
+    { text: 'LOOKING GOOD!' },
   ],
   strong: [
-    { text: 'GO! GO! GO!', jp: 'いけいけいけ!' },
-    { text: "DON'T STOP!", jp: '止まるな!' },
-    { text: 'FULL SLIDE!', jp: 'フルスライド!' },
-    { text: 'ALL THE WAY!', jp: '最後まで!' },
-    { text: 'UNSTOPPABLE!', jp: '止まらない!' },
-    { text: 'KEEP GOING!', jp: 'まだまだ!' },
+    { text: 'GO! GO! GO!' },
+    { text: "DON'T STOP!" },
+    { text: 'FULL SLIDE!' },
+    { text: 'ALL THE WAY!' },
+    { text: 'UNSTOPPABLE!' },
+    { text: 'KEEP GOING!' },
     // R353
-    { text: 'SMOKE SHOW!', jp: 'スモークショー!' },
-    { text: 'PURE STYLE!', jp: 'これぞスタイル!' },
-    { text: 'INSANE ANGLE!', jp: 'ありえない角度!' },
-    { text: 'ON FIRE!', jp: '燃えてるぜ!' },
-    { text: 'SIDEWAYS MASTER!', jp: '横滑りの達人!' },
-    { text: 'TIRE SLAYER!', jp: 'タイヤキラー!' },
-    { text: 'CROWD GOES WILD!', jp: '観客総立ち!' },
-    { text: "THAT'S HOW IT'S DONE!", jp: 'これがお手本だ!' },
+    { text: 'SMOKE SHOW!' },
+    { text: 'PURE STYLE!' },
+    { text: 'INSANE ANGLE!' },
+    { text: 'ON FIRE!' },
+    { text: 'SIDEWAYS MASTER!' },
+    { text: 'TIRE SLAYER!' },
+    { text: 'CROWD GOES WILD!' },
+    { text: "THAT'S HOW IT'S DONE!" },
   ],
   // R353: the king's lines, for the drift that reaches ×5 (R354: LET'S GO! first).
   king: [
     LETS_GO,
-    { text: 'KING OF THE NIGHT!', jp: '夜の王者!' },
-    { text: 'LEGENDARY!', jp: '伝説だ!' },
-    { text: 'MIDNIGHT LEGEND!', jp: '真夜中の伝説!' },
-    { text: 'NOBODY DRIFTS LIKE YOU!', jp: '誰にも真似できない!' },
-    { text: 'DRIFT GOD!', jp: 'ドリフトの神!' },
-    { text: 'BOW TO THE KING!', jp: '王にひれ伏せ!' },
-    { text: 'THE ROAD IS YOURS!', jp: '道はお前のものだ!' },
-    { text: 'ABSOLUTE KING!', jp: '絶対王者!' },
-    { text: 'HALL OF FAME!', jp: '殿堂入り!' },
+    { text: 'KING OF THE TRACK!' },
+    { text: 'LEGENDARY!' },
+    { text: 'TRACK LEGEND!' },
+    { text: 'NOBODY DRIFTS LIKE YOU!' },
+    { text: 'DRIFT GOD!' },
+    { text: 'BOW TO THE KING!' },
+    { text: 'THE ROAD IS YOURS!' },
+    { text: 'ABSOLUTE KING!' },
+    { text: 'HALL OF FAME!' },
   ],
 };
 
@@ -181,19 +181,9 @@ export function letterScales(text: string, side: number): number[] {
   });
 }
 
-/**
- * Where a duel call goes (R256): on its own side, like the drift calls, but never over the rival's phone (which
- * lives on the right, under the rival box) nor on top of a drift word already on screen: then it takes the other
- * side, and when that one is taken too it stacks above the drift word on its side. The outcome stays in the middle.
- * `driftSide` is the side of the drift word on screen now (null: none).
- */
-export function placeDuelCall(preferred: number, blocked: { phone: boolean; driftSide: number | null }): { side: number; stacked: boolean } {
-  if (!preferred) return { side: 0, stacked: false };
-  const free = (side: number) => !(side > 0 && blocked.phone) && blocked.driftSide !== side;
-  if (free(preferred)) return { side: preferred, stacked: false };
-  if (free(-preferred)) return { side: -preferred, stacked: false };
-  const side = preferred > 0 && blocked.phone ? -1 : preferred;
-  return { side, stacked: blocked.driftSide === side };
+/** Place a duel call away from an active drift call. Race outcomes stay in the centre. */
+export function placeDuelCall(preferred: number, driftSide: number | null): number {
+  return preferred && preferred === driftSide ? -preferred : preferred;
 }
 
 /**
@@ -218,7 +208,7 @@ function fitCall(text: HTMLElement, side: number): void {
 
 export interface DriftCallView {
   /** Shows a word on the inside of the drift (`side` +1: the car points right; 0: straight in the middle). */
-  show(call: DriftCall, side: number, stacked?: boolean): void;
+  show(call: DriftCall, side: number): void;
   /** The side of the word on screen now, null when there is none. */
   current(): number | null;
   clear(): void;
@@ -233,14 +223,13 @@ export function createDriftCallView(root: HTMLElement, variant?: string): DriftC
   const node = document.createElement('div');
   node.className = variant ? `rh-call ${variant}` : 'rh-call';
   node.setAttribute('aria-hidden', 'true');
-  node.innerHTML = '<div class="rh-call-burst"><b></b><small></small></div>';
+  node.innerHTML = '<div class="rh-call-burst"><b></b></div>';
   root.append(node);
   const text = node.querySelector('b')!;
-  const jp = node.querySelector('small')!;
   let timer = 0;
   let shown: number | null = null;
   return {
-    show(call, side, stacked = false) {
+    show(call, side) {
       const scales = letterScales(call.text, side);
       text.replaceChildren(...[...call.text].map((letter, index) => {
         const span = document.createElement('span');
@@ -250,12 +239,10 @@ export function createDriftCallView(root: HTMLElement, variant?: string): DriftC
         return span;
       }));
       text.setAttribute('aria-label', call.text);
-      jp.textContent = call.jp;
       node.dataset.side = side < 0 ? 'left' : side > 0 ? 'right' : 'center';
       node.dataset.tone = call.tone ?? (call.strong ? 'blue' : 'gold');
       node.classList.toggle('strong', call.strong);
       node.classList.toggle('king', !!call.king);
-      node.classList.toggle('stacked', stacked);
       node.classList.remove('on');
       // R353: a long line shrinks to fit its side of the screen (the CSS size is the most it can be).
       fitCall(text, side);

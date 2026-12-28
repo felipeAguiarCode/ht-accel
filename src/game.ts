@@ -2,6 +2,7 @@
 import { proceduralGarage } from './content/proceduralGarage';
 import { content, installCars } from './content/catalog';
 import { createTwoWheel, TWO_WHEEL, type TwoWheelEvent, type TwoWheelState } from './twoWheel';
+import { createAir, type AirState } from './physics/air';
 import { REFERENCE_DISTANCE, STAGES, TOTAL_DISTANCE } from './stages';
 import { DEFAULT_COURSE, type CourseTime } from './courses';
 import { shiftTiming } from './shiftTiming';
@@ -17,7 +18,7 @@ export interface CarConfig {
   name: string;
   /** R313: the model's short name only, no maker (F40, F1 LM, AE86): shown over its card in the car select's strip. */
   short: string;
-  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford' | 'Koenigsegg' | 'RUF' | 'Mercedes-Benz' | 'Plymouth' | 'Alpine' | 'Jaguar' | 'Peugeot';
+  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford' | 'Koenigsegg' | 'RUF' | 'Mercedes-Benz' | 'Plymouth' | 'Alpine' | 'Jaguar' | 'Peugeot' | 'Hot Wheels';
   concept?: boolean;
   subtitle: string;
   color: string;
@@ -39,23 +40,16 @@ export interface CarConfig {
   engineSound?: string;
   /** Paint baked into the model's texture atlas: the colour cannot be changed in the car select. */
   fixedPaint?: boolean;
-  /** Car whose driving setup the taxi uses. */
-  taxiBase?: string;
 }
 
 export const CARS: CarConfig[] = proceduralGarage;
 installCars(CARS);
 
 export const byPower = (a: CarConfig, b: CarConfig): number => a.powerPs - b.powerPs;
-export const garageCategory = (car: CarConfig): string => car.concept ? 'Concepts' : car.brand;
-export const TAXI_MODE_AVAILABLE = false;
-export const TAXIS: CarConfig[] = [];
-export function carForMode(id: string, taxi: boolean): CarConfig {
-  const fleet = taxi && TAXI_MODE_AVAILABLE && TAXIS.length ? TAXIS : CARS;
-  return fleet.find(car => car.id === id) ?? fleet[0];
+export function carById(id: string): CarConfig {
+  return CARS.find(car => car.id === id) ?? CARS[0];
 }
 
-/** "Brand Name" for titles, without repeating a word the two share ("Miami Cab" + "Cab 2001" → "Miami Cab 2001"). */
 export function carTitle(car: { brand: string; name: string }): string {
   const last = car.brand.split(' ').pop()!.toLowerCase();
   const [first, ...rest] = car.name.split(' ');
@@ -107,7 +101,9 @@ export interface GameEvent {
      * R338: a hit traffic car (`other`) landing, bouncing off a rail, grinding on its roof or a side, or a wreck
      * sliding into it; `value` is its distance from the player along the course (m, sound and effects).
      */
-    | 'wreck-land' | 'wreck-rail' | 'wreck-scrape' | 'wreck-hit';
+    | 'wreck-land' | 'wreck-rail' | 'wreck-scrape' | 'wreck-hit'
+    /** R410: the car leaves the ground over a crest, and comes back down (`severity` 0..1). */
+    | 'jump' | 'land';
   message?: string;
   value?: number;
   /** Collisions: what was hit and how hard (0..1.6), for sound and effects. `car`: the other duel car (OUTRUN). */
@@ -228,9 +224,6 @@ export interface GameState {
   scrapeSide?: number;
   /** Active body-to-body contact in the car's frame, for sustained friction effects. */
   carScrape?: { right: number; forward: number };
-  /** Whole-fare contacts, including soft touches during crash cooldown. */
-  taxiRailContact?: boolean;
-  taxiTrafficContact?: boolean;
   /** Counters for missions. */
   driftsBanked: number;
   /** R349: the points of the confirmed drifts only (DRIFT CONFIRMADO, 25 points and more); a drift lost in a crash
@@ -246,8 +239,11 @@ export interface GameState {
   checkpointBonus: number;
   /** Two-wheel driving (src/twoWheel.ts): flat on four wheels unless the player leans. */
   twoWheel: TwoWheelState;
+  /** R410: the jump over a crest, and the car's height over the road (m, blended between steps for the picture). */
+  air: AirState;
+  airHeight: number;
   /**
-   * Which rules run on this car: `challenge` and `heart` (the clock, checkpoints and finish, plus mode objectives),
+   * Which rules run on this car: `challenge` (the clock, checkpoints, missions and finish),
    * `battle` (the player in a duel: drift scoring only, the duel session decides the end) or `ai` (the rival:
    * dynamics and drift scoring, which drives its smoke/spark/fire tiers).
    */
@@ -260,10 +256,10 @@ export interface GameState {
   draft: number;
 }
 
-export type CarRules = 'challenge' | 'heart' | 'battle' | 'ai';
+export type CarRules = 'challenge' | 'battle' | 'ai';
 
 export function hasRaceClock(rules: CarRules): boolean {
-  return rules === 'challenge' || rules === 'heart';
+  return rules === 'challenge';
 }
 
 /** Slipstream gains at full charge (R208): top speed share and engine share. */
@@ -433,7 +429,7 @@ export function createGame(carId: string, transmission: Transmission, seed = Dat
     driftDirection: 0, driftEntryKind: '', yawOffset: 0, driftPhase: 'grip', offRoad: false, scraping: false, railContact: false,
     driftsBanked: 0, driftPoints: 0, driftTransfers: 0, carsPassed: 0, perfectShifts: 0, lastCollisionDistance: -1,
     courseStart: 0, checkpointBonus: time.bonus,
-    twoWheel: createTwoWheel(),
+    twoWheel: createTwoWheel(), air: createAir(), airHeight: 0,
     rules: run.rules ?? 'challenge', perf: { top: 1, accel: 1, grip: 1 }, draft: 0,
   };
   const stage = Math.max(0, Math.min(STAGES.length - 1, Math.floor(startStage)));
@@ -560,7 +556,6 @@ function bankDrift(state: GameState): GameEvent | null {
  * from the approach speed along the contact normal. Time penalty and combo loss are fixed.
  */
 export function collide(state: GameState, kind: 'traffic' | 'wall' | 'car', severity = 1, blame?: number, resolvedSpeed?: number): GameEvent[] {
-  if (state.rules === 'heart' && (kind === 'traffic' || kind === 'car')) state.taxiTrafficContact = true;
   if (state.status !== 'running' || state.collisionCooldown > 0) return [];
   const level = clamp(finite(severity, 1), 0, 1.6);
   const impactSpeed = state.speed;
@@ -681,8 +676,10 @@ export interface SpeedOptions {
   shoulderLoss: number;
   /** km/h per second added by the road grade (downhill > 0). */
   gradeAccel?: number;
-  /** Engine share kept while drifting (legacy 1, physics model 0.8). */
+  /** Engine share kept while drifting. */
   driftEngineScale?: number;
+  /** km/h per second the slide itself costs; the original law (by the angle) when absent. */
+  driftLoss?: number;
   /** Two-wheel driving penalties (1 = none): engine and brake shares. */
   accelScale?: number;
   brakeScale?: number;
@@ -717,7 +714,7 @@ export function integrateSpeed(state: GameState, input: GameInput, dt: number, o
   const engine = state.car.acceleration * (1 - state.speed / state.car.maxSpeed * 0.68) * perfAccel
     * clamp(torque, 0.09, 1) * highGearLoss * shiftLoss * boost * launch * driftEngine * leanEngineShare(state, options.accelScale)
     * (1 - .62 * recovery);
-  const driftLoss = state.drifting ? (2 + Math.abs(state.slip) * 7) : 0;
+  const driftLoss = state.drifting ? options.driftLoss ?? (2 + Math.abs(state.slip) * 7) : 0;
   const coastLoss = input.throttle < 0.05 ? 4.2 : 0;
   const deceleration = input.brake * 85 * (options.brakeScale ?? 1) + (input.handbrake ? 33 : 0)
     + speedDrag + driftLoss + coastLoss + options.shoulderLoss + TWO_WHEEL.drag * lean;
@@ -999,7 +996,6 @@ export function stepGame(state: GameState, rawInput: GameInput, delta: number, r
   updateSteering(state, input, road, dt);
   if (Math.abs(state.lateral) > road.halfWidth) {
     state.lateral = Math.sign(state.lateral) * (road.halfWidth - 0.18);
-    if (state.rules === 'heart') state.taxiRailContact = true;
     events.push(...collide(state, 'wall'));
   }
   const distanceStep = state.speed / 3.6 * dt * (state.drifting ? 0.985 : 1);

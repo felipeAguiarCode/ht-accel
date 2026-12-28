@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { waitForRaceStart } from '../driver.mjs';
 
 const cars = [
-  { id: 'honda-s2000-ap1', name: 'S2000', skins: { Gulf: '8accef', 'Spoon Sports': 'ffbf05' }, ports: 2, rival: 'straight-a', mode: 'sp' },
+  { id: 'honda-s2000-ap1', name: 'S2000', skins: { Gulf: '8accef', 'Spoon Sports': 'ffbf05' }, ports: 2, rival: 'straight-a', mode: 'grid' },
   { id: 'mazda-mx5-na', name: 'Miata', skins: { Gulf: '8accef', 'PAC-MAN': '091035' }, ports: 1, rival: 'champagne', mode: 'race4' },
-  { id: 'ruf-ctr-1987', name: 'Yellowbird', skins: { REXY: '05c963' }, ports: 2, rival: 'silver-eye', mode: 'sp' },
+  { id: 'ruf-ctr-1987', name: 'Yellowbird', skins: { REXY: '05c963' }, ports: 2, rival: 'silver-eye', mode: 'grid' },
   { id: 'lamborghini-huracan', name: 'Huracán', skins: { Gold: 'ffb523' }, ports: 4, rival: 'angel-revenge', mode: 'race4' },
 ];
 

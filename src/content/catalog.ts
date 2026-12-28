@@ -3,7 +3,6 @@ import type { CarConfig } from '../game';
 import type { Placement } from '../world/common';
 import type { CameraPreset } from '../render/camera';
 import type { TrafficConfig } from '../courses';
-import type { NightEvent } from '../heartRoads';
 import type { MusicManifestTrack } from '../audio/music';
 
 export type Point = [number, number, number];
@@ -67,8 +66,6 @@ export interface TrackEdit {
   grid?: { distance: number; solo: number; player: number; rival: number };
   segments?: RoadSegment[];
   checkpoints?: number[];
-  areas?: string[][];
-  bends?: number[][];
   props?: PropEdit[];
   groups?: Record<string, { lateral: number; height: number; scale: number }>;
 }
@@ -90,7 +87,6 @@ export interface CameraEdit {
   clips?: Record<string, Keyframe[]>;
 }
 export interface EnvironmentEdit {
-  time?: 'day' | 'night' | 'cycle';
   skyTop?: string;
   skyHorizon?: string;
   fog?: string;
@@ -101,7 +97,6 @@ export interface EnvironmentEdit {
   environment?: number;
   glitter?: number;
   seaDeep?: string;
-  weather?: (NightEvent | null)[];
 }
 export interface AudioZone {
   track: string;
@@ -146,22 +141,15 @@ export const content: StudioCatalog =
   (globalThis as { midnightContent?: StudioCatalog }).midnightContent ?? emptyCatalog();
 
 export function installCars(cars: CarConfig[]): void {
-  if (!Object.keys(content.cars).length) return;
-  const originals = new Map(cars.map((car) => [car.id, structuredClone(car)]));
-  for (const [id, edit] of Object.entries(content.cars)) {
-    const donor = originals.get(edit.base);
-    if (!donor) continue;
-    const existing = cars.find((car) => car.id === id);
-    const car = Object.assign(
-      existing ?? { ...donor, engineSound: donor.engineSound ?? donor.id },
-      edit.props,
-      { id },
-    );
+  for (const car of cars) {
+    const edit = content.cars[car.id];
+    if (!edit || edit.base !== car.id) continue;
+    const { id, brand, modelPath, procedural } = car;
+    Object.assign(car, edit.props, { id, brand, modelPath, procedural });
     if (edit.limits) {
       car.gears = edit.limits.length;
       car.maxSpeed = edit.limits[car.gears - 1];
       car.shiftSpeeds = edit.limits.slice(0, -1).map((speed) => (speed * car.shiftRpm) / car.redline);
     }
-    if (!existing) cars.push(car);
   }
 }

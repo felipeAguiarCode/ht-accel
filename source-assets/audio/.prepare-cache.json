@@ -2455,25 +2455,6 @@
       "bytes": 121208
     }
   },
-  "dist/assets/audio/ui/coin-drop.mp3": {
-    "key": "a71365fd59e3bc5bf9d655c555596893df18d3afebea42f7fa2275009e4a223b",
-    "meta": {
-      "loop": false,
-      "loopStart": null,
-      "loopEnd": null,
-      "gainDb": 2.62,
-      "normalization": "true-peak (volume)",
-      "sourceRange": [
-        0.06,
-        1.62
-      ],
-      "duration": 1.552,
-      "sampleRate": 44100,
-      "channels": 1,
-      "codec": "mp3",
-      "bytes": 25912
-    }
-  },
   "dist/assets/audio/sfx/voice-go.mp3": {
     "key": "ee554f51615cfead6054ba97bf07fc4c368086767fd71ab5cbee8acef5f72bc1",
     "meta": {

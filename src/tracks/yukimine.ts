@@ -38,7 +38,7 @@ export const YUKIMINE: CircuitConfig = {
   lanes: [-3.75, 0, 3.75],
   trafficScale: 0,
   timeScale: { start: 1.08, bonus: 1.38 },
-  defaultTime: 'day',
+
   startBanner: ['YUKIMINE TOUGE', 'WINTER DESCENT · 雪峰峠'],
   finishBanner: ['GOAL', 'KOGARASHI VALLEY · 木枯らし谷'],
   previewShare: [.06, .26, .48, .73, .89],

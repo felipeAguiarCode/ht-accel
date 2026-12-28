@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import type { InspectablePlacement } from '../content/scene';
-import type { Atmosphere } from '../render/atmosphere';
-import { reflectRoadside } from '../render/roadSurface';
+import { SKY_SUN, type Atmosphere } from '../render/atmosphere';
 import { getRoadSample, sceneryPoint } from '../track';
 import { hash } from '../world/common';
 import { plantAtlas, type Species } from './vegetationAtlas';
 import { MOUNTAIN_BANKS, MOUNTAIN_SCENERY, type MountainDepth } from './mountainDepth';
 
 const TILE = 120;
+/** What a leaf leaves of the light that crosses it. */
+const LEAF = new THREE.Color().setRGB(.86, 1, .22);
 type SpeciesStyle = { width: number; low?: boolean };
 const styles: Record<Species, SpeciesStyle> = {
   cedar: { width: .4 }, pine: { width: .55 }, cypress: { width: .29 },
@@ -21,6 +22,7 @@ const styles: Record<Species, SpeciesStyle> = {
   agave: { width: 1.14, low: true }, reed: { width: .69, low: true }, cattail: { width: .57, low: true }, pampas: { width: .91, low: true },
   olive: { width: .92 }, fanPalm: { width: .81 }, juniper: { width: 1.05, low: true },
   heather: { width: 1.1, low: true }, wildflowers: { width: .89, low: true },
+  jungle: { width: .98 }, kapok: { width: 1.06 },
 };
 
 const exactAliases: Readonly<Record<string, Species>> = {
@@ -147,7 +149,7 @@ export function createVegetation(root: THREE.Group, low: boolean, inspect: boole
   let queue: Tile[] = [];
   let lastX = Infinity, lastZ = Infinity, lastReach = NaN;
   let fullDensity = !low;
-  const clock = { value: 0 }, wet = { value: 0 }, air = { value: new THREE.Color() };
+  const clock = { value: 0 }, air = { value: new THREE.Color() }, sunlight = { value: new THREE.Color(0, 0, 0) };
   const atlases: (ReturnType<typeof plantAtlas> | undefined)[] = [];
   const materials: (THREE.MeshBasicMaterial | undefined)[] = [];
 
@@ -161,8 +163,9 @@ export function createVegetation(root: THREE.Group, low: boolean, inspect: boole
       mat.customProgramCacheKey = () => mountainDepth ? 'rosso-vegetation-mountain-depth' : 'rosso-vegetation';
       mat.onBeforeCompile = shader => {
         shader.uniforms.vegetationTime = clock;
-        shader.uniforms.vegetationWet = wet;
         shader.uniforms.vegetationAir = air;
+        shader.uniforms.vegetationSun = sunlight;
+        shader.uniforms.vegetationSunDirection = { value: SKY_SUN };
         shader.vertexShader = `
           attribute vec4 vegetationShape;
           uniform float vegetationTime;
@@ -183,20 +186,15 @@ export function createVegetation(root: THREE.Group, low: boolean, inspect: boole
           vVegetationHeight = height;
         `);
         shader.fragmentShader = `
-          uniform float vegetationWet;
-          uniform vec3 vegetationAir;
+          uniform vec3 vegetationAir, vegetationSun, vegetationSunDirection;
           varying vec3 vVegetationWorld;
           varying float vVegetationHeight;
         ` + shader.fragmentShader.replace('#include <color_fragment>', `
           #include <color_fragment>
-          if (vegetationWet > 0.01) {
-            vec2 p = vVegetationWorld.xz;
-            float ragged = sin(p.x * .043 + sin(p.y * .027)) * cos(p.y * .041 + p.x * .024);
-            float bank = .11 + .25 * smoothstep(-.2, .68, ragged);
-            float nearField = smoothstep(13.0, 63.0, distance(cameraPosition, vVegetationWorld));
-            float mist = vegetationWet * bank * (1.0 - smoothstep(.6, 8.4, vVegetationHeight)) * nearField;
-            diffuseColor.rgb = mix(diffuseColor.rgb, vegetationAir, mist);
-          }
+          // Leaves let the sun through (R405): against the light the crown glows yellow green, most of all near the top.
+          vec3 sight = normalize(vVegetationWorld - cameraPosition);
+          float against = pow(max(0., dot(sight, vegetationSunDirection)), 3.) * smoothstep(.0, 9., vVegetationHeight + 2.);
+          diffuseColor.rgb += diffuseColor.rgb * vegetationSun * against;
         `);
         if (mountainDepth) {
           Object.assign(shader.uniforms, mountainDepth.uniforms);
@@ -318,7 +316,6 @@ export function createVegetation(root: THREE.Group, low: boolean, inspect: boole
     const cover = batch(fullDensity ? cell.cover : cell.cover.filter(entry => entry.source || entry.height > 1.3 || hash(entry.seed + 22) > .38), 1);
     cell.meshes = [];
     if (forest) {
-      reflectRoadside(forest);
       cell.meshes.push(forest);
     }
     if (cover) cell.meshes.push(cover);
@@ -362,9 +359,9 @@ export function createVegetation(root: THREE.Group, low: boolean, inspect: boole
       for (const image of atlases) if (image) renderer.initTexture(image.texture);
     },
     invalidate() { lastReach = NaN; },
-    setAtmosphere(atmo: Atmosphere, exposure: number) {
-      wet.value = exposure;
+    setAtmosphere(atmo: Atmosphere) {
       air.value.copy(atmo.fog);
+      sunlight.value.copy(atmo.key).multiply(LEAF).multiplyScalar(.52 * atmo.keyIntensity * (.25 + .75 * atmo.sunDisk));
       const daylight = THREE.MathUtils.smoothstep(atmo.keyIntensity, 1.25, 2.5);
       for (const mat of materials) if (mat) {
         mat.color.setRGB(.29 + daylight * .72, .39 + daylight * .64, .55 + daylight * .44);

@@ -11,12 +11,8 @@ const rule = (selector: string) => {
 };
 
 // Found by the menus scenario of the headless harness (R286): two lines the menus cut at the edge.
-test('the license card shows the hi-score whole: the score comes first, the team name takes any ellipsis', () => {
-  assert.ok(menu.includes('<em>HI-SCORE ${pad(best)} · MIAMI NIGHT RUNNERS</em>'));
-  assert.match(rule('.cab-player-id em'), /letter-spacing: \.03em/);
-});
 
-test('the prompt band wraps a long maker or car text onto more lines instead of cutting it', () => {
+test('the prompt band wraps long text onto more lines instead of cutting it', () => {
   const span = rule('.cab-prompt span');
   assert.match(span, /line-clamp: 3/);
   // The band grows upward from just over the carousel instead of having a fixed height.

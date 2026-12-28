@@ -9,6 +9,7 @@ import { vehicleLivery } from './vehicleLivery';
 interface SourceRig {
   steer?: (direction: number) => void;
   setDisplay?: (rpm: number, load: number) => void;
+  setBass?: (level: number) => void;
   setRearSteer?: (enabled: boolean) => void;
   fan?: THREE.Object3D;
 }
@@ -318,6 +319,7 @@ function mountSourceCar(id: string, source: SourceModule) {
   function supports(action: VehicleAction): boolean {
     if (built.supportsAction?.(action) === false) return false;
     if (action === 'lights') return true;
+    if (action === 'soundstage') return !!built.rig.setBass;
     if (built.actions?.some(source => source.button === action)) return true;
     if (action === 'display') return !!built.animations;
     if (action === 'dashboard') return !!displayControl;
@@ -368,9 +370,21 @@ function mountSourceCar(id: string, source: SourceModule) {
     if (built.rig.fan) built.rig.fan.rotation.y -= dt * rpm / 204;
   }
 
+  function reset(): void { lightOverride = null; automaticLights = undefined; stopDisplay(); built.resetAccessories?.(); }
+
   configure();
   return { id, model, shell, axis, built, configure, supports, act, update, stabilizeWheels, resources, lampModes: built.lampModes,
     get edition() { return edition; }, get skin() { return activeSkin; }, lampsOn: () => lamps,
-    reset() { lightOverride = null; automaticLights = undefined; stopDisplay(); built.resetAccessories?.(); },
+    reset,
+    /** R413: as it left the workshop, after a race as somebody's car. The next `configure` sets everything again. */
+    renew() {
+      reset();
+      activeSetup = '';
+      brake = previousBrake = false;
+      built.lights(lamps, false);
+      built.rig.setRearSteer?.(false);
+      built.rig.steer?.(0);
+      for (const child of [...shell.children]) if (child !== axis) child.removeFromParent();
+    },
   };
 }

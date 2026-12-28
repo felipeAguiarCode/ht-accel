@@ -88,27 +88,19 @@ test('R347: the radio\'s songs keep their triads and their piano only in the ver
   }
 });
 
-test('R347: the files: menu.json with one song that matches MENU_SONG, its MP3, its pieces and its WAV master', () => {
-  const plan = planSong(MENU_SONG);
-  const composed = composeSong(plan);
-  assert.equal(MENU_MANIFEST_URL, 'assets/audio/music/menu.json');
-  const manifest = JSON.parse(read('dist', 'assets', 'audio', 'music', 'menu.json')) as { tracks: { id: string; file: string; title: string; bpm: number; sampleRate: number; samples: number; loopStart: number; passes: number; chunks: { count: number; pattern: string } }[] };
-  assert.equal(manifest.tracks.length, 1);
-  const [track] = manifest.tracks;
-  assert.equal(track.id, plan.id);
-  assert.equal(track.title, plan.title);
-  assert.equal(track.bpm, plan.bpm);
-  assert.equal(track.passes, 1);
-  assert.equal(track.samples, Math.ceil(composed.duration * track.sampleRate));
-  assert.ok(Math.abs(track.loopStart - composed.loopStart) < 1e-5);
-  assert.ok(statSync(resolve(project, 'dist', 'assets', 'audio', 'music', track.file)).size > 3_000_000);
-  assert.ok(statSync(resolve(project, 'source-assets', 'audio', 'music', `${track.id}.wav`)).size === 44 + track.samples * 4);
-  for (let piece = 0; piece < track.chunks.count; piece++) {
-    assert.ok(existsSync(resolve(project, 'dist', 'assets', 'audio', 'music', track.chunks.pattern.replace('{n}', String(piece).padStart(2, '0')))), `piece ${piece}`);
+test('the rock soundtrack ships chunks for the menu and race playlists', () => {
+  assert.equal(MENU_MANIFEST_URL, 'assets/audio/music/rock-menu.json');
+  const root = resolve(project, 'dist', 'assets', 'audio', 'music');
+  for (const playlist of ['rock.json', 'rock-menu.json']) {
+    const { tracks } = JSON.parse(readFileSync(resolve(root, playlist), 'utf8'));
+    assert.ok(tracks.length >= 2);
+    for (const { chunks } of tracks) {
+      for (let index = 0; index < chunks.count; index++) {
+        const file = resolve(root, chunks.pattern.replace('{n}', String(index).padStart(2, '0')));
+        assert.equal(readFileSync(file).subarray(0, 4).toString('ascii'), 'OggS');
+      }
+    }
   }
-  // Not one of the radio's songs.
-  const radio = JSON.parse(read('dist', 'assets', 'audio', 'music', 'eurobeat.json')) as { tracks: { id: string }[] };
-  assert.ok(!radio.tracks.some(each => each.id === track.id));
 });
 
 // ---- the menu radio, on a fake audio graph ----
@@ -186,9 +178,9 @@ test('R347/R348: the menu radio plays while asked, is let go when the menus are 
 
 test('The menu song fades when loading starts and only plays in the garage', () => {
   const main = read('src', 'main.ts');
-  assert.match(main, /if \(paidStart\) \{\s*audio\.cutMenuMusic\(\);/);
+  assert.match(main, /audio\.cutMenuMusic\(\);\s*audio\.playRev\(selectedCar\);/);
   assert.match(main, /audio\.updateMenuMusic\(mode === 'garage' && !raceLoading\);/);
   const audio = read('src', 'audio.ts');
-  assert.match(audio, /updateMenuMusic\(playing\) \{ if \(running\(\)\) graph!\.menuMusic\.update\(playing && enabled\); \},/);
+  assert.match(audio, /updateMenuMusic\(playing\) \{ if \(running\(\)\) graph!\.menuMusic\.update\(playing && enabled && !soundstageSource\); \},/);
   assert.match(audio, /const menuMusic = createMenuMusic\(context, mixer\.buses\.music\);/);
 });

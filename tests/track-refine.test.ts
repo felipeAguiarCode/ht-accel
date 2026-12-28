@@ -82,51 +82,6 @@ test('R281: lit windows are stable per building and about the share asked for', 
   }
 });
 
-test('R281: Costa Rossa props stand on the drawn ground, off the road, and the moored boats float where they show', () => {
-  try {
-    const chunks = buildChunks('coast', COAST_THEME);
-    const grounded = ['coast_cypress', 'coast_palm', 'miami_palm_curved', 'coast_villa_a', 'coast_villa_b', 'building_house', 'coast_townhouse_a', 'coast_townhouse_b', 'coast_townhouse_c', 'coast_agave', 'coast_bougainvillea', 'road_barrier'];
-    // (Placements in a tunnel's clear zone or over the road are dropped by the loader, as in the game.)
-    for (const model of grounded) {
-      const list = placementsOf(chunks, model).filter(p => !isCleared(p.distance, p.lateral, p.height));
-      assert.ok(list.length > 0, `${model}: placed`);
-      for (const p of list.filter(p => !blocksRoad(p.distance, p.lateral, 0.2))) {
-        const ground = coastGround(p.distance, p.lateral);
-        assert.ok(p.height <= ground + 0.05 && p.height >= ground - 1.2, `${model} at ${p.distance.toFixed(0)}/${p.lateral.toFixed(1)}: on the ground (${p.height.toFixed(2)} vs ${ground.toFixed(2)})`);
-        assert.ok(Math.abs(p.lateral) > SHOULDER_HALF_WIDTH, `${model} at ${p.distance.toFixed(0)}: off the road`);
-      }
-    }
-    // Townhouses in every hill village, villas on the hills, barriers at both belvederes.
-    for (const borgo of BORGHI) {
-      assert.ok(['coast_townhouse_a', 'coast_townhouse_b', 'coast_townhouse_c'].some(model => placementsOf(chunks, model).some(p => p.distance >= borgo.start && p.distance <= borgo.end)), `borgo ${borgo.start}`);
-    }
-    for (const belvedere of BELVEDERES) assert.ok(placementsOf(chunks, 'road_barrier').filter(p => Math.abs(p.distance - belvedere - 27) < 30).length > 20, `belvedere ${belvedere}`);
-    // The boats: in the water, past the shore, and on water that the convex slope leaves in sight of the road.
-    const boats = placementsOf(chunks, 'touge_boat');
-    assert.equal(boats.length, ANCHORAGES.length * 7);
-    for (const boat of boats) {
-      const roadY = getRoadSample(boat.distance).position.y;
-      const water = SEA_LEVEL - roadY;
-      assert.ok(coastGround(boat.distance, boat.lateral) < water - 0.5, 'afloat');
-      assert.ok(Math.abs(boat.height - (water - 0.5)) < 1e-6, 'at the waterline');
-      const shore = shoreLateral(boat.distance) ?? 0;
-      assert.ok(boat.lateral < shore - 20, 'out in the bay');
-      // From a chase camera (~2.4 m up) on the sea-side lane.
-      const eye = 2.4, from = -5;
-      for (let lateral = from - 1; lateral > boat.lateral; lateral -= 1) {
-        const line = eye + (boat.height + 0.6 - eye) * (lateral - from) / (boat.lateral - from);
-        assert.ok(coastGround(boat.distance, lateral) < line, `boat at ${boat.distance.toFixed(0)}: in sight past ${lateral}`);
-      }
-    }
-    assert.equal(placementsOf(chunks, 'touge_dock').length, 0, 'no jetty hidden below the slope');
-    for (const model of COAST_THEME.models) {
-      for (const p of placementsOf(chunks, model)) assert.ok(!blocksRoad(p.distance, p.lateral, 0.2) || isCleared(p.distance, p.lateral, p.height), `${model}: never on the road`);
-    }
-  } finally {
-    done();
-  }
-});
-
 test('R281: Tsukimi Touge gets cedars, ferns, the lit village and a halt on its own terrace', () => {
   try {
     const chunks = buildChunks('touge', TOUGE_THEME);

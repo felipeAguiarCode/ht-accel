@@ -1,8 +1,0 @@
-Sedã de trânsito
-Low-Poly Sedan car — scailman
-https://sketchfab.com/3d-models/low-poly-sedan-car-aeb2699532b4402e8b75ec8888b800b9
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Objaverse 1.0: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-138/aeb2699532b4402e8b75ec8888b800b9.glb
-Verificado em 2026-12-10.
-traffic-sedan.glb  SHA-256 224db7dfd80b36dccf868f8bc71e221a284df6b8e7dca9986843c382c7722b7e
-Pintura variável e proporções ajustadas. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.

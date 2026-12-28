@@ -34,24 +34,20 @@ test('R313: every car has a short model name without a repeated maker label', ()
     names.add(car.short);
     seen.set(car.brand, names);
   }
-  const short = (id: string) => CARS.find(car => car.id === id)?.short;
-  assert.equal(short('f40'), 'F40');
-  assert.equal(short('ferrari-enzo'), 'ENZO');
-  assert.equal(short('porsche-917k'), '917K');
-  assert.equal(short('trueno-ae86'), 'AE86');
+  assert.equal(CARS.find(car => car.id === 'rd-02')?.short, 'RD-02');
 });
 
-test('R313: the strip shows the short name over each card in plain letters, the cards a little wider', () => {
+test('the car strip prints each model name below its clear blister', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   const css = read('src', 'styles', 'wangan.css');
   assert.match(menu, /<button class="cab-strip-card cab-cc"[^`]*\n\s*<span class="cab-strip-name">\$\{escape\(car\.short\)\}<\/span>/);
   const name = /\.cab-root \.cab-strip-name \{([^}]*)\}/.exec(css)?.[1] ?? '';
-  assert.match(name, /bottom: 100%;/, 'over the card');
+  assert.match(menu, /class="cab-blister-board"/);
+  assert.match(menu, /class="cab-blister-shell"[^>]*><img[^>]*data-thumb=/);
+  assert.match(name, /bottom: 4%;/);
   assert.match(name, /white-space: nowrap;/);
-  assert.match(name, /background: none;/, 'no box');
   // R320: the width follows the strip's pitch (14.8u less the 1.2u gap on a 16:9 screen: 13.6u).
   assert.match(css, /\.cab-root \.cab-strip-card \{[^}]*width: calc\(var\(--u\) \* \(var\(--strip-step, 14\.8\) - 1\.2\)\);/, 'wider than the 11.4u of R311');
-  assert.ok(14.8 - 1.2 > 11.4);
   assert.match(css, /\.cab-root \.cab-strip-card\.selected \.cab-strip-name \{ color: #fff;/);
 });
 
@@ -70,9 +66,9 @@ test('R314 (R331): the pause keeps the menus\' palette and shared parts; wangan.
   assert.doesNotMatch(css, /\.rs-root/);
 });
 
-test('R316: the top-left corner holds the driver\'s licence only: no car card, no circuit and course bars', () => {
+test('the top-left area is free of legacy driver cards', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   for (const gone of ['cab-carcard', 'carCard', 'barCircuit', 'barCourse', 'withCar']) assert.ok(!menu.includes(gone), gone);
-  assert.match(menu, /\$\{playerCard\(\)\}\n/);
+  assert.doesNotMatch(menu, /playerCard|licenseClass/);
   for (const sheet of ['cabinet.css', 'wangan.css']) assert.doesNotMatch(read('src', 'styles', sheet), /\.cab-carcard|\.cab-bar \{/, sheet);
 });

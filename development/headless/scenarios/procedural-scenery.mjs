@@ -25,14 +25,12 @@ export default async function proceduralScenery(game, { quality = 'high', circui
   await game.debug('load', 0, false);
   const report = [];
   for (const site of sites.filter(site => !selected || selected.has(site.circuit))) {
-    await game.debug('weather', site.weather);
     const started = Date.now();
     await game.debug('race', { circuit: site.circuit, course: 'free', game: site.game ?? 'challenge' });
     await game.debug('skipLoading');
     const start = await waitForRaceStart(game);
     const readyMs = Date.now() - started;
     assert.ok(start.renderer.scenery.placements > 0, site.circuit);
-    await game.debug('lighting', site.lighting);
     await game.debug('panel', false);
     await game.evaluate(`document.head.append(Object.assign(document.createElement('style'), {
       textContent: 'body:has(#garage.hidden) > :not(#viewport) { visibility: hidden !important; }'

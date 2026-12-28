@@ -3,32 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#071d28">
-  <meta name="description" content="An arcade drift racer with supercars, Japanese classics, coastal roads, mountain passes, and midnight drives in Miami.">
-  <title>MIDNIGHT MIAMI DRIFT · Drift Arcade</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff5b3a'/%3E%3Cpath d='M19 47V16h18q14 0 14 11 0 8-8 10l9 10H39L27 33v14zm8-22v6h10q4 0 4-3t-4-3z' fill='white'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#06152f">
+  <meta name="description" content="Corra com a coleção Hot Wheels AcceleRacers na pista Forja Solar.">
+  <title>Hot Wheels AcceleRacers · Drift Arcade</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/ui/favicon.png">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
+  <link rel="stylesheet" href="./styles/boot.css">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./styles/cabinet.css">
   <link rel="stylesheet" href="./styles/hud.css">
   <link rel="stylesheet" href="./styles/controls.css">
   <link rel="stylesheet" href="./styles/cover-sfx.css">
   <link rel="stylesheet" href="./styles/battle.css">
-  <link rel="stylesheet" href="./styles/continue.css">
-  <link rel="stylesheet" href="./styles/story.css">
   <link rel="stylesheet" href="./styles/photo-mode.css">
   <link rel="stylesheet" href="./styles/garage-showroom.css">
   <link rel="stylesheet" href="./styles/wangan.css">
+  <link rel="stylesheet" href="./styles/hotwheels.css">
 </head>
-<body>
+<body class="booting">
+  <div id="boot" class="boot" lang="pt-BR" role="progressbar" aria-label="Carregando o jogo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <img class="boot-logo" src="./assets/ui/acceleracers-logo.webp" width="1480" height="633" alt="" fetchpriority="high">
+    <div class="boot-load">
+      <div class="boot-bar"><i></i></div>
+      <span class="boot-status">Carregando</span><b class="boot-percent">0%</b>
+    </div>
+  </div>
   <div id="viewport" aria-label="3D racing game"></div>
   <div class="screen-grain" aria-hidden="true"></div>
   <div id="speed-vignette" aria-hidden="true"></div>
-  <div id="collision-flash" aria-hidden="true"></div>
-  <div id="impact-flash" aria-hidden="true"></div>
 
   <header class="topbar">
-    <a class="wordmark" href="#" id="home-link" aria-label="Midnight Miami Drift, return to garage"><span class="brand-mark"><i></i><i></i><i></i></span> MIDNIGHT<span>MIAMI</span></a>
+    <a class="wordmark" href="#" id="home-link" aria-label="Hot Wheels AcceleRacers, voltar à garagem"><img class="topbar-logo" src="./assets/ui/acceleracers-logo.webp" alt=""></a>
     <div class="top-actions">
       <button class="icon-button" id="sound-button" aria-label="Unmute" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
       <button class="icon-button" id="fullscreen-button" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
@@ -36,8 +41,8 @@
     </div>
   </header>
 
-  <main id="garage" class="cab-root" aria-label="Main menu"></main>
-  <section id="garage-showroom" aria-label="Garage" lang="pt-BR" tabindex="-1" hidden></section>
+  <main id="garage" class="cab-root" aria-label="Main menu" inert></main>
+  <section id="garage-showroom" aria-label="My Collection" lang="pt-BR" tabindex="-1" hidden></section>
 
   <div id="sfx-layer" aria-hidden="true"></div>
   <section id="hud" class="rh hidden"></section>
@@ -55,7 +60,6 @@
   <div id="result-overlay" class="rs-root hidden" aria-label="Result"></div>
   <div id="versus-overlay" class="vs-root hidden" aria-label="Duel"></div>
   <div id="battle-result" class="br-root hidden" aria-label="Duel result"></div>
-  <div id="continue-screen" class="ct-root hidden" aria-label="Continue"></div>
 
   <dialog id="info-dialog" class="info-dialog"><button id="close-dialog" class="dialog-close" aria-label="Close">×</button><div id="dialog-content"></div></dialog>
   <div id="error-overlay" class="overlay hidden"><section class="pause-card"><h2>PIT STOP</h2><p id="error-message">The game could not start.</p><button class="start-button" id="reload-button">TRY AGAIN</button></section></div>

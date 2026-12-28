@@ -224,3 +224,33 @@ Pedidos do usuário com o texto original, a data, o status e como foram atendido
 - [x] Apresentar o rival com uma aproximação cinematográfica inspirada no 10 Outrun, em movimento até a contagem.
 
 **Como ficou:** A entrada foi baseada em uma gravação do primeiro rival do 10 Outrun na C1 Inward do Super3DX+. A câmera inclinada fecha na dianteira durante a aproximação, acompanha o emparelhamento e corta para a traseira na última provocação. O piloto e o modelo aparecem na faixa superior. Os carros seguem em alta velocidade até o jogador assumir. Conferido na C1 Inner em 4:3 e na Wangan West em 16:9.
+
+## R399 · 2026-12-27 10:29 · ✅ Feito
+
+> a camera default desse jogo sempre ao iniciar qualquer tipo de corrida é a alta
+
+**Critérios de aceite:**
+- [x] Toda corrida, em qualquer modo, começa com a câmera Alta
+- [x] O botão de câmera continua trocando durante a corrida
+
+**Como ficou:** Toda corrida começa na câmera ALTA, em qualquer modo, e reiniciar volta a ela. C e Y continuam trocando durante a prova; a escolha não fica salva. A opção CAR CAMERA saiu do OPTIONS do menu principal, onde não teria efeito, e continua na pausa.
+
+Conferido no jogo em CHECKPOINT RUSH, SPRINT DUEL, SPRINT GRID e CIRCUIT RACE: começa na ALTA, C troca, reiniciar volta à ALTA.
+
+Arquivos: `src/render/camera.ts` (`DEFAULT_CAMERA`), `src/main.ts`. Testes: `tests/camera.test.ts`; `npm test` 525/525.
+
+## R409 · 2026-12-27 15:05 · ✅ Feito
+
+> Análise quadro a quadro as gifs em questão https://pin.it/MPTfAgcoJ Veja como é a câmera e efeito do drift e fator de efeito de velocidade e aplique no nosso jogo
+
+**Critérios de aceite:**
+- [x] Os GIFs do link são analisados quadro a quadro, com medidas registradas: posição e tamanho do carro na tela, horizonte, giro e atraso da câmera no drift, desfoque, linhas e fumaça
+- [x] A câmera de corrida do jogo segue o que foi medido, em corrida normal e no drift, mantendo a câmera alta como padrão ao iniciar
+- [x] O efeito visual do drift segue o que foi medido, gerado por código e com desenho próprio
+- [x] O efeito de velocidade cresce com a velocidade como na referência e não esconde a pista nem o HUD
+- [x] A dirigibilidade não muda
+- [x] Capturas antes e depois nas mesmas situações, com FPS medido antes e depois
+
+**Como ficou:** Câmera ALTA com o enquadramento medido no GIF (carro com cerca de 31% da largura, horizonte a 43–45%); a vista antiga virou ALTA AFASTADA. Nas curvas peraltadas a câmera inclina para dentro (antes, para fora). Velocidade em riscos no asfalto de 90 a 300 km/h, com desfoque de tela e linhas nas bordas mais leves. Fumaça mais baixa no drift e marcas de pneu que acompanham a pista inclinada.
+
+Testes: `tests/arcade-handling.test.ts`, `tests/camera.test.ts`. Detalhes em `docs/verification.md`, R409.

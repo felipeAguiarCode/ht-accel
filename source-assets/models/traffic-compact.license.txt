@@ -1,8 +1,0 @@
-Compacto de trânsito
-Low Poly Small car — scailman
-https://sketchfab.com/3d-models/low-poly-small-car-ebe7c5e98a7448b5abb2eaf0cb22b766
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Objaverse 1.0: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-148/ebe7c5e98a7448b5abb2eaf0cb22b766.glb
-Verificado em 2026-12-10.
-traffic-compact.glb  SHA-256 649ef53c5b786e429bef34f7254dfbb10c6a37380c1ec5ec77e9748e2aa2105d
-Pintura variável e proporções ajustadas. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.

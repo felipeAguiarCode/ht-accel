@@ -336,3 +336,20 @@ Todas as cenas estão mais rápidas que no bench do R334, quando nove falhavam p
 - `npm test` 568/568, `tsc` limpo, build ok.
 
 **Não verificado no jogo:** um drift real de 10 s disparando a frase do rei. Está coberto pelos testes de unidade. No headless, as frases foram mostradas pelo hook de debug.
+
+## R401 · 2026-12-27 10:59 · ✅ Feito
+
+> Análise quadro a quadro do vídeo que te mandei pra você ver como a fumaça funciona e importe no nosso
+
+**Critérios de aceite:**
+- [x] Estudo quadro a quadro da fumaça dos pneus do vídeo: quando nasce, forma, cor, crescimento, duração e dissolução, com medidas
+- [x] A fumaça dos pneus do jogo segue o mesmo comportamento e estilo, com arte própria
+- [x] Sem perda de FPS num drift com fumaça, comparado no mesmo ponto antes e depois
+
+**Como ficou:** Fumaça dos pneus refeita a partir do estudo quadro a quadro do vídeo: leque branco afiado no pneu de fora, colunas de riscos verticais no drift forte, riscos finos no lento, nuvenzinhas na largada. Nasce em 0,1 s e some em até meio segundo. Arte própria, desenhada por código.
+
+Corrigidos no caminho: o lado de fora da curva estava invertido na emissão; em curva peraltada a fumaça nascia enterrada ou no ar; o traço de tinta do carro aparecia por cima da fumaça.
+
+Custo do quadro no drift (Ultra, 1920 × 1080, alternado): mediana de 7,30 para 7,65 ms, dentro dos 16,7 ms de 60 FPS. Desenhos vivos: de 164 para 29.
+
+Arquivos: `src/effects.ts`, `src/procedural/smokeAtlas.ts`, `src/renderer.ts` (`wheelContacts`), `src/render/post.ts`; cenário `tyre-smoke`. Testes: `tests/drift-effects.test.ts`; `npm test` 525/525.

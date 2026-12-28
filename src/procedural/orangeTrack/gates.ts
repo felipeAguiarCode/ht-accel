@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getRoadSample } from '../../track';
+import { RAIL_OFFSET, getRoadSample } from '../../track';
 import { type Chunk, type Materials } from '../../world/common';
 
 const halo = new THREE.TorusGeometry(12, 0.51, 8, 44);
@@ -13,6 +13,8 @@ export function addOrangeGates(chunk: Chunk, materials: Materials, length: numbe
     const gate = new THREE.Group();
     gate.name = 'Forja Solar calibration arch';
     gate.position.copy(pose.position);
+    // The ring passes outside the lip of the walls on the wider tracks too (R402).
+    gate.scale.setScalar((RAIL_OFFSET + 1.25) / Math.cos(pose.bank ?? 0) / Math.sqrt(12 ** 2 - 8.25 ** 2));
     gate.rotation.set(-Math.asin(pose.forward.y), pose.heading, -(pose.bank ?? 0), 'YXZ');
     const shell = new THREE.Mesh(halo, materials.orangeLip);
     shell.position.set(0, 8.25, 0);
@@ -25,7 +27,7 @@ export function addOrangeGates(chunk: Chunk, materials: Materials, length: numbe
     }
     for (const side of [-1, 1]) {
       const clamp = new THREE.Mesh(shoe, materials.orangeTower);
-      clamp.position.set(side * 9.15, 0, 0);
+      clamp.position.set(side * 9.3, 0, 0);
       clamp.rotation.z = side * -.57;
       gate.add(clamp);
     }

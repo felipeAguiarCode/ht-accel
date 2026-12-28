@@ -13,7 +13,7 @@ export interface Massif { minX: number; minZ: number; nx: number; nz: number; he
  * road point), plus the plain distance to the road for placing the forest and the course distance of the nearest
  * road point (which stretch of the pass a slope belongs to).
  */
-export function buildMassif(options: { floor?: number; ridges?: number; carveRoad?: boolean; alpine?: boolean } = {}): Massif {
+export function buildMassif(options: { floor?: number; ridges?: number; carveRoad?: boolean; roadDepth?: number; alpine?: boolean } = {}): Massif {
   const floor = options.floor ?? -17;
   const ridgeHeight = options.ridges ?? 7;
   const flat = createFlatSample();
@@ -75,7 +75,7 @@ export function buildMassif(options: { floor?: number; ridges?: number; carveRoa
         const i = Math.floor((x - minX) / CELL);
         const j = Math.floor((z - minZ) / CELL);
         const k = j * nx + i;
-        const ceiling = sample.position.y - 0.45;
+        const ceiling = sample.position.y - (options.roadDepth ?? 0.45);
         for (const vertex of [k, k + 1, k + nx, k + nx + 1]) {
           height[vertex] = Math.min(height[vertex], ceiling);
         }

@@ -10,7 +10,7 @@
 // MAKER SELECT): after a tap, every frame for a second, the wheel's angle (one small swell toward the tap's side and
 // straight back, never past the centre: no kick, no overshoot) and the rotation of what used to lean with the wheel
 // (the cards' ring, the cards' row, the makers' carousel: 0° throughout); held, the wheel still turns to full lock.
-// options: --gameType=challenge|sp|race (the game selected when the screen opens)
+// options: --gameType=challenge|grid|race (the game selected when the screen opens)
 import { clippedText, withStorage } from '../driver.mjs';
 import assert from 'node:assert/strict';
 

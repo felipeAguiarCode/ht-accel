@@ -94,30 +94,6 @@ test('R287: the bridge style lays circular areas and main spans on every stage, 
   }
 });
 
-test('the speed envelope matches the run the Hanafubuki clocks were set from, and the clock suggestions give its clocks back', () => {
-  const sakura = getCircuit('sakura');
-  const estimate = speedEnvelope(sakura.track(), sakura.stages, ENVELOPE, 1);
-  // The paired hairpins add braking and acceleration time on the ridge and the last descent.
-  assert.ok(Math.abs(estimate.total - 322) < 8, `estimate ${estimate.total} s`);
-  for (const [k, expected] of [81, 90, 74, 78].entries()) assert.ok(Math.abs(estimate.stages[k] - expected) < 4, `stage ${k + 1}: ${estimate.stages[k]} s`);
-  // With its own estimate, the suggestions are the pass's own course clocks (to rounding).
-  const suggested = suggestClocks(estimate.stages, 'mountain');
-  for (const course of circuitCourses(sakura)) {
-    const clock = suggested[course.id];
-    assert.ok(Math.abs(clock.start - course.time.start) <= 2, `${course.id}: start ${clock.start} vs ${course.time.start}`);
-    assert.ok(Math.abs(clock.bonus - course.time.bonus) <= 2, `${course.id}: bonus ${clock.bonus} vs ${course.time.bonus}`);
-  }
-  // A longer, twistier road gets more time; the levels tighten in order.
-  const plan = generateTrack({ style: 'mountain', seed: 3 });
-  const stats = statsOf(plan);
-  const order = ['free', 'easy', 'normal', 'hard', 'expert'] as const;
-  for (let i = 1; i < order.length; i++) {
-    const a = stats.clocks[order[i - 1]].play;
-    const b = stats.clocks[order[i]].play;
-    assert.ok(a.start + 3 * a.bonus >= b.start + 3 * b.bonus, `${order[i]} is not tighter`);
-  }
-});
-
 test('the circuit code it writes builds the road it planned (pieces, stages and elevation)', async () => {
   const dir = join(root, 'development', 'output', 'test-snippets');
   mkdirSync(dir, { recursive: true });

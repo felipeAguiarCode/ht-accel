@@ -15,7 +15,12 @@ function terrainUV(geometry: THREE.BufferGeometry) {
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
-export function applyCourseSurfaces(root: THREE.Group, materials: Materials, circuit: CircuitConfig, themeId: string) {
+export function applyCourseSurfaces(root: THREE.Group, materials: Materials, circuit: CircuitConfig, themeId: string, useImageTiles = true) {
+  const road = materials.road as THREE.MeshStandardMaterial;
+  // The moulded plastic of the toy tracks (R402) has its own surface: no asphalt wear.
+  road.userData.dryPavement = !road.userData.mouldedTrack;
+  road.userData.raceWear = !!circuit.lapLength && !road.userData.mouldedTrack;
+  if (!useImageTiles) return { ready: Promise.resolve() };
   const loader = new THREE.TextureLoader(), pending: Promise<void>[] = [];
   function tile(file: string, normal: boolean, repeat: number) {
     const url = './assets/environment/' + file + (normal ? '_normal' : '') + '.webp';
@@ -35,9 +40,6 @@ export function applyCourseSurfaces(root: THREE.Group, materials: Materials, cir
       m.map ??= map; m.normalMap ??= normalMap; m.normalScale.setScalar(relief); m.needsUpdate = true;
     }
   }
-  const road = materials.road as THREE.MeshStandardMaterial;
-  road.userData.dryPavement = true;
-  road.userData.raceWear = !!circuit.lapLength;
   if (road.userData.surfaceFinish === 'asphalt' && !road.userData.proceduralSurface) {
     road.color.set(circuit.lapLength ? '#d5dee4' : '#c5c9cd');
     coat(['road'], circuit.lapLength ? 'circuit_asphalt' : 'street_asphalt', 1.65, 0.38);

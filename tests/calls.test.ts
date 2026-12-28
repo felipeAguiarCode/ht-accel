@@ -17,7 +17,7 @@ function drain(caller: ReturnType<typeof createBattleCaller>, seconds: number, w
 }
 
 test('duel calls (R216): every duel moment has words in the drift-call style (latin shout + Japanese line)', () => {
-  const kinds: BattleCallKind[] = ['lead-player', 'lead-rival', 'sp-low-player', 'sp-low-rival', 'final-stretch', 'rival-launch-perfect', 'rival-launch-bad', 'rival-crash', 'contact', 'side-by-side', 'rival-closing', 'pulling-away', 'falling-behind', 'win', 'lose'];
+  const kinds: BattleCallKind[] = ['lead-player', 'lead-rival', 'final-stretch', 'rival-launch-perfect', 'rival-launch-bad', 'rival-crash', 'contact', 'side-by-side', 'rival-closing', 'pulling-away', 'falling-behind', 'win', 'lose'];
   assert.deepEqual(Object.keys(BATTLE_CALLS).sort(), [...kinds].sort());
   const shout = /^[A-Z0-9 '!.?]+$/;
   for (const kind of kinds) {
@@ -25,7 +25,6 @@ test('duel calls (R216): every duel moment has words in the drift-call style (la
     assert.ok(spec.words.length >= 1);
     for (const word of spec.words) {
       assert.match(word.text, shout, `${kind}: ${word.text}`);
-      assert.ok(word.jp.length > 0 && /[぀-ヿ一-鿿]/.test(word.jp), `${kind}: ${word.jp}`);
     }
   }
   // The same family as NO LIFT! / FULL SLIDE!.
@@ -35,8 +34,6 @@ test('duel calls (R216): every duel moment has words in the drift-call style (la
   assert.equal(BATTLE_CALLS['lead-player'].side, -1);
   assert.equal(BATTLE_CALLS['lead-rival'].tone, 'red');
   assert.equal(BATTLE_CALLS['lead-rival'].side, 1);
-  assert.equal(BATTLE_CALLS['sp-low-player'].tone, 'red');
-  assert.equal(BATTLE_CALLS['sp-low-rival'].tone, 'gold');
   assert.equal(BATTLE_CALLS['final-stretch'].tone, 'blue');
 });
 
@@ -44,9 +41,9 @@ test('duel calls: one at a time, by priority, spaced out, stale ones dropped, co
   const caller = createBattleCaller(5);
   caller.push('contact');
   caller.push('lead-rival');
-  caller.push('sp-low-player');
+  caller.push('final-stretch');
   const first = caller.step(STEP)!;
-  assert.equal(first.kind, 'sp-low-player', 'the most urgent first');
+  assert.equal(first.kind, 'final-stretch', 'the most urgent first');
   assert.equal(caller.step(STEP), null, 'a gap before the next');
   const rest = drain(caller, 4);
   assert.deepEqual(rest.map(call => call.kind), ['lead-rival'], 'the contact went stale while waiting');

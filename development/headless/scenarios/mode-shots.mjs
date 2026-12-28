@@ -1,5 +1,5 @@
 // Capture the selection cards from the game renderer at 16:9.
-// node development/headless/run.mjs mode-shots --serve --mute [--only=mode-story,game-sp]
+// node development/headless/run.mjs mode-shots --serve --mute [--only=mode-story,game-race]
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,47 +13,43 @@ const lens = (ahead, up, left, lookAhead = 0, lookLeft = 0, lookUp = 0) =>
 
 const scenes = {
   'mode-arcade': {
-    game: 'race', circuit: 'aonami-crossway', car: 'skyline-r34', time: 'night',
+    game: 'race', circuit: 'aonami-crossway', car: 'skyline-r34',
     at: 7730, gap: 7, view: lens(-4.1, 1.3, 3.0, .7, 0, .72),
   },
   'mode-story': {
-    story: true, car: 'trueno-ae86', time: 'night',
+    story: true, car: 'trueno-ae86',
     at: 3100, gap: -5, view: lens(4.7, 1.25, -3.1, .15, 0, .72),
   },
   'mode-license': {
-    circuit: 'monaco', game: 'laps', car: 'porsche-917k', time: 'day',
+    circuit: 'monaco', game: 'laps', car: 'porsche-917k',
     at: 1510, speed: 0, gap: 90, view: lens(3.8, 1.2, 2.8, .25, 0, .58),
   },
   'mode-options': {
-    circuit: 'underground', car: 'countach-lp400', time: 'night',
+    circuit: 'underground', car: 'countach-lp400',
     at: 5570, speed: 0, view: lens(-3.35, 1.14, 2.6, -.3, 0, .68),
   },
   'mode-controls': {
-    circuit: 'kurotake', car: 'nsx-na1', time: 'day',
+    circuit: 'kurotake', car: 'nsx-na1',
     at: 1175, view: lens(3.8, 1.3, 2.9, .2, 0, .64),
   },
   'mode-credits': {
-    circuit: 'coast', car: 'porsche-930', time: 'cycle',
+    circuit: 'coast', car: 'porsche-930',
     at: 9100, view: lens(-4.25, 1.4, -3.1, 0, 0, .69),
   },
   'game-challenge': {
-    circuit: 'sakura', car: 'rx7-fd3s', time: 'day',
+    circuit: 'sakura', car: 'rx7-fd3s',
     at: 1840, speed: 115, view: lens(4.0, 1.15, 2.65, .15, 0, .68),
   },
-  'game-sp': {
-    circuit: 'kasumi-expressway', game: 'sp', rival: 'agent-nitro', car: 'f40', time: 'night',
-    at: 1590, gap: -4, view: lens(4.9, 1.2, -2.3, -.7, -.35, .61),
-  },
   'game-race': {
-    circuit: 'c1-inner', game: 'race', car: 'silvia-s13', time: 'night',
+    circuit: 'c1-inner', game: 'race', car: 'silvia-s13',
     at: 3930, gap: -4, view: lens(6.1, 1.45, 3.4, -1.3, -.3, .72),
   },
   'game-laps': {
-    circuit: 'suzuka', game: 'laps', car: 'nsx-na1', time: 'day',
+    circuit: 'suzuka', game: 'laps', car: 'nsx-na1',
     at: 630, gap: 6, view: lens(-4.5, 1.48, 2.55, .7, .18, .62),
   },
   'game-race4': {
-    circuit: 'aonami-crossway', game: 'race4', car: 'skyline-r34', time: 'cycle',
+    circuit: 'aonami-crossway', game: 'race4', car: 'skyline-r34',
     at: 7730, pack: [[-1.2, -3.2], [-3.6, 3.2], [-7, 1.3]], view: lens(10.8, 4.5, 2.6, -2.8, 0, .7),
   },
 };
@@ -114,7 +110,7 @@ export default async function modeShots(game, { only, write = 'true', gallery } 
   const keys = only ? String(only).split(',') : Object.keys(gallery ? prints : scenes);
   await withStorage(game, {
     'rosso-driver-name': 'ROSSO', 'rosso-quality': 'ultra',
-    'rosso-circuit': 'kasumi-expressway', 'rosso-track-lighting': 'night',
+    'rosso-circuit': 'kasumi-expressway',
   });
   await game.waitFor(state => state.assetsReady, 90000);
   await game.debug('panel', false);
@@ -123,23 +119,17 @@ export default async function modeShots(game, { only, write = 'true', gallery } 
   for (const key of keys) {
     const print = prints[key];
     const scene = print ? {
-      circuit: print[0], car: print[1], at: print[2], time: print[3], view: print[4], gap: print[5],
+      circuit: print[0], car: print[1], at: print[2], view: print[4], gap: print[5],
       game: ['monaco', 'suzuka'].includes(print[0]) ? 'laps' : print[5] === undefined ? 'challenge' : 'race',
     } : scenes[key];
     assert.ok(scene, `Unknown scene ${key}`);
     console.log(`Capturing ${key}`);
     if (scene.story) {
       await startStory(game, scene);
-    } else if (scene.rival) {
-      await game.debug('menus', 'arcade');
-      await game.debug('race', { circuit: scene.circuit, course: 'free' });
-      await waitForRace(game, {});
-      await game.debug('battle', { rule: 'sp', rival: scene.rival, car: scene.car, course: 'free' });
     } else {
       await game.debug('race', { game: scene.game ?? 'challenge', circuit: scene.circuit, car: scene.car, course: 'free' });
     }
     await waitForRace(game, scene);
-    await game.debug('lighting', scene.time);
     await game.debug('view', scene.view);
     const position = [scene.at, scene.speed ?? 100, scene.speed === 0 ? 1 : 3, scene.lateral ?? 0];
     await game.evaluate(`window.__rossoDebug.teleport(...${JSON.stringify(position)}); if (${scene.gap !== undefined}) window.__rossoDebug.setGap(${scene.gap ?? 0});`);

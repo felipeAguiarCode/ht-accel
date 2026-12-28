@@ -144,7 +144,6 @@ export const CARS = [
   { id: 'mclaren-gt', src: 'mclaren-gt.glb', yaw: 0, paint: /^MMAT_Mclaren_GT_Base1$/, tyre: /^wheel$/, texSize: 512, sloppyWheels: 1400 },
   { id: 'nissan-skyline-r34', src: 'dl-r34-lexyc16/scene.gltf', yaw: 0, paint: /^Material\.001$/, texSize: 512 },
   { id: 'nissan-silvia-s13', src: 'dl-s13-lstance/s13_lod.glb', yaw: 0, paint: /^solid$/, tyre: /^Tyre$/, texSize: 512 },
-  { id: 'miami-cab', src: 'mod-taxi-crownvic/scene.gltf', yaw: 0, paint: /^$/, texSize: 1024 },
   { id: 'ferrari-testarossa', src: 'dl-ferrari-testarossa/scene.gltf', yaw: 180, paint: /^material$/, texSize: 512 },
   { id: 'ferrari-288gto', src: 'dl-ferrari-288gto/scene.gltf', yaw: 180, paint: /^Gto84headlightframer0031Mtl$/, texSize: 512, dropEmissive: /^(?!Gto84(headlightframer0021|headlightframer1|nosecone0081|taillightr0041)Mtl$)/ },
   { id: 'lamborghini-countach', src: 'dl-lambo-countach/scene.gltf', yaw: 0, paint: /^BodyMetal$/, tyre: /^Tires$/, texSize: 512 },

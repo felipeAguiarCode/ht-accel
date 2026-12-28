@@ -1,9 +1,9 @@
 /*
- * Goal photo magazine cover (src/ui/coverShot.ts) and the manga sound effects shown during drifts
+ * Goal photo magazine cover (src/ui/coverShot.ts) and the sound effects shown during drifts
  * (src/ui/onomatopoeia.ts). Both mastheads ("峠王 TOUGE-OH" and "STREET ANGLE") are invented for this game.
  */
 
-/* ---------- manga onomatopoeia ---------- */
+/* ---------- tyre and engine onomatopoeia ---------- */
 #sfx-layer {
   position: absolute;
   inset: 0;
@@ -16,7 +16,9 @@
   position: absolute;
   width: 0;
   height: 0;
-  font-family: 'Dela Gothic One', 'Yuji Syuku', sans-serif;
+  font-family: 'Barlow Condensed', 'Saira', sans-serif;
+  font-weight: 900;
+  --fx-fill: #ffdc23;
   font-size: clamp(34px, 4.2vw, 72px);
   line-height: 1;
   white-space: nowrap;
@@ -31,17 +33,13 @@
   transform-origin: 0 0;
   animation: mm-sfx-rise 1.5s cubic-bezier(.16, .8, .3, 1) both;
 }
-/* The whole column shakes finely. */
+/* The full word shakes in place. */
 .mm-sfx-word {
   position: absolute;
   left: 0;
   bottom: 0;
   animation: mm-sfx-shake .12s steps(2, jump-none) infinite;
 }
-/*
- * One letter: its own size (small at the tyre, larger at the top) and place on the diagonal, given in em of the
- * word's font size (hence the division by its own size). Vertical writing keeps the vertical forms of ー, ッ, ャ...
- */
 .mm-sfx i {
   position: absolute;
   left: calc(var(--x, 0) * 1em / var(--s, 1));
@@ -52,21 +50,19 @@
   font-size: calc(var(--s, 1) * 1em);
   line-height: 1;
   text-align: center;
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  font-style: normal;
-  color: #fff;
-  /* Manga outline: black ink stroke, a white rim around it and a hard offset shadow. */
+  font-style: italic;
+  color: var(--fx-fill);
+  /* Dark keyline and a pale outer edge keep the word legible over sparks. */
   -webkit-text-stroke: .1em #0a0814;
   paint-order: stroke fill;
-  transform: rotate(var(--r, 0deg));
+  transform: rotate(var(--r, 0deg)) skewX(-10deg);
   transform-origin: 50% 50%;
   animation: mm-sfx-letter 1.5s cubic-bezier(.2, .7, .2, 1) both;
   animation-delay: var(--d, 0ms);
 }
 /* Paint both rims with the glyph itself. Each moving letter then has just one bitmap to composite. */
 .mm-sfx i::before {
-  content: attr(data-kana);
+  content: attr(data-glyph);
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -74,11 +70,8 @@
   -webkit-text-stroke: .19em white;
   text-shadow: .07em .09em 0 rgba(10, 8, 20, .7);
 }
-/* Combos roar in larger and warmer, crashes and scrapes hot, near misses cool, transfers and shifts snap. */
+/* Larger words carry the longest drift streaks. */
 .mm-sfx-combo { font-size: clamp(40px, 5vw, 86px); }
-.mm-sfx-combo i { color: #fff1b8; }
-.mm-sfx-crash i, .mm-sfx-scrape i { color: #ffd3c9; }
-.mm-sfx-nearmiss i { color: #d9f6ff; }
 .mm-sfx-transfer, .mm-sfx-shift, .mm-sfx-nearmiss { font-size: clamp(30px, 3.8vw, 64px); }
 @keyframes mm-sfx-rise {
   0% { transform: translateY(.15em) scale(.35); opacity: 0; }
@@ -87,9 +80,9 @@
   100% { transform: translateY(-.3em) scale(1.04); opacity: 1; }
 }
 @keyframes mm-sfx-shake {
-  0% { translate: .025em -.02em; }
-  50% { translate: -.025em .02em; }
-  100% { translate: .015em .025em; }
+  0% { translate: .065em -.05em; }
+  50% { translate: -.055em .045em; }
+  100% { translate: .047em .06em; }
 }
 @keyframes mm-sfx-letter {
   0% { opacity: 0; transform: scale(1.8) rotate(var(--r, 0deg)); }
@@ -465,38 +458,6 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, .95);
 }
 .mc-us-strap b { color: #ffd23f; }
-.mc-taxi-rating {
-  display: inline-flex;
-  align-items: center;
-  gap: 2.1cqw;
-  margin-top: 1.7cqh;
-  padding: .8cqh 1.8cqw;
-  border: 1px solid #e4b75e;
-  background: #17121be8;
-  box-shadow: 0 .6cqh 1.2cqh #0d0b14aa;
-}
-.mc-taxi-rating .taxi-stars { font-size: 3.6cqh; }
-.mc-taxi-rating .taxi-stars i {
-  color: #67616d;
-  text-shadow: 0 1px 2px #000;
-}
-.mc-taxi-rating .taxi-stars i b {
-  color: #ffcf63;
-  animation: mc-star-seat .34s ease-out both;
-  animation-delay: calc(480ms + var(--beat) * 3);
-}
-.mc-taxi-rating strong { color: #ffe4a5; white-space: nowrap; font: italic 900 3.3cqh/1 'Saira', sans-serif; }
-.mc-taxi-rating strong small { color: #cfc3ad; font-size: .61em; }
-@keyframes mc-star-seat {
-  0% { opacity: 0; transform: translateY(-2.4cqh) scale(1.55) rotate(-22deg); }
-  52% { opacity: 1; }
-  71% { opacity: 1; transform: translateY(0) scale(.88) rotate(4deg); filter: brightness(1.85); }
-  86% { transform: translateY(-.22cqh) scale(1.08) rotate(-2deg); }
-  100% { opacity: 1; transform: none; filter: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mc-taxi-rating .taxi-stars i b { animation: none; }
-}
 .mc-us-foot {
   position: absolute;
   left: 3.4cqw;

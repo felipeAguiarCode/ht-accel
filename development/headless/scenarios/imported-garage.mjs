@@ -119,7 +119,7 @@ export default async function importedGarage(game) {
   await game.shot('capo-garagem');
 
   const measurements = [];
-  for (const mode of ['sp', 'race4']) {
+  for (const mode of ['grid', 'race4']) {
     const start = performance.now();
     await game.debug('battle', { rule: mode, rival: 'mike-777', car: 'ford-gt-2005', course: 'free' });
     for (let i = 0; i < 150 && (await game.getState()).loading; i++) {

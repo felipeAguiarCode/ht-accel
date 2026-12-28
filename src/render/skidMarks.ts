@@ -10,10 +10,11 @@ import * as THREE from 'three';
 
 export interface SkidMarks {
   /**
-   * Lay rubber for tyre `track` (0..3) at `point` (on the road), `width` metres wide, darkness `level` 0..1.
+   * Lay rubber for tyre `track` (0..3) at `point` (on the road), `width` metres wide, darkness `level` 0..1. `up`
+   * is the road's normal: on a banked bend the band lies on the slope instead of cutting into it.
    * Call every frame while the tyre slides; `end` the track when it stops (the next point starts a new band).
    */
-  lay(track: number, point: THREE.Vector3, width: number, level: number): void;
+  lay(track: number, point: THREE.Vector3, width: number, level: number, up?: THREE.Vector3): void;
   end(track: number): void;
   clear(): void;
   /** Segments on the road now (diagnostics). */
@@ -65,14 +66,18 @@ varying float vGrazing;
 #include <fog_pars_fragment>
 void main() {
   float across = abs(vUv.x);
-  // Crisp edges (a short anti-aliased falloff), darker shoulders, a slightly lighter middle with two faint
-  // grooves, and just a little rubber unevenness along the band.
+  // Crisp edges (a short anti-aliased falloff), darker shoulders and just a little rubber unevenness along the band.
   float edge = 1.0 - smoothstep(0.84, 1.0, across);
   float shoulder = smoothstep(0.45, 0.72, across) * (1.0 - smoothstep(0.86, 1.0, across));
   float body = 0.8 + 0.2 * shoulder;
-  float groove = 0.9 + 0.1 * smoothstep(0.06, 0.12, abs(across - 0.3));
   float streak = 0.9 + 0.1 * sin(vUv.y * 1.9 + sin(vUv.y * 0.41) * 3.0);
-  float alpha = uOpacity * vLevel * edge * body * groove * streak;
+  // The tyre printed in the band (R410, as measured): three dark ribs along it with the road showing between them, and
+  // a fine slanted hatch. Whatever gets smaller than a pixel turns into its average, so the band never shimmers.
+  float rib = (vUv.x + 1.0) * 1.5, row = vUv.y / 0.085 + vUv.x * 0.7;
+  float gap = smoothstep(0.31, 0.43, abs(fract(rib) - 0.5)) * step(0.5, rib) * step(rib, 2.5);
+  float hatch = smoothstep(0.22, 0.42, abs(fract(row) - 0.5));
+  float tread = mix(1.0 - 0.62 * gap, 0.85, smoothstep(0.35, 1.0, fwidth(rib))) * mix(1.0 - 0.24 * hatch, 0.9, smoothstep(0.25, 0.8, fwidth(row)));
+  float alpha = uOpacity * vLevel * edge * body * streak * tread;
   if (alpha < 0.004) discard;
   // Sheen along the polished middle of the band, strongest at grazing angles (far behind the car).
   float sheen = uSheen * pow(vGrazing, 7.0) * (1.0 - shoulder * 0.6) * (0.55 + 0.45 * streak);
@@ -143,7 +148,7 @@ export function createSkidMarks(scene: THREE.Scene): SkidMarks {
   return {
     mesh,
     get laid() { return laid; },
-    lay(index, point, width, darkness) {
+    lay(index, point, width, darkness, up = UP) {
       const track = tracks[index];
       const target = Math.min(1, Math.max(0, darkness));
       if (!track.last || point.distanceTo(track.last) > SKID.maxStep) {
@@ -155,8 +160,8 @@ export function createSkidMarks(scene: THREE.Scene): SkidMarks {
       }
       const step = point.distanceTo(track.last);
       if (step < SKID.minStep) return;
-      direction.copy(point).sub(track.last).setY(0).normalize();
-      side.crossVectors(UP, direction).multiplyScalar(width / 2);
+      direction.copy(point).sub(track.last).normalize();
+      side.crossVectors(up, direction).normalize().multiplyScalar(width / 2);
       nextLeft.copy(point).add(side);
       nextRight.copy(point).sub(side);
       if (!track.open) {

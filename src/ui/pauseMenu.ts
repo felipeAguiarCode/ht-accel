@@ -1,22 +1,9 @@
-/**
- * Pause menu (R331), after a console racer's pause: the race stays frozen behind a black film, the race's title and its
- * data are on show, and five buttons stand side by side in the middle (RESUME RACE, RESTART RACE, OPTIONS, HUD, QUIT
- * RACE, the short pause of R301). OPTIONS is a settings screen in the console style: the groups of menuOptions.ts as
- * tabs along the top (GAME SETTINGS, CAMERA, CONTROLLER, SOUND, DISPLAY; Q/E or LB/RB, or a click), each group a grid
- * of dark cards with a line icon, a title, its Japanese caption, a short description and the current value. Opening a
- * card shows its choices (changed live with the arrows, closed with ENTER or ESC); a key or gamepad-button card waits
- * for the new key in place ("PRESS A KEY"); RESTORE DEFAULTS runs at once. ESC goes back one level and, on the main
- * buttons, resumes the race. Keyboard, gamepad and mouse throughout. Original layout in the menus' palette (charcoal
- * glass, red for what is chosen, chrome, yellow and teal touches): src/styles/wangan.css, `.pz-`.
- */
-import { RACE_WEATHER, weatherLabel, type RaceWeather } from '../procedural/raceWeather';
 import { CIRCUIT } from '../circuits';
 import { ACTIONS, KEYBOARD_PRESETS, DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, keyLabel, mergeBindings, padButtonPair, type Action, type Bindings, type InputController, type PadAction, type PadBindings } from '../input';
 import { METER_TYPES, METER_TYPE_LABELS, type MeterType } from './meters';
 import { groupLevel, groupVolumes, type SoundGroup, type Volumes } from '../audio/mixer';
 import { GROUP_OPTIONS, OPTION_GROUPS, OPTION_TEXT, PAUSE_TEXT, menuIconHtml, type MenuIcon, type OptionGroup, type OptionKey } from './menuOptions';
 import { HUD_PARTS, type createHudPreferences } from './hudPreferences';
-import { TIMES_OF_DAY, type TimeOfDay } from '../render/atmosphere';
 import { PERF_CORNERS, PERF_LEVELS } from './perfOverlay';
 import { HANDICAP_SLIDERS, handicapBounds, handicapSliderValue, type HandicapSlider, type HandicapTuning } from '../battle/handicap';
 import { VEHICLE_ACTIONS, vehicleActionIds, type VehicleAction } from '../content/vehicleSetup';
@@ -30,7 +17,6 @@ interface Setting<T> { get(): T; set(value: T): void }
 /** The race on the pause screen (R331): its title, a line under it and its data so far. */
 export interface PauseInfo {
   title: string;
-  jp: string;
   subtitle: string;
   rows: { label: string; value: string }[];
 }
@@ -56,13 +42,11 @@ export interface PauseMenuHost {
   /** The stylish rank (D → SSS) on the race HUD: hidden by default to keep the screen clean (R183). */
   styleRank: Setting<boolean>;
   hud: ReturnType<typeof createHudPreferences>;
-  lighting: Setting<TimeOfDay>;
   /** The car's own meter or the racing meter (R200). */
   meter: Setting<MeterType>;
   sound: Setting<boolean>;
   music: Setting<boolean>;
   volumes: { get(): Volumes; set(volumes: Partial<Volumes>): void };
-  weather: Setting<RaceWeather>;
   fullscreen: { get(): boolean; toggle(): Promise<void> };
   /** R344: OPTIONS › DEVELOPER: the performance overlay's level (index into PERF_LEVELS) and corner (PERF_CORNERS). */
   perf: { level: Setting<number>; corner: Setting<number> };
@@ -80,11 +64,11 @@ const groups = [...OPTION_GROUPS.map(group => group.id === 'developer' ? { ...gr
   { id: 'hud' as const, ...PAUSE_TEXT.hud }];
 const PARENT: Record<Page, Page | null> = { main: null, game: 'main', camera: 'main', controller: 'main', vehicle: 'controller', sound: 'main', display: 'main', developer: 'main', hud: 'main' };
 const TABS: PauseTab[] = groups.map(group => group.id);
-const DUEL_HUD = new Set(['duel', 'rival', 'position', 'laps', 'gap', 'marker', 'battle-calls', 'talk', 'phone']);
-const TAXI_HUD = new Set(['passenger', 'request', 'contract', 'rating', 'fork']);
+const DUEL_HUD = new Set(['duel', 'position', 'laps', 'gap', 'marker', 'battle-calls']);
 const ROAD_EFFECTS_HUD = new Set(['corner', 'comic']);
+const DRAG_HUD_PREVIEWS = new Set(['rpm', 'gear', 'shift', 'speed', 'map', 'route', 'position', 'time', 'gap', 'laps', 'marker']);
 
-interface BaseItem { id: string; label: string; jp: string; hint: string; icon: MenuIcon }
+interface BaseItem { id: string; label: string; hint: string; icon: MenuIcon }
 type Item =
   | BaseItem & { kind: 'action'; run: () => void | Promise<void> }
   | BaseItem & { kind: 'choice'; options: () => string[]; index: () => number; choose: (index: number) => void | Promise<void> }
@@ -94,18 +78,18 @@ type Item =
   | BaseItem & { kind: 'padbind'; action: PadAction }
   | BaseItem & { kind: 'page'; page: Page };
 
-const ACTION_LABELS: Record<Action, [string, string, MenuIcon]> = {
-  steerLeft: ['STEER LEFT', '左', 'steerLeft'],
-  steerRight: ['STEER RIGHT', '右', 'steerRight'],
-  throttle: ['THROTTLE', 'アクセル', 'throttle'],
-  brake: ['BRAKE · TAP TO DRIFT', 'ブレーキ', 'brake'],
-  shiftDown: ['SHIFT DOWN', 'シフトダウン', 'shiftDown'],
-  shiftUp: ['SHIFT UP', 'シフトアップ', 'shiftUp'],
-  camera: ['CHANGE CAMERA', '視点', 'cameraKey'],
-  pause: ['PAUSE', 'ポーズ', 'resume'],
-  driftTap: ['DRIFT SHORTCUT', 'ドリフト', 'driftTap'],
-  twoWheel: ['TWO WHEELS (HOLD + STEER)', '片輪走行', 'twoWheel'],
-  rearView: ['LOOK BACK (HOLD)', '視点', 'rearView'],
+const ACTION_LABELS: Record<Action, [string, MenuIcon]> = {
+  steerLeft: ['STEER LEFT', 'steerLeft'],
+  steerRight: ['STEER RIGHT', 'steerRight'],
+  throttle: ['THROTTLE', 'throttle'],
+  brake: ['BRAKE · TAP TO DRIFT', 'brake'],
+  shiftDown: ['SHIFT DOWN', 'shiftDown'],
+  shiftUp: ['SHIFT UP', 'shiftUp'],
+  camera: ['CHANGE CAMERA', 'cameraKey'],
+  pause: ['PAUSE', 'resume'],
+  driftTap: ['DRIFT SHORTCUT', 'driftTap'],
+  twoWheel: ['TWO WHEELS (HOLD + STEER)', 'twoWheel'],
+  rearView: ['LOOK BACK (HOLD)', 'rearView'],
 };
 const PAD_HINT = ' Press ENTER or A, then the new button. Press START or ESC to cancel.';
 
@@ -173,7 +157,6 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     cars: volumeItem('cars', OPTION_TEXT.cars),
     effects: volumeItem('effects', OPTION_TEXT.effects),
     // R335: three qualities, lightest first (LEVE, ALTA, ULTRA).
-    weather: choice('weather', 'weather', () => RACE_WEATHER.map(value => weatherLabel(value, CIRCUIT.snowfall)), () => RACE_WEATHER.indexOf(host.weather.get()), index => host.weather.set(RACE_WEATHER[index] ?? 'dry')),
     fullscreen: choice('fullscreen', 'fullscreen', () => ['NO', 'YES'], () => onOff(host.fullscreen.get()), () => host.fullscreen.toggle()),
     // R344: the performance overlay (off, FPS, FPS + MS, COMPLETO) and its corner.
     perfOverlay: choice('perf-overlay', 'perfOverlay', () => [...PERF_LEVELS], () => host.perf.level.get(), index => host.perf.level.set(index)),
@@ -182,7 +165,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   /** Keyboard cards of the pause's CONTROLLER tab: the preset and one card per action. */
   const keyboard: Item[] = [
     {
-      kind: 'choice', id: 'preset', label: 'KEYBOARD PRESET', jp: 'プリセット', icon: 'preset', hint: 'Use either the arrow keys or WASD.',
+      kind: 'choice', id: 'preset', label: 'KEYBOARD PRESET', icon: 'preset', hint: 'Use either the arrow keys or WASD.',
       options: () => {
         const labels = PRESETS.map(preset => preset.label);
         return presetIndex() < 0 ? [...labels, 'CUSTOM'] : labels;
@@ -196,12 +179,12 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       },
     },
     ...(['throttle', 'brake', 'steerLeft', 'steerRight', 'shiftDown', 'shiftUp', 'camera', 'rearView', 'driftTap', 'twoWheel'] as Action[]).map((action): Item => ({
-      kind: 'bind', id: `bind-${action}`, action, label: ACTION_LABELS[action][0], jp: ACTION_LABELS[action][1], icon: ACTION_LABELS[action][2],
+      kind: 'bind', id: `bind-${action}`, action, label: ACTION_LABELS[action][0], icon: ACTION_LABELS[action][1],
       hint: 'Press ENTER, then the new key. ESC cancels. The key is unbound from any other action.',
     })),
   ];
   const defaults: Item = {
-    kind: 'action', id: 'defaults', label: 'RESTORE DEFAULTS', jp: '初期設定', icon: 'defaults', hint: 'Restore the default keyboard and controller bindings.',
+    kind: 'action', id: 'defaults', label: 'RESTORE DEFAULTS', icon: 'defaults', hint: 'Restore the default keyboard and controller bindings.',
     run: () => {
       host.controls.setBindings(DEFAULT_BINDINGS); host.saveBindings(host.controls.bindings);
       host.controls.setPadBindings(DEFAULT_PAD_BINDINGS); host.savePadBindings(host.controls.padBindings);
@@ -222,14 +205,14 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     game: groupItems('game'),
     camera: groupItems('camera'),
     controller: [
-      { kind: 'page', id: 'vehicle-actions', page: 'vehicle', label: 'Ações do carro', jp: '', icon: 'preset',
+      { kind: 'page', id: 'vehicle-actions', page: 'vehicle', label: 'Ações do carro', icon: 'preset',
         hint: 'Atalhos do teclado para portas, capô, vidros, faróis e outras peças.' },
       ...keyboard, ...groupItems('controller'), defaults,
     ],
     vehicle: [
       ...vehicleActionIds.map((action): Item => ({ kind: 'vehiclebind', id: `vehicle-${action}`, action,
-        label: VEHICLE_ACTIONS[action].label, jp: '', icon: 'preset', hint: '' })),
-      { kind: 'action', id: 'vehicle-defaults', label: 'Restaurar atalhos', jp: '', icon: 'defaults', hint: '',
+        label: VEHICLE_ACTIONS[action].label, icon: 'preset', hint: '' })),
+      { kind: 'action', id: 'vehicle-defaults', label: 'Restaurar atalhos', icon: 'defaults', hint: '',
         run: () => {
           const keys = normalizeVehicleControls(undefined, Object.values(host.controls.bindings).flat()).keys;
           host.controls.setVehicleBindings({ ...host.controls.vehicleBindings, keys });
@@ -237,15 +220,9 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
         } },
     ],
     sound: groupItems('sound'),
-    display: [...groupItems('display'), {
-      kind: 'choice', id: 'lighting', label: 'TIME OF DAY', jp: '時間帯', icon: 'display',
-      hint: 'Choose the lighting for your races.',
-      options: () => TIMES_OF_DAY.map(time => time === 'cycle' ? 'DAY TO NIGHT' : time.toUpperCase()),
-      index: () => TIMES_OF_DAY.indexOf(host.lighting.get()),
-      choose: index => host.lighting.set(TIMES_OF_DAY[index]),
-    }],
+    display: groupItems('display'),
     hud: [...HUD_PARTS.map(([id, label]): Item => ({
-      kind: 'choice', id: 'hud-' + id, label: label.toUpperCase(), icon: 'display', jp: '表示',
+      kind: 'choice', id: 'hud-' + id, label: label.toUpperCase(), icon: 'display',
       hint: id === 'drift'
         ? 'Drift calls, chain, angle, skill feed and banked points. Turning this on turns off curve warnings.'
         : id === 'corner'
@@ -255,11 +232,11 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       index: () => onOff(host.hud.get(id)), choose: index => host.hud.set(id, index === 1),
     })), choice('style-rank', 'styleRank', () => ['OFF', 'ON'], () => onOff(host.styleRank.get()), index => host.styleRank.set(index === 1))],
     developer: [
-      { kind: 'choice', id: 'debug-catch-up', label: 'Catch-up', jp: '', icon: 'boost',
+      { kind: 'choice', id: 'debug-catch-up', label: 'Catch-up', icon: 'boost',
         hint: 'Dá potência extra ao carro que está atrás nos duelos. O ajuste vale ao retomar a corrida e fica salvo para as próximas.',
         options: () => ['DESLIGADO', 'LIGADO'], index: () => onOff(host.debugBoost.get()), choose: index => host.debugBoost.set(index === 1) },
-      ...HANDICAP_SLIDERS.map((field): Item => ({ kind: 'slider', id: 'handicap-' + field.key, label: field.label, hint: field.hint, jp: '', icon: 'boost', field })),
-      { kind: 'action', id: 'reset-handicap', label: 'Restaurar handicap', jp: '', icon: 'restart',
+      ...HANDICAP_SLIDERS.map((field): Item => ({ kind: 'slider', id: 'handicap-' + field.key, label: field.label, hint: field.hint, icon: 'boost', field })),
+      { kind: 'action', id: 'reset-handicap', label: 'Restaurar handicap', icon: 'restart',
         hint: 'Restaura os valores de fábrica dos controles de handicap.', run: () => host.handicap.reset() },
       ...groupItems('developer'),
     ],
@@ -275,9 +252,9 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       <i class="pz-film" aria-hidden="true"></i>
       <section class="pz-main">
         <header class="pz-head">
-          <span class="pz-kicker"><b>PAUSE</b><em>一時停止</em></span>
+          <span class="pz-kicker"><b>PAUSE</b></span>
           <h2 id="pz-title" data-race-title></h2>
-          <p class="pz-sub"><span data-race-jp></span><b data-race-sub></b></p>
+          <p class="pz-sub"><b data-race-sub></b></p>
         </header>
         <ol class="pz-buttons" data-buttons aria-label="Pause"></ol>
         <p class="pz-hint" data-hint aria-live="polite"></p>
@@ -285,13 +262,12 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       </section>
       <section class="pz-options">
         <header class="pz-ohead">
-          <span class="pz-kicker"><b>OPTIONS</b><em>オプション</em></span>
+          <span class="pz-kicker" id="pz-options-title"><b>OPTIONS</b></span>
           <nav class="pz-tabs" aria-label="Settings categories">
             <button type="button" class="pz-tab-key" data-tab-step="-1" aria-label="Previous tab"><kbd class="cab-k">Q</kbd><kbd class="cab-k">LB</kbd></button>
             <ol data-tabs></ol>
             <button type="button" class="pz-tab-key" data-tab-step="1" aria-label="Next tab"><kbd class="cab-k">E</kbd><kbd class="cab-k">RB</kbd></button>
           </nav>
-          <p class="pz-tab-jp" data-tab-jp></p>
         </header>
         <div class="pz-grid-wrap" data-grid-wrap><ol class="pz-grid" data-grid></ol></div>
         <aside class="pz-hud-preview" aria-labelledby="pz-hud-title" hidden>
@@ -303,7 +279,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
         </aside>
         <div class="pz-detail" data-detail hidden>
           <div class="pz-detail-card" role="dialog" aria-modal="true" aria-labelledby="pz-detail-title">
-            <div class="pz-detail-head"><i class="pz-detail-icon" data-detail-icon></i><div><h3 id="pz-detail-title" data-detail-title></h3><small data-detail-jp></small></div></div>
+            <div class="pz-detail-head"><i class="pz-detail-icon" data-detail-icon></i><div><h3 id="pz-detail-title" data-detail-title></h3></div></div>
             <p class="pz-detail-text" data-detail-text></p>
             <ol class="pz-choices" data-choices></ol>
           </div>
@@ -315,7 +291,6 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   const buttons = root.querySelector<HTMLOListElement>('[data-buttons]')!;
   const hint = root.querySelector<HTMLElement>('[data-hint]')!;
   const tabs = root.querySelector<HTMLOListElement>('[data-tabs]')!;
-  const tabJp = root.querySelector<HTMLElement>('[data-tab-jp]')!;
   const gridWrap = root.querySelector<HTMLElement>('[data-grid-wrap]')!;
   const grid = root.querySelector<HTMLOListElement>('[data-grid]')!;
   const detailBox = root.querySelector<HTMLElement>('[data-detail]')!;
@@ -367,10 +342,9 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   function buildMain(): void {
     const info = host.info?.();
     root.querySelector('[data-race-title]')!.textContent = info?.title ?? 'PAUSE';
-    root.querySelector('[data-race-jp]')!.textContent = info?.jp ?? '';
     root.querySelector('[data-race-sub]')!.textContent = info?.subtitle ?? '';
     root.querySelector('[data-race-data]')!.innerHTML = (info?.rows ?? []).map(row => `<div><dt>${escapeHtml(row.label)}</dt><dd>${escapeHtml(row.value)}</dd></div>`).join('');
-    buttons.innerHTML = pages.main.map((item, index) => `<li><button type="button" class="pz-button" data-index="${index}" style="--i:${index}">${menuIconHtml(item.icon)}<b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.jp)}</small></button></li>`).join('');
+    buttons.innerHTML = pages.main.map((item, index) => `<li><button type="button" class="pz-button" data-index="${index}" style="--i:${index}">${menuIconHtml(item.icon)}<b>${escapeHtml(item.label)}</b></button></li>`).join('');
     buttons.querySelectorAll<HTMLElement>('.pz-button').forEach(node => {
       const index = Number(node.dataset.index);
       node.addEventListener('pointerenter', () => { if (!busy && page === 'main' && cursor !== index) { cursor = index; sound('cursor'); render(false); } });
@@ -389,7 +363,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       </button></li>`).join('') : items.map((item, index) => `
       <li><button type="button" class="pz-card pz-card-${item.kind}" data-index="${index}" data-item="${item.id}" style="--i:${index}">
         ${menuIconHtml(item.icon)}
-        <span class="pz-card-title"><b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.jp)}</small></span>
+        <span class="pz-card-title"><b>${escapeHtml(item.label)}</b></span>
         <span class="pz-card-text">${escapeHtml(item.hint)}</span>
         <em class="pz-card-value" data-value></em>
       </button></li>`).join('');
@@ -408,7 +382,6 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       node.classList.toggle('now', on);
       node.setAttribute('aria-selected', String(on));
     });
-    tabJp.textContent = page === 'vehicle' ? 'AÇÕES DO CARRO · TECLADO' : groups.find(group => group.id === page)?.jp ?? '';
     gridWrap.scrollTop = 0;
     restartAnimation(grid, 'pz-in');
   }
@@ -438,6 +411,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   /** Updates the selection, the values, the open card and the keys in place. */
   function render(scroll = true): void {
     shell.dataset.view = page === 'main' ? 'main' : 'options';
+    shell.setAttribute('aria-labelledby', page === 'main' ? 'pz-title' : 'pz-options-title');
     shell.dataset.page = page;
     hudPreview.hidden = page !== 'hud';
     if (page === 'main') {
@@ -484,7 +458,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   function renderHudPreview(item: Item): void {
     if (item.kind !== 'choice') return;
     const id = item.id.replace(/^hud-/, '');
-    const scene = DUEL_HUD.has(id) ? 'duel' : TAXI_HUD.has(id) ? 'taxi' : ROAD_EFFECTS_HUD.has(id) ? 'road' : 'race';
+    const scene = DRAG_HUD_PREVIEWS.has(id) ? 'drag' : DUEL_HUD.has(id) ? 'duel' : ROAD_EFFECTS_HUD.has(id) ? 'road' : 'race';
     if (hudPreview.dataset.preview !== id) {
       hudPreview.dataset.preview = id;
       hudPreview.querySelector('h3')!.textContent = item.label;
@@ -513,7 +487,6 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       shownDetail = key;
       root.querySelector('[data-detail-icon]')!.innerHTML = menuIconHtml(item.icon);
       root.querySelector('[data-detail-title]')!.textContent = item.label;
-      root.querySelector('[data-detail-jp]')!.textContent = item.jp;
       root.querySelector('[data-detail-text]')!.textContent = item.hint;
       choices.classList.toggle('pz-volume', volume);
       choices.classList.toggle('pz-slider', item.kind === 'slider');

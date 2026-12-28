@@ -3208,3 +3208,361 @@ Teste no navegador headless e sem som (`--mute-audio`, R215), com `?debug`, serv
     - os vagões apoiados nos trilhos.
   - Os créditos de Rocks006 e Wood035 no teste de licença.
 - **Checagens:** `npm test` 584/584, `tsc` limpo, `npm run build` ok.
+
+
+## R398 · Cinco carros novos: Celero GT, Chicane, Hollowback, Porsche 917-RS AI e Power Rage (2026-12-27)
+
+**Pedido:** "veja na _to_import quais carros ainda não foram importados, descompacte cada um em uma pasta com nome do carro (não deixe os arquivos soltos) faça todo processo de importação e configuração do carro no jogo (efeitos de escapamento, rodas, etc....)"
+
+- **O que faltava:** dos sete pacotes de `_to_import`, Bone Shaker e Twin Mill já estavam no jogo. Os outros cinco foram extraídos em `_to_import/<carro>/`, e os zips ficaram como estavam.
+- **Em cada carro:** fábrica original, três versões (a de fábrica e duas skins, com rodas próprias), kit aerodinâmico, portas, capô e asa nos controles, faróis, lanternas, saídas de escape medidas no modelo, três perfis de som (60 arquivos), retratos (15), créditos com o SHA-256 da fábrica.
+- **Fichas:** potência e câmbio são calibração de jogo. O 917-RS AI ficou com 725 PS para não passar do teto de 323 km/h da garagem. O ano dele (2025) não foi confirmado em fonte externa.
+- **Garagem** (`acceleracers-import --phase=garage`): 0 erros.
+
+  | Carro | Malhas | Triângulos (mil) |
+  | --- | ---: | ---: |
+  | Celero GT | 208 | 502 |
+  | Chicane | 411 | 678 |
+  | Hollowback | 380 | 814 |
+  | Porsche 917-RS AI | 247 | 576 |
+  | Power Rage | 330 | 516 |
+  | Twin Mill (controle) | 355 | 633 |
+
+  O primeiro quadro sai em 1,5 a 3,2 s.
+- **Corrida de quatro carros em Ultra** (`--phase=race`), em FPS: Celero 56,9; Chicane 56,9; Hollowback 56,4; 917 55,3; Power Rage 54,1; Twin Mill, de controle, 57,1. 0 erros.
+- **Chama, freio e faróis** conferidos de perto nos cinco carros, nas posições medidas.
+- **Memória:** três voltas pelos cinco carros na garagem. Geometrias e texturas voltam ao mesmo número em cada carro (Celero 196 e 56; Power Rage 172 e 45), e o heap fica entre 93 e 103 MB a partir da segunda volta.
+- **Testes:** `tests/cars.test.ts` com os doze carros e as skins novas.
+
+## R399 · Toda corrida começa na câmera ALTA (2026-12-27)
+
+**Pedido:** "a camera default desse jogo sempre ao iniciar qualquer tipo de corrida é a alta"
+
+- **Antes:** o jogo guardava a última câmera (`rosso-camera-id`) e começava com ela; sem nada salvo, na WANGAN.
+- **Depois:** `startRace` volta sempre à ALTA (`DEFAULT_CAMERA` em `src/render/camera.ts`). C e Y trocam durante a prova, e nada fica salvo. A opção CAR CAMERA saiu do OPTIONS do menu principal, onde não teria efeito, e continua na pausa.
+- **No jogo:** CHECKPOINT RUSH, SPRINT DUEL, SPRINT GRID e CIRCUIT RACE começam na ALTA; C troca para a próxima, e reiniciar volta à ALTA nos quatro. Na pausa, CAR CAMERA mostra ALTA e troca na hora.
+- **Testes:** `tests/camera.test.ts`, "R399".
+
+## R400 · Velocímetro estudado quadro a quadro (2026-12-27)
+
+**Pedido:** "estude quadro a quadro como é esse velocimetro (https://www.youtube.com/watch?v=GsYTnsVQ3WU) veja as aniamça~]oes, tamanho que ocupa em tela e etc, e implemente no nosso"
+
+- **Medido no vídeo** (60 quadros por segundo; imagem 4:3 esticada para 16:9, corrigida nas medidas):
+  - **Tamanho:** o mostrador tem 32,9% da altura da tela; o conjunto, 50,5% × 39,8% dela, com margens de cerca de 5%.
+  - **Troca de marcha:** o número some em 35 ms, a placa vazia desliza entre 50 e 100 ms, fica vazia até 200 ms e o número novo está aceso em 235 ms.
+  - **Ponteiro:** na redução cai de 8 para 5,8 mil rpm em 0,17 s e volta; na subida cai cerca de 3 mil em 0,1 s, sem passar do ponto. Deixa rastro de 4 a 5 quadros.
+  - **Avisos:** as setas piscam com período de 0,66 s; a luz REV acende por 0,1 a 0,25 s no corte.
+- **No jogo** (`src/ui/raceGauges.ts`, `src/styles/hud.css`): mesma disposição, proporção e tempos, com desenho próprio. No lugar da marca do original ficam a potência e o número de marchas do carro.
+- **Conferido no jogo:** o mostrador ocupa 32,9% da altura em 1024 × 768 e em 1920 × 1080, e 30,2% em 1100 × 900. Nenhum texto cortado nas três.
+- **Troca medida quadro a quadro no jogo:** a placa vazia sai em 50 ms e chega em 84 ms, e o número novo está aceso em 234 ms. De 3ª para 4ª, a 6.658 rpm, o ponteiro cai 49° em 0,1 s sem passar do ponto. Na redução, desce até 72% da leitura em 0,17 s e chega à rotação nova cerca de 0,1 s depois.
+- **Testes:** `tests/gearbox.test.ts`, com a placa vazia no meio da troca, os três dígitos e a curva da animação.
+
+## R401 · Fumaça dos pneus estudada quadro a quadro (2026-12-27)
+
+**Pedido:** "Análise quadro a quadro do vídeo que te mandei pra você ver como a fumaça funciona e importe no nosso"
+
+- **Medido no vídeo** (trechos de 228, 257, 283, 290 e 298 s em corrida; 839 e 914 s no replay):
+
+  | Situação | O que aparece | Tempo |
+  | --- | --- | --- |
+  | Derrapagem rápida | Leque branco de pontas afiadas no pneu de fora, até a altura do teto, com riscos rentes ao chão; sem contorno | Nasce em 0,1 s, cheio em 0,3 s; cada desenho dura 5 a 9 quadros |
+  | Derrapagem forte | Coluna de riscos verticais, de 5 a 6 m por 2 a 3 m, parada onde nasceu | Sobe em 2 a 3 quadros, some em 0,36 s de cima para baixo; volta a cada 0,5 a 0,8 s |
+  | Derrapagem lenta (60 a 120 km/h) | Um ou dois riscos finos | Alguns quadros |
+  | Largada | Nuvenzinhas redondas e macias dos dois lados | 0,35 s |
+  | Areia | Poeira bege rente ao chão | 0,3 s |
+
+- **Antes:** nuvens com contorno de tinta que giravam de frente para a câmera e ficavam de 1,2 a 2,2 s na pista. Num drift de 2,4 s, de 51 a 189 delas vivas, quase todas atrás da câmera; 0,5 s depois do drift ainda restavam 31.
+- **Depois:** jatos presos ao pneu, com eixo próprio no mundo (`iAxis`), em cinco tipos desenhados por código em `src/procedural/smokeAtlas.ts` (leque, coluna, névoa rente ao chão, risco e nuvenzinha). De 15 a 32 vivos ao mesmo tempo; 0,5 s depois do drift, nenhum. Nenhuma arte do jogo do vídeo foi copiada.
+- **Três defeitos achados nas capturas e corrigidos:**
+  - o lado de fora da curva estava invertido na emissão (já vinha de antes);
+  - em curva peraltada, a altura dos pneus vinha do centro da pista, e a fumaça e as labaredas nasciam enterradas ou no ar (`wheelContacts`, `src/renderer.ts`); no plano nada muda;
+  - o traço de tinta do carro era desenhado por cima da fumaça. Agora ela deixa no alfa do quadro o quanto cobre, e o traço respeita isso (`src/render/post.ts`), sem passada extra.
+- **Conferido quadro a quadro** (cenário novo `tyre-smoke`): Forja Solar para os dois lados, a 72, 150, 160 e 175 km/h; a curva peraltada do Reino do Vulcão para os dois lados; largada patinando; qualidades baixa (9 a 14 desenhos vivos), alta e Ultra; Deora II, Celero GT e Chicane. 0 erros de console.
+- **Custo do quadro** (Ultra, 1920 × 1080, mesma pista, versões alternadas no mesmo navegador, quatro rodadas): no drift a 155 km/h, a mediana foi de 7,30 para 7,65 ms; na reta, sem fumaça, de 6,30 para 6,40. São 164 desenhos vivos antes e 29 depois, mas os novos cobrem mais tela. O quadro continua bem abaixo dos 16,7 ms de 60 FPS.
+- **Testes:** `tests/drift-effects.test.ts`, com três testes novos: o tipo de fumaça de cada situação, a pista inclinada, e a coluna de 3,5 a 6 m que some com o resto em até meio segundo.
+
+## R402 · Pista, guard-rails e checkpoints estudados quadro a quadro (2026-12-27)
+
+**Pedido:** "https://youtu.be/iduVyPmzb_E Análise quadro a quadro e veja como são as pistas, guardrails e checkpoints. Adaptar ao nosso jogo, lembre se de tudo ser procedural"
+
+- **Medido no vídeo** (*Hot Wheels Unleashed*, 1.013 s em 1080p):
+
+  | Parte | O que aparece |
+  | --- | --- |
+  | Pista | Plástico acetinado em peças coloridas, com 6 a 8 larguras de carro; riscos finos no comprimento e, em cada emenda, três discos azuis (o maior com 22 a 25% da largura) |
+  | Guard-rail | A própria pista sobe em curva até um lábio arredondado, a 0,65 a 0,75 da largura do carro; traços de luz a 60% da altura, ocupando 24% do passo; faixa amarela e preta em algumas curvas |
+  | Placas de curva | Quatro setas verdes em matriz de pontos sobre a borda de fora; piscam juntas a cada 0,6 s (acesas por cerca de 0,25 s) |
+  | Checkpoint | Torre treliçada de um lado só, com a placa acesa sobre metade da pista e chamas nas pontas |
+  | Largada e chegada | Pórtico de lado a lado com duas torres, faixa grande e chamas; quadriculado no chão |
+
+- **Antes:** pista toda laranja nos cinco circuitos, com borda reta, refletores azuis, placas de curva fixas e pórticos finos.
+- **Depois**, tudo gerado por código em `src/procedural/orangeTrack/`, com desenho próprio (nenhum logotipo, imagem ou modelo do jogo do vídeo):
+  - **Peças de cerca de 76 m** em até seis cores por circuito, sempre as mesmas (`livery.ts`). Laranja abre e fecha Forja Solar, Reino do Vulcão e Anel do Âmbar; cobalto, o Pico Cobalto; carmim, a Volta da Caldera.
+  - **Superfície** num só shader (`surface.ts`, nota `.docs/technical/moulded-track-shader.md`).
+  - **Guard-rail** em curva até 1,18 m (`deck.ts`). A linha de contato do carro não mudou.
+  - **Placas de curva** com o ritmo medido (`turnBoards.ts`).
+  - **Checkpoint, largada e chegada** novos (`trackGates.ts`), com a placa a mais de 5 m do chão. Em curva peraltada o portão inclina metade do que a pista inclina.
+- **Defeitos achados nas capturas e corrigidos:** o leito aparecia por fora do casco; o arco descia por dentro da parede nos circuitos largos; os discos azuis apareciam embaixo do quadriculado; a ponta das placas passava 15 cm da linha da parede (achado pelo teste novo).
+- **Fora de propósito:** as setas verdes de impulso do vídeo não entraram, porque mudariam a corrida.
+- **Varredura de superfície e espaço livre** (`track-audit --at=features`): 57.836 sondagens nos cinco circuitos, nenhum achado inesperado, igual à versão anterior.
+
+  | Circuito | Sondagens | Achados |
+  | --- | ---: | ---: |
+  | Forja Solar | 6.860 | 0 |
+  | Reino do Vulcão | 8.442 | 0 |
+  | Anel do Âmbar | 12.906 | 0 |
+  | Pico Cobalto | 16.686 | 0 |
+  | Volta da Caldera | 12.942 | 0 |
+
+- **Trechos pilotados** por um controlador na página, passando por checkpoint ou linha: Forja, de 3.380 a 3.900 m a 170 km/h; Reino, de 2.350 a 2.800 m a 130; Pico Cobalto, de 2.350 a 2.700 m a 140. Nenhuma batida nem raspada. Pilares, portões e rochas conferidos também com a câmera fora da pista.
+- **Desempenho** (Ultra, 1920 × 1080, versões alternadas no mesmo navegador, duas rodadas, mediana do quadro em ms):
+
+  | Ponto | Antes | Depois | Chamadas de desenho |
+  | --- | ---: | ---: | ---: |
+  | Forja, 1.300 m | 6,2 | 6,8 | 472 → 449 |
+  | Forja, 6.320 m | 7,3 | 7,6 | 496 → 467 |
+  | Forja, 10.780 m | 7,9 | 8,4 | 507 → 483 |
+  | Pico Cobalto, 420 m | 7,0 | 7,2 | 481 → 465 |
+  | Pico Cobalto, 1.150 m | 6,4 | 6,4 | 451 → 444 |
+  | Reino, 2.540 m (antes da correção do contorno) | 7,8 | 7,8 | 502 → 486 |
+  | Reino, 8.700 m (antes da correção do contorno) | 6,7 | 6,8 | 487 → 466 |
+
+  O quadro ficou de 0 a 0,6 ms mais caro, com variação de até 0,8 ms entre rodadas iguais. Continua na metade dos 16,7 ms de 60 FPS.
+- **Fotos do jogo refeitas com a pista nova:** cinco cartões do CIRCUIT SELECT, doze fotos dos modos, vinte do carregamento e o vídeo do título (AV1 e H.264, 6 s). O cartão da Forja mostra agora o primeiro checkpoint. O cenário `title-video` estava quebrado, com um rival e um modo que não existem mais, e foi corrigido.
+- **Defeito antigo, corrigido:** o contorno de tinta marcava faixas escuras no chão visto de raspão (`src/render/post.ts`). Duas causas: numa janela de 720p em Ultra, a distância era lida a 1,5 pixel, arredondado para 2 de um lado e 1 do outro; e a conta usava só a curvatura da distância, que cresce num plano inclinado. Agora a leitura é em pixels inteiros e a conta usa também o inverso da distância, que é zero em qualquer plano. Ainda sobra um pouco de pontilhado na crista das subidas, ao longe, menor que antes.
+- **Testes:** `tests/toy-track.test.ts`, com quatro testes: pintura, perfil da parede, ritmo das luzes e folga das placas.
+
+**Checagens de R398 a R402:** `npm test` 525/525, `tsc` limpo, `npm run build` ok. No jogo (headless): `smoke` e `menus` em 1280 × 720 e 1024 × 768, da tela MODE ao TRANSMISSION SELECT, sem texto cortado; as sete páginas do OPTIONS e as abas da pausa também. 0 erros de console.
+
+- **Ferramentas corrigidas:** `menus` ficava preso em PERSONALIZAR e saía sem erro; agora falha se não chegar ao fim. `pause` e `startRace` ainda contavam com a ficha do título e com esperas fixas.
+- **Não coberto:** a parte `--where=pause` do cenário `pause` descreve o painel antigo e falha. A pausa foi conferida com uma sonda avulsa.
+
+## R403 · Três reinos novos: selva, nuvens e gelo (2026-12-27)
+
+**Pedido:** "Crie 3 novas pistas completas, de reinos diferentes e use essas imagens como referência , tudo procedural, se precisar coisas novas geradas procedural gere" (com três imagens: selva com cachoeiras, estádio acima das nuvens, cânion de gelo e lava)
+
+- **Circuitos**, ponto a ponto, com quatro trechos cada:
+
+  | Circuito | Extensão | Altura | Rampas | Raio mínimo | Inclinação máxima |
+  | --- | ---: | --- | --- | ---: | ---: |
+  | Reino da Selva | 12.480 m | 27 a 139 m | −9,2% a +7,9% | 170 m | 22,0° |
+  | Reino das Nuvens | 11.920 m | 96 a 214 m | −8,0% a +8,6% | 175 m | 23,7° |
+  | Reino do Gelo | 10.560 m | 34 a 1.180 m | −27,7% a 0% | 125 m | 20,9° |
+
+- **O que veio de cada imagem:** na selva, a pista azul de favos, a torre de cachoeiras com a espiral em volta e a mata densa. Nas nuvens, o mar de nuvens, os arcos brancos com holofotes, as treliças, a torre, as esferas rosa e brancas, os loopings e o pico nevado. No gelo, a descida íngreme à noite, as cascatas congeladas, a ponte de gelo, a lava no fundo e a pista de dois tons.
+- **Peças novas**, em `src/procedural/kingdoms/`: terreno, paredões de colunas, cachoeiras, mar de nuvens, treliças e arcos, gelo, rio de lava e fitas de pista de cenário. A pista ganhou os acabamentos de favo e de dois tons (`orangeTrack/livery.ts`, `surface.ts`) e a mata, duas espécies (`vegetationAtlas.ts`). Nenhuma imagem, modelo ou logotipo de terceiros.
+- **Os loopings são cenário.** O modelo de pista do jogo não permite dirigir de cabeça para baixo.
+- **Pista sobre pista:** a selva cruza uma vez, com 16,0 m livres; as nuvens cruzam oito vezes, com 32,0 m no menor vão.
+- **Varredura de superfície e espaço livre** (`track-audit --step=16 --at=features`):
+
+  | Circuito | Sondagens | Achados |
+  | --- | ---: | ---: |
+  | Reino da Selva | 8.001 | 0 |
+  | Reino das Nuvens | 6.678 | 0 |
+  | Reino do Gelo | 7.161 | 0 |
+
+- **Relógios** (`clock.ts`, volta inteira da IA, sem encostar na parede). Razão entre o relógio do nível expert e o tempo da IA:
+
+  | Circuito | Tempo da IA | Razão |
+  | --- | ---: | ---: |
+  | Reino da Selva | 185,3 s | 1,65 |
+  | Reino das Nuvens | 180,2 s | 1,70 |
+  | Reino do Gelo | 162,8 s | 1,66 |
+  | Reino do Vulcão (referência) | 185,1 s | 1,65 |
+
+- **Custo do quadro** (Ultra, 1920 × 1080, 2880 × 1620 desenhados, CPU e GPU, melhor e mediana em ms):
+
+  | Circuito | Pontos (m) | Melhor | Mediana | Chamadas de desenho |
+  | --- | --- | --- | --- | --- |
+  | Reino da Selva | 400, 1.500, 5.600, 7.000, 10.900 | 6,9 a 8,8 | 7,2 a 9,4 | 468 a 784 |
+  | Reino das Nuvens | 300, 2.900, 5.400, 7.000, 9.400 | 6,9 a 8,5 | 7,1 a 8,8 | 470 a 538 |
+  | Reino do Gelo | 500, 2.700, 4.500, 8.000 | 10,5 a 11,8 | 10,9 a 12,3 | 591 a 705 |
+  | Forja Solar (referência) | 1.300, 6.320 | 6,9 a 7,9 | 7,4 a 8,4 | 449 a 467 |
+
+  O Reino do Gelo é o mais pesado, ainda abaixo dos 16,7 ms de 60 FPS nesta máquina (RTX 3060).
+
+- **Memória**, três voltas por cinco circuitos (geometrias / texturas / programas / heap em MB):
+
+  | Circuito | Volta 1 | Volta 2 | Volta 3 |
+  | --- | --- | --- | --- |
+  | Forja Solar | 909 / 74 / 109 / 72 | 909 / 75 / 109 / 82 | 909 / 75 / 109 / 83 |
+  | Reino da Selva | 1265 / 80 / 123 / 91 | 1265 / 80 / 123 / 96 | 1265 / 80 / 123 / 98 |
+  | Reino das Nuvens | 1021 / 77 / 115 / 85 | 1021 / 77 / 115 / 90 | 1021 / 77 / 115 / 92 |
+  | Reino do Gelo | 1317 / 76 / 117 / 115 | 1317 / 76 / 117 / 118 | 1317 / 76 / 117 / 119 |
+  | Reino do Vulcão | 910 / 75 / 111 / 89 | 910 / 75 / 111 / 90 | 910 / 75 / 111 / 91 |
+
+- **Defeitos achados e corrigidos:** a torre das cataratas ficava fora do centro da espiral; a espiral vinha antes do trecho com o seu nome; 41% das peças do Reino das Nuvens tinham faixa de aviso (agora 4,1%); as placas de lava esticavam com o tempo, porque o meio do rio corria mais que as margens; a neve não usava o espalhamento de luz do R405; nomes japoneses com caracteres que as fontes do jogo não têm foram trocados.
+- **Fotos:** cartões e fotos de carregamento dos três circuitos novos, e refeitos os dos cinco antigos, as fotos dos modos e o vídeo do título.
+- **Testes:** `tests/kingdoms.test.ts` (5).
+
+## R404 · Céu HDRI em todas as pistas (2026-12-27)
+
+**Pedido:** "Quero céu HDRI em todas pistas"
+
+- **Antes:** degradê com nuvens planas no shader do céu, e uma luz ambiente à parte para os carros.
+- **Depois:** nos oito circuitos, um panorama de 360° em valores acima de 1 (4096 × 2048, 2048 × 1024 na qualidade leve), com nuvens volumétricas, sol ou lua e estrelas. O mesmo panorama ilumina os carros e aparece nos reflexos. Nota técnica: `.docs/technical/procedural-hdri-sky.md`.
+- **Gerado por código.** Nenhuma foto HDRI foi baixada: o pedido das pistas é ter tudo procedural, e a luz do jogo muda ao longo da prova.
+- **Conferido nas capturas:** sem emenda, sem faixas no horizonte e com o sol do panorama na direção da luz e das sombras.
+- **Defeitos corrigidos:** faixa escura abaixo do horizonte em pista alta; granulado na borda das nuvens; pontilhado nas nuvens distantes.
+- **Tempo do quadro**, antes → depois (as cinco mudanças juntas, versões alternadas no mesmo navegador, duas rodadas, Ultra, 1920 × 1080):
+
+  | Ponto | Melhor (ms) | Mediana (ms) |
+  | --- | --- | --- |
+  | Forja, 1.300 m (uma rodada) | 6,0 → 6,5 | 6,2 → 6,8 |
+  | Forja, 6.320 m (uma rodada) | 7,0 → 7,5 | 7,3 → 7,8 |
+  | Forja, 10.780 m (uma rodada) | 7,9 → 9,0 | 8,0 → 9,3 |
+  | Reino do Vulcão, 2.540 m | 7,3 → 7,6 | 7,8 → 7,9 |
+  | Reino do Vulcão, 8.700 m | 6,3 → 6,4 | 6,5 → 6,6 |
+  | Pico Cobalto, 420 m | 7,1 → 7,6 | 7,5 → 7,9 |
+  | Pico Cobalto, 1.150 m | 6,5 → 6,7 | 7,0 → 7,0 |
+
+  O quadro ficou de 0 a 1,3 ms mais caro. Na Forja, a segunda rodada da versão antiga não terminou a tempo e ficou de fora.
+
+- **Carregamento**, da chamada da corrida até 30 quadros desenhados, com o navegador recém-aberto:
+
+  - Com os shaders já no cache da placa: 0,5 a 0,9 s, em Forja, Nuvens e Gelo.
+  - Na primeira vez, com os shaders ainda por compilar, o tempo varia muito: a versão antiga levou 13,6 e 4,9 s em duas tentativas, e a Selva nova, 7,5 s. O cache da placa não é controlado, então isto não serve de comparação antes e depois.
+  - O shader que pinta o céu leva 0,7 s para compilar, de 15,0 s somados pelos 110 programas da corrida. O maior continua sendo a pintura do carro (4,2 s), que já existia.
+
+- **Testes:** `tests/skies.test.ts` (receita própria por circuito, volume de nuvens sem emenda, hora de cada reino).
+
+## R405 · Luz por dentro do plástico, do gelo, da neve e das folhas (2026-12-27)
+
+**Pedido:** "Vamos melhorar as iluminações das pistas com Subfarce scaterring"
+
+- **Antes:** a luz parava na superfície. Contra o sol a parede ficava escura, e a borda da sombra ia direto para o cinza.
+- **Depois:** contra o sol a parede acende na cor da peça; a borda da sombra do sol fica quente e saturada; os traços de luz e as luzes do chão vazam para o plástico em volta. Vale para a pista de todos os circuitos, para o gelo e a neve dos reinos e para as folhas. Nota técnica: `.docs/technical/subsurface-toon.md`.
+- **Dentro da sombra fechada** sobra só um resto de luz, proporcional ao sol (5,5% no plástico).
+- **Sem passe nem textura nova:** o custo está na tabela do R404.
+
+## R406 e R408 · Gradação vibrante e correção de cor de cinema (2026-12-27)
+
+**Pedidos:** "Color grade, deixe um estilo de cor vibrante e mais cinematográfica" e "Quero correção de cor para deixar mais cinematográfico"
+
+- **Correção (R408):** exposição e balanço de branco por circuito, com pontos ao longo da pista e passagem sem degrau (`src/render/looks.ts`).
+- **Gradação (R406):** contraste em S, cores apagadas mais vivas, sombras frias e luzes quentes, preto levemente levantado e cantos 18% mais escuros.
+- **Sem passe extra:** as duas fazem parte do tone mapping (`src/render/colorGrade.ts`), então valem também na qualidade leve. Capturas da qualidade leve conferidas em quatro circuitos.
+- **HUD e menus** são HTML e mantêm as cores.
+- **Pixels em branco e preto puros e saturação média**, antes → depois, nos mesmos pontos (`:s` é a vista contra o sol):
+
+  | Ponto | Branco puro (%) | Preto puro (%) | Saturação (%) |
+  | --- | ---: | ---: | ---: |
+  | Forja, 700 m | 0 → 0 | 0 → 0 | 38,5 → 44,1 |
+  | Forja, 700 m `:s` | 5,69 → 1,88 | 0 → 0 | 29,9 → 32,1 |
+  | Volta da Caldera, 350 m | 2,06 → 0,22 | 0 → 0 | 53,2 → 66,4 |
+  | Volta da Caldera, 1.150 m | 0 → 0 | 0 → 0,01 | 25,8 → 29,1 |
+  | Reino do Vulcão, 420 m | 0 → 0 | 0 → 0 | 25,8 → 28,7 |
+  | Reino do Vulcão, 2.540 m | 0 → 0 | 0,01 → 0,03 | 30,6 → 38,3 |
+  | Reino do Vulcão, 5.210 m `:s` | 2,95 → 0,47 | 0 → 0 | 38,6 → 48,3 |
+  | Anel do Âmbar, 110 m | 0,10 → 0,01 | 0 → 0 | 56,6 → 60,8 |
+  | Anel do Âmbar, 885 m `:s` | 3,45 → 0,75 | 0 → 0 | 41,1 → 41,0 |
+  | Pico Cobalto, 190 m | 0,12 → 0,02 | 0,06 → 0 | 56,6 → 62,0 |
+  | Pico Cobalto, 744 m | 0 → 0 | 0 → 0 | 53,1 → 51,3 |
+
+  Nos três reinos novos, em 14 capturas: 0% de branco puro e no máximo 0,10% de preto puro.
+- **Testes:** `tests/color-look.test.ts` (5).
+
+## R407 · Bloom imersivo sem estourar (2026-12-27)
+
+**Pedido:** "Quero efeito de bloom imersivo nos cenários sem ficar estourado"
+
+- **Antes:** o brilho somava com a imagem e o sol virava uma mancha branca.
+- **Depois:** halo largo em volta do sol, da lua, da lava, do gelo, da água e das lâmpadas. A luz entra no brilho por uma transição suave, cada pixel doa no máximo um valor fixo e a mistura nunca passa do branco (`src/render/bloom.ts`).
+- **Branco puro contra o sol:** 5,69% → 1,88% na Forja, 2,95% → 0,47% no Vulcão e 3,45% → 0,75% no Anel do Âmbar.
+- **Qualidade leve:** continua sem bloom, porque não tem passes de imagem.
+- Nota técnica, junto com a cor: `.docs/technical/film-look-bloom.md`.
+
+## R409 · Câmera, drift e velocidade do GIF (2026-12-27)
+
+**Pedido:** "Análise quadro a quadro as gifs em questão https://pin.it/MPTfAgcoJ Veja como é a câmera e efeito do drift e fator de efeito de velocidade e aplique no nosso jogo"
+
+- **Medido no GIF:** o carro ocupa cerca de 31% da largura, do meio ao pé da tela (topo a 55%, base a 96%), com o horizonte a 43–45%. No drift a câmera segue o caminho, não o nariz, e inclina para dentro até uns 12°. A velocidade vem de riscos no asfalto; o cenário fica nítido.
+- **Câmera ALTA** com esse enquadramento, ainda a padrão ao iniciar (R399). A vista antiga virou **ALTA AFASTADA**. Nas curvas peraltadas a câmera inclinava para fora; agora inclina para dentro.
+- **Velocidade:** riscos no próprio asfalto de 90 a 300 km/h (`DECK_RUSH`). Desfoque de tela e linhas nas bordas ficaram mais leves.
+- **Drift:** colunas de fumaça mais baixas enquanto o drift segura e marcas de pneu que acompanham a pista peraltada (antes afundavam no asfalto).
+- **Testes:** `tests/arcade-handling.test.ts` (câmera), `tests/camera.test.ts`.
+
+## R410 · Jogabilidade arcade completa (2026-12-27)
+
+**Pedido:** "Eu quero que você analise quadro a quadro desses dois vídeos abaixo […] e adapte por completo para a gente deixar essa mecânica arcade focada em alta velocidade e drifts épicos e fluidos." (três vídeos; texto completo na spec R410)
+
+**Medido nos três vídeos:** entrada até 15° em 0,15 s, 25° em 0,30 s e 35° em 0,45 s; assenta em 33–36°, com 45–55° em alta velocidade; saída em 0,4 s com uns 4° de balanço contrário; o drift custa 6% a 10% da velocidade e retoma como na reta; saltos de 0,45 a 0,5 s.
+
+**Antes e depois**, em passo fixo com a Deora II (`development/perf/handling.ts`):
+
+| Situação | Medida | Antes | Depois |
+| --- | --- | ---: | ---: |
+| Drift, Forja 3.600 m, 250 km/h | até 35° | 0,49 s | 0,35 s |
+| | ângulo no pico / segurado | 38° / 36° | 45° / 37° |
+| | velocidade perdida | 11,4% | 6,1% |
+| | retomada de lado | 3,7 km/h por s | 12,7 km/h por s |
+| | saída até 3° | 1,35 s | 0,44 s |
+| Drift, Forja, 310 km/h | velocidade perdida | 31,8% | 10,7% |
+| Drift, Reino do Gelo 1.640 m, 230 km/h | velocidade perdida | 19,4% | 6,0% |
+| | retomada de lado | −8,0 km/h por s | +7,1 km/h por s |
+| Grip, Forja, 250 km/h | desvio para fora | 4,4 m | 3,4 m |
+| Grip, Forja, 310 km/h | fim da curva | 228 km/h, 1 batida | 320 km/h, 0 batidas |
+| Grip, Reino do Gelo, 230 km/h | fim da curva | 174 km/h, 1 batida | 272 km/h, 0 batidas |
+
+- **Teclado** (curvas de 71 a 245 m de raio, 170 a 250 km/h): com a seta presa o drift inteiro, 0 batidas nas cinco curvas medidas. Alternando toque e soltura, 0 batidas em quatro e 1 na mais apertada para a velocidade (Vulcão, 97 m a 190 km/h), que pede volante cheio.
+- **Saltos:** cristas nas oito pistas; tempos na nota `.docs/technical/track-frame-jumps.md`. No jogo, a 270 km/h no Reino do Gelo: 0,5 s no ar, 0,35 m de altura, dois tufos de poeira no pouso.
+- **Carroceria e rodas:** nariz para dentro e rolagem para fora na curva em grip, mola no pouso, contraesterço das dianteiras no drift.
+- **Marcas** com três nervuras e hachura; fumaça proporcional ao acelerador.
+
+**IA, volta vazia** (s), antes → depois, 0 batidas em todas: Forja 188,0 → 181,7; Vulcão 185,1 → 177,9; Selva 185,3 → 177,3; Nuvens 180,2 → 172,5; Gelo 162,8 → 157,4; Âmbar 150,5 → 146,4; Cobalto 159,8 → 155,1; Caldera 139,3 → 136,7. Os relógios não mudaram, então a folga subiu de 2% a 5%.
+
+**Quatro rivais juntos** (`clock.ts --pack`), nas oito pistas: os 32 carros terminam, com 1 toque no muro, 6 esbarrões e nenhum respawn.
+
+**Ressalva da ferramenta:** `clock.ts pico-cobalto --traffic` com 36 carros trava num engarrafamento. O trânsito não existe nessas pistas (`trafficScale: 0`) e a ferramenta não usa o respawn do jogo.
+
+**FPS do R409 e do R410** (drift na Forja, 3.650 m, 250 km/h, 1920 × 1080, quatro rodadas alternadas, limite de 60): antes 60 de média e 57,5 a 59,2 no 1% pior; depois 60 e 59,2 a 59,5. O tempo de script por quadro ficou igual (2,7 → 2,8 ms).
+
+**Checagens de R403 a R410:** `npm test` 548/548, `tsc` limpo, `npm run build` ok. As oito pistas varridas (68.273 sondagens de superfície e espaço livre, 0 achados). No jogo (headless): `smoke`, `menus` (sete telas) e `arcade-order` nos quatro modos, 0 erros de console.
+
+## R411 · Carregamento inicial com menus e carros prontos (2026-12-27)
+
+**Pedido:** "Eu quero que na tela inicial, antes de tudo, tenha um load pré-inicial ali, já deixe pré-carregado ali algumas imagens do menu e alguns carros ali, independente de qual for o modo, porque hoje demora muito para aparecer os carros, então já aqueça isso."
+
+- **Antes do título**, uma tela com o logo e uma barra que segue o trabalho real: física, imagens dos menus, os 12 carros da garagem (o salvo primeiro) e as telas até a corrida, percorridas por baixo sem o jogador ver.
+- **Troca de carro**, antes → depois: primeiro carro 3.455 → 9 ms; mediana 7.224 → 14 ms; pior 17.087 → 24 ms. Com shaders inéditos: 19.375 → 91 ms, 2.778 → 14 ms e 26.475 → 21 ms.
+- **O preço:** até o título, 6,3 a 6,5 s → 19,8 s com a máquina livre, e 20 a 55 s com ela ocupada (antes, 2,5 a 14,4 s). Memória do JavaScript no título: 29 → 396 a 504 MB; na corrida, 237 MB.
+- **Depois de uma corrida** os carros são preparados de novo nos menus: mediana de 516 ms por troca e pior de 1.013 ms.
+- **O percurso escondido não aparece:** 11 comparações em três tamanhos de tela, 0 pixels diferentes, nenhum texto cortado e o carro salvo intacto.
+- Nota técnica: `.docs/technical/preload-and-warmup.md`.
+
+## R412 · Travadas na contagem inicial (2026-12-27)
+
+**Pedido:** "As vezes na contagem inicial da corrida o jogo trava, veja o que dá pra melhorar"
+
+- **Causa:** cada efeito de tela ou shader desenhado pela primeira vez faz o driver de vídeo procurar o programa no cache dele, em disco, com a imagem parada até a resposta. A contagem estreava dezenas deles: ponteiros, etiqueta da música, sol, sombras.
+- **Agora** a largada inteira é ensaiada durante o NOW LOADING, com o painel e as câmeras de verdade, sem aparecer.
+- **Pior quadro da contagem, shaders inéditos**, antes → depois: `race` 3.883 → 50 ms; `challenge` 7.183 → 50 ms.
+- **Estreias na contagem:** 0 efeitos e 0 programas nos quatro modos. Quadros acima de 60 ms: nenhum em `race` e `challenge`, um de 67 ms no `race4` e de um a três no `grid`, de 67 a 100 ms, no primeiro quarto de segundo, com a tela de carregamento ainda sumindo.
+- **Nada muda para o jogador:** contagem, câmeras e largada iguais; o ensaio muda 0 pixels da tela de carregamento.
+
+**Checagens de R411 e R412:** `npm test` 559/559, `tsc` limpo, `npm run build` ok. No jogo (headless), 0 erros de console: `smoke` (59,7 a 60,1 FPS), `menus`, `menu-load`, `loading`, `race-entry`, `arcade-order`, `rolling-intro`. Com 133 imagens bloqueadas, e com movimento reduzido, a abertura termina e entrega os 12 carros.
+
+**Condições:** C: é um HD mecânico, e outra sessão usou a máquina em parte das medições. Os tempos de carregamento variam com isso; a contagem de estreias, não.
+
+## R413 · Memória e preparo entre as telas (2026-12-27)
+
+**Pedido:** "Quero que você veja o que você consegue melhorar, do que você precisa descarregar da memória quando não é mais necessário e o que dá para pré-aquecer antes de determinados menus, até para a corrida ser mais fluida também."
+
+- **Causa:** o navegador guardava as 345 imagens usadas para criar as texturas (641 MB); cada carro prendia 9 MB de sombreamento de rodas; e a corrida jogava fora a garagem inteira, que era montada de novo na volta, com os rivais montados do zero no NOW LOADING.
+- **Agora** as imagens saem depois do envio à placa, o sombreamento fica compactado, os carros da garagem saem da placa mas continuam montados, e os rivais correm com eles.
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Memória no título (placa + página) | 4.135 a 4.272 MB | 2.991 a 3.427 MB |
+| Memória nos menus depois da 1ª corrida | 4.509 a 4.540 MB | 3.466 a 3.744 MB |
+| Memória na corrida `race` | 2.415 a 2.426 MB | 2.418 a 2.646 MB |
+| Trocar de carro na volta da corrida: pior quadro de cada troca | 361 a 22.986 ms | 70 a 161 ms |
+| Colocar os rivais na pista | 1.594 a 2.597 ms | 22 a 137 ms |
+
+- **Não mudou:** a memória dentro da corrida, a fluidez dela e o tempo total do NOW LOADING, que tem mínimo de 5,5 s. Na primeira visita, o driver de vídeo ainda para a tela de carregamento por segundos, nas duas versões.
+- **Tentado e retirado:** montar o circuito na tela de transmissão, que congelava 3,5 s numa primeira visita.
+- **Aparência:** 36 fotos (12 carros, 3 pinturas) com diferença máxima de 1 nível em 255. Um corpo devolvido por um rival é igual a um novo: 36 corpos, 797 texturas, 0 diferenças.
+
+**Checagens:** `npm test` 570/570, `tsc` limpo, `npm run build` ok. No jogo (headless), 0 erros de console: `smoke`, `menus`, `menu-load`, `loading`, `race-entry`, `arcade-order`, `rolling-intro`, `body-reuse`, `memory-phases`. Contexto gráfico perdido e recuperado na seleção de carro e na corrida. `start-debuts` nos quatro modos: 0 efeitos e 0 programas estreando na contagem.
+
+**Condições:** C: é um HD mecânico e outra sessão usou placa e disco durante as medições. Por isso as comparações foram feitas alternando as duas versões.

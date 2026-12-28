@@ -16,26 +16,26 @@ import { browserGamepads, isWheelDevice, readRacingWheel, type RacingWheelProfil
 export type Action = 'steerLeft' | 'steerRight' | 'throttle' | 'brake' | 'shiftUp' | 'shiftDown' | 'camera' | 'rearView' | 'pause' | 'driftTap' | 'twoWheel';
 export type Bindings = Record<Action, string[]>;
 export type EdgeAction = 'shiftUp' | 'shiftDown' | 'camera' | 'pause' | 'start' | 'confirm' | 'back' | 'up' | 'down' | 'left' | 'right'
-  /** Menu tabs (car select makers): LB / RB, Q / E, Page Up / Page Down. */
+  /** Menu tabs and car selection: LB / RB, Q / E, Page Up / Page Down. */
   | 'prevTab' | 'nextTab'
-  /** Any key or pad button pressed (title screen: "press any button" drops the coin, R177). */
+  /** Any key or pad button pressed, including the title screen prompt. */
   | 'anyButton';
 export type Device = 'keyboard' | 'gamepad' | 'touch';
 export type TouchControl = 'left' | 'right' | 'throttle' | 'brake' | 'handbrake';
 
-export const ACTIONS: Action[] = ['steerLeft', 'steerRight', 'throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'rearView', 'pause', 'driftTap', 'twoWheel'];
+export const ACTIONS: Action[] = ['steerLeft', 'steerRight', 'throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'rearView', 'pause', 'driftTap'];
 
 export const KEYBOARD_PRESETS: Record<'arcade' | 'wasd', Bindings> = {
   arcade: {
     steerLeft: ['ArrowLeft'], steerRight: ['ArrowRight'], throttle: ['ArrowUp', 'KeyX'], brake: ['ArrowDown', 'KeyZ'],
     shiftUp: ['ShiftRight', 'KeyE'], shiftDown: ['ControlRight', 'KeyQ'], camera: ['KeyC'], pause: ['Escape', 'KeyP'], driftTap: ['Space'],
     // Two-wheel driving: hold Left Shift and give a direction (Right Shift already shifts up).
-    twoWheel: ['ShiftLeft'], rearView: ['KeyV'],
+    twoWheel: [], rearView: ['KeyV'],
   },
   wasd: {
     steerLeft: ['KeyA'], steerRight: ['KeyD'], throttle: ['KeyW'], brake: ['KeyS'],
     shiftUp: ['KeyE'], shiftDown: ['KeyQ'], camera: ['KeyC'], pause: ['Escape'], driftTap: ['Space'],
-    twoWheel: ['ShiftLeft'], rearView: ['KeyX'],
+    twoWheel: [], rearView: ['KeyX'],
   },
 };
 
@@ -58,7 +58,7 @@ export type PadStyle = 'keyboard' | 'xbox' | 'playstation';
  */
 export type PadAction = 'throttle' | 'brake' | 'shiftUp' | 'shiftDown' | 'camera' | 'rearView' | 'driftTap' | 'twoWheel';
 export type PadBindings = Record<PadAction, number[]>;
-export const PAD_ACTIONS: PadAction[] = ['throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'rearView', 'driftTap', 'twoWheel'];
+export const PAD_ACTIONS: PadAction[] = ['throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'rearView', 'driftTap'];
 /** The gearbox: the two pad actions the OPTIONS / pause CONTROLLER rows set (R179). */
 export type GearAction = 'shiftUp' | 'shiftDown';
 export const GEAR_ACTIONS: GearAction[] = ['shiftUp', 'shiftDown'];
@@ -76,7 +76,7 @@ export const KEY_SLOTS = 3;
  */
 export const DEFAULT_PAD_BINDINGS: PadBindings = {
   throttle: [PAD.RT, PAD.A], brake: [PAD.LT], shiftUp: [PAD.RB], shiftDown: [PAD.LB], camera: [PAD.Y, PAD.SELECT],
-  rearView: [PAD.X], driftTap: [], twoWheel: [PAD.R3],
+  rearView: [PAD.X], driftTap: [], twoWheel: [],
 };
 /**
  * Buttons a gear can be bound to from OPTIONS and the pause: the face buttons other than A/✕ (accelerator fallback and
@@ -104,7 +104,7 @@ export function padButtonPair(index: number): string {
 }
 
 const clonePad = (bindings: Partial<PadBindings>): PadBindings =>
-  Object.fromEntries(PAD_ACTIONS.map(action => [action, [...(bindings[action] ?? [])]])) as PadBindings;
+  Object.fromEntries([['twoWheel', []], ...PAD_ACTIONS.map(action => [action, [...(bindings[action] ?? [])]])]) as PadBindings;
 
 /**
  * Valid pad bindings, or the defaults. Each action keeps one or two mappable buttons (the optional ones may have
@@ -171,7 +171,9 @@ export function assignPadButton(bindings: PadBindings, action: PadAction, button
  * slot would leave it with none: refused (null), unless that action may have none (`optional`).
  */
 function assignSlot<A extends string, V>(bindings: Record<A, V[]>, actions: readonly A[], action: A, slot: number, value: V, optional: readonly A[] = []): Record<A, V[]> | null {
-  const next = Object.fromEntries(actions.map(each => [each, [...bindings[each]]])) as Record<A, V[]>;
+  if (!actions.includes(action)) return null;
+  const next = { ...bindings };
+  for (const each of actions) next[each] = [...bindings[each]];
   const list = next[action];
   const at = list.indexOf(value);
   const old = list[slot] as V | undefined;
@@ -196,9 +198,9 @@ function assignSlot<A extends string, V>(bindings: Record<A, V[]>, actions: read
 
 /** Empties `slot` of `action`; null if that would leave a required action without any key or button. */
 function clearSlot<A extends string, V>(bindings: Record<A, V[]>, actions: readonly A[], action: A, slot: number, optional: readonly A[] = []): Record<A, V[]> | null {
-  if (slot >= bindings[action].length) return null;
+  if (!actions.includes(action) || slot >= bindings[action].length) return null;
   if (bindings[action].length === 1 && !optional.includes(action)) return null;
-  const next = Object.fromEntries(actions.map(each => [each, [...bindings[each]]])) as Record<A, V[]>;
+  const next = { ...bindings, [action]: [...bindings[action]] };
   next[action].splice(slot, 1);
   return next;
 }
@@ -214,11 +216,6 @@ export function assignPadSlot(bindings: PadBindings, action: PadAction, slot: nu
 export const clearKeySlot = (bindings: Bindings, action: Action, slot: number): Bindings | null => clearSlot(bindings, ACTIONS, action, slot, OPTIONAL_KEYS);
 export const clearPadSlot = (bindings: PadBindings, action: PadAction, slot: number): PadBindings | null => clearSlot(bindings, PAD_ACTIONS, action, slot, PAD_OPTIONAL);
 
-/**
- * R346: the cabinet's coin slot: 1 on the top row or the numpad drops a coin in anywhere (src/ui/coinSlot.ts). No
- * action can have it: a remap in the pause ignores it, CONTROLS refuses it and a saved binding with it loses it.
- */
-export const COIN_KEY = /^(Digit1|Numpad1)$/;
 
 /** Keys the browser or the system keep (function keys, Tab, the OS and Alt keys, the menu key, Print Screen). */
 export const RESERVED_KEY = /^(F\d{1,2}|Tab|Meta(Left|Right)|OS(Left|Right)|Alt(Left|Right)|ContextMenu|PrintScreen)$/;
@@ -301,7 +298,7 @@ export const DIGITAL_RISE_RATE = 9.5;
 export const DIGITAL_RETURN_RATE = 16;
 
 export function mergeBindings(...sets: Bindings[]): Bindings {
-  const merged = {} as Bindings;
+  const merged = { twoWheel: [] } as unknown as Bindings;
   for (const action of ACTIONS) merged[action] = [...new Set(sets.flatMap(set => set[action] ?? []))];
   return merged;
 }
@@ -537,16 +534,10 @@ export function createInput(options: InputOptions = {}): InputController {
     }
     if (pressed.some((down, index) => down && !padButtons[index])) pushEdge('anyButton');
     padButtons = raw;
-    // Two-wheel driving: the face buttons and shoulders are taken (gears, view, menu tabs), so the free right
-    // stick is the modifier: push it to a side to lean that way and hold it (any direction) to stay up; R3 (or the
-    // button the player chose) holds it too. The left stick keeps steering.
-    const rightPush = Math.hypot(reading.rightX, reading.rightY);
-    const lean = rightPush >= LEAN_STICK || padBindings.twoWheel.some(index => pressed[index]);
-    const stickSide = Math.abs(reading.rightX) >= LEAN_STICK ? Math.sign(reading.rightX) : 0;
     // A trigger gives how far it is pressed; any other button is all or nothing.
     return {
-      lean,
-      leanDirection: stickSide || leanDirection(!!pressed[PAD.LEFT], !!pressed[PAD.RIGHT], axisX),
+      lean: false,
+      leanDirection: 0,
       // RT accelerates (A as a digital fallback for pads without analog triggers); LT brakes (R336: or what was mapped).
       throttle: strongest(padBindings.throttle),
       brake: strongest(padBindings.brake),
@@ -598,7 +589,7 @@ export function createInput(options: InputOptions = {}): InputController {
       output.brake = Math.max(pad.brake, wheel?.brake ?? 0, held('brake') || touch.has('brake') ? 1 : 0);
       output.handbrake = held('driftTap') || touch.has('handbrake') || pad.handbrake;
       // Two-wheel lean: modifier held, and the direction keys (immediate, no ramp) or the pad's deliberate side.
-      const keyLean = held('twoWheel');
+      const keyLean = false;
       output.lean = keyLean || pad.lean;
       const keyDirection = leanDirection(held('steerLeft'), held('steerRight'));
       output.leanDirection = keyLean && keyDirection ? keyDirection : pad.lean ? pad.leanDirection : keyDirection;
@@ -698,10 +689,8 @@ export function createInput(options: InputOptions = {}): InputController {
         const { action, resolve } = pendingRebind;
         pendingRebind = null;
         if (event.code === 'Escape') { resolve(null); return; }
-        // A capture (CONTROLS, R336) only reports the key: the screen applies it to its draft (and refuses the coin key).
+        // A capture only reports the key. The controls screen applies it to its draft.
         if (!action) { resolve(event.code); return; }
-        // The pause's direct rebind keeps waiting past the coin key (R346): it is the coin slot's, never an action's.
-        if (COIN_KEY.test(event.code)) { pendingRebind = { action, resolve }; return; }
         // A key belongs to one action: remove it elsewhere, then make it this action's only key.
         const next = mergeBindings(bindings);
         for (const other of ACTIONS) next[other] = next[other].filter(code => code !== event.code);
@@ -758,14 +747,13 @@ export function loadBindings(): Bindings {
     const result = mergeBindings(DEFAULT_BINDINGS);
     for (const action of ACTIONS) {
       const codes = parsed[action];
-      // The coin key (R346) never stays on an action: a binding left with nothing else falls back to the default.
-      const kept = Array.isArray(codes) && codes.every(code => typeof code === 'string') ? codes.filter(code => !COIN_KEY.test(code)) : [];
+      const kept = Array.isArray(codes) && codes.every(code => typeof code === 'string') ? codes : [];
       if (kept.length) result[action] = [...new Set(kept)].slice(0, KEY_SLOTS);
     }
     const occupied = new Set(ACTIONS.filter(action => action !== 'rearView').flatMap(action => result[action]));
     const rearView = parsed.rearView ?? ['KeyX', 'KeyV'];
     result.rearView = Array.isArray(rearView)
-      ? [...new Set(rearView)].filter(code => typeof code === 'string' && !COIN_KEY.test(code) && !RESERVED_KEY.test(code) && !occupied.has(code))
+      ? [...new Set(rearView)].filter(code => typeof code === 'string' && !RESERVED_KEY.test(code) && !occupied.has(code))
         .slice(0, parsed.rearView === undefined ? 1 : KEY_SLOTS)
       : DEFAULT_BINDINGS.rearView.filter(code => !occupied.has(code));
     return result;

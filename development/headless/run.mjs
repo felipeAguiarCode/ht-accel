@@ -8,7 +8,7 @@
 //   scenarios (development/headless/scenarios/*.mjs; each file documents its own options):
 //     smoke       title → race, drive, a drift; screenshots, state and console errors
 //     tour        captures along a circuit (--circuit=miami --at=1500,7900 [--side=1] [--fps])
-//     sky         the night sky of a circuit: chase shot plus moon / away / zenith views
+//     sky         the daytime sky of a circuit: chase, sun, horizon and zenith views
 //     menus       every menu screen from the title to the setup
 //     cover       the goal magazine cover with long names, both magazines: text clipped by the cover's edge
 //     goal-cover  a real race finished on the spot, both magazines photographed

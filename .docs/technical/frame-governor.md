@@ -45,7 +45,7 @@
 - `post.setSamples(msaa)`: o alvo multisample da cena só é refeito quando o valor muda (`src/render/post.ts`).
 - `world.setReach(reach)`: limitado a 0,5–1. Os trechos do cenário vão até 1350 m (alta) ou 900 m (leve) vezes `reach`; o detalhe, até 950 ou 520 m vezes `reach`.
 - O trânsito usa `(1050 alta | 750 leve) × reach`, e as peças pequenas encurtam junto (veja `traffic-instancing.md`).
-- `effects.setDensity(smoke)` e `rivalEffects.setDensity(smoke)`: menos baforadas, cada uma mais opaca por `(1 / densidade) ** 0.75`.
+- `effects.setDensity(smoke)` e `rivalEffects.setDensity(smoke)`: menos jatos de fumaça (e, abaixo de 0,7, colunas de uma folha só), cada um mais opaco por `(1 / densidade) ** 0.75`.
 - Pixel ratio = `scale ×` (na alta, `devicePixelRatio` entre 1,25 e 1,75, `RENDER_RATIO`; na leve, `min(devicePixelRatio, 1)`). Até o R329 a alta usava `min(devicePixelRatio, 1,5)`. Só muda o buffer quando `scale` muda.
 
 **As regras** (`GOVERNOR`):

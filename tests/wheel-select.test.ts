@@ -77,23 +77,21 @@ test('R303: the wheel is drawn in three layers: the shadow, the wheel that turns
   assert.match(html, /class="cws-arrow l" data-wheel-step="-1"/);
   assert.match(html, /class="cws-arrow r" data-wheel-step="1"/);
   // The pedals: brake (back) and accelerator (decide), with the device's key.
-  assert.match(pedalHtml('brake'), /data-pedal="brake"[\s\S]*<b>BRAKE<\/b><em>戻る<\/em>/);
-  assert.match(pedalHtml('accel'), /data-pedal="accel"[\s\S]*<b>ACCEL<\/b><em>決定<\/em>/);
+  assert.match(pedalHtml('brake'), /data-pedal="brake"[\s\S]*<b>BRAKE<\/b>/);
+  assert.match(pedalHtml('accel'), /data-pedal="accel"[\s\S]*<b>ACCEL<\/b>/);
 });
 
-test('R303/R304/R306: the screen builds the card, the wheel and the pedals; the wheel turns on each move; ↑/↓ are the pedals there', () => {
+test('The transmission setup retains steering controls', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  assert.match(menu, /<div class="cab-selection-deck"[^>]*>[\s\S]*?<\/div>\$\{steeringWheelHtml\(\)\}\$\{pedalHtml\('brake'\)\}\$\{pedalHtml\('accel'\)\}/);
   assert.match(menu, /lastTurn = Math\.sign\(direction\);/);
   assert.match(menu, /decide\('\.cab-selection-card\.selected', \(\) => goTo\(nextArcadeStep\(\)\)\);/);
-  assert.match(menu, /const count = screen === 'mode' \? MODES\.length : GAMES\.length;\s*cursor = \(cursor \+ step \+ count\) % count;\s*turnWheel\(step\);/);
   // The cockpit reflects pedal presses. Menu navigation takes discrete input from the controller.
   assert.match(menu, /classList\.toggle\('pressed', value >= 0\.57\)/);
   assert.match(menu, /stepPedal\('accel', host\.throttle\(\)\);\s*stepPedal\('brake', host\.brake\(\)\);/);
   // The live input reaches the menu from the game's own input sampling.
   const main = read('src', 'main.ts');
   assert.match(main, /steer: \(\) => input\.steer,\s*throttle: \(\) => input\.throttle,\s*brake: \(\) => input\.brake,/);
-  assert.match(main, /controls\.poll\(pedalMenu && !inspecting, mode === 'garage' && !inspecting && menu\?\.pedalsTakeArrows === true\)/);
+  assert.match(main, /controls\.poll\(pedalMenu && !inspecting\)/);
   // A drag on the wheel moves the selection past a third of the lock.
   assert.match(menu, /Math\.abs\(drag\.steer\) > 0\.33/);
 });

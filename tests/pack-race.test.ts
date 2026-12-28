@@ -1,13 +1,30 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createPackRace, drawPack, packRollingGap, PACK_INTRO_SECONDS, stepPackRace } from '../src/battle/packRace';
-import { rivalById } from '../src/battle/rivals';
+import { createPackRace, drawRivals, packRollingGap, PACK_INTRO_SECONDS, stepPackRace } from '../src/battle/packRace';
 
-test('the selected rival keeps slot R1 and the two random rivals are distinct', () => {
-  const selected = rivalById('nana-f');
-  const rivals = drawPack(selected, () => 0);
-  assert.equal(rivals[0], selected);
+test('the lap timer starts at the interpolated crossing and ignores reverse crossings', () => {
+  const race = createPackRace(300, [95, 20, 30, 40], 100);
+  stepPackRace(race, [105, 25, 35, 45], 1);
+  assert.equal(race.lapStartedAt, .5);
+  assert.equal(race.completedLaps, 1);
+  stepPackRace(race, [99, 28, 38, 48], 1);
+  stepPackRace(race, [103, 32, 42, 52], 1);
+  assert.equal(race.lapStartedAt, .5);
+  assert.equal(race.completedLaps, 1);
+});
+import { rivalById } from '../src/battle/rivals';
+import { vehicleSkins } from '../src/content/vehicleSetup';
+
+test('the grid draws distinct drivers and valid skins without editing the roster', () => {
+  assert.deepEqual(drawRivals(0), []);
+  const first = drawRivals(1, undefined, () => 0)[0];
+  assert.equal(first.skin, 'original');
+  assert.equal(rivalById(first.id).skin, undefined);
+  const rivals = drawRivals(3, undefined, () => .999);
   assert.equal(new Set(rivals.map(rival => rival.id)).size, 3);
+  for (const rival of rivals) assert.equal(rival.skin, vehicleSkins(rival.carId).at(-1)?.id);
+  assert.notEqual(first.id, rivals[0].id);
+  assert.equal(drawRivals(3, first, () => 0)[0], first);
 });
 
 test('Point-to-Point 4 records each place when the player crosses', () => {

@@ -1,5 +1,5 @@
 // R317: the menus' SELECT TIME clock with the highway cabinets' effects and count animation; R318: the wheel and pedals
-// on the MODE SELECT too; R319: CREDIT a little bigger; R320: the car select's strip from edge to edge, in a loop, on a
+// on the MODE SELECT too; R320: the car select's strip from edge to edge, in a loop, on a
 // bar, with arrows.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,19 +37,12 @@ test('R317: the clock beeps in its last ten seconds, higher in the last three, a
   assert.match(audio, /case 'count-last':\n[^\n]*\n\s*blip\(91, now, 0\.05, 0\.075\); blip\(91, now \+ 0\.075,/);
 });
 
-test('R318 (R333): the MODE SELECT has the wheel and pedals of the ARCADE MODE; the photos stay level', () => {
+test('The main menu and Arcade share the selection list and the selected entry controls the preview', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  const css = read('src', 'styles', 'wangan.css');
+  const theme = read('src', 'styles', 'hotwheels.css');
   assert.match(menu, /mode: buildSelection, arcade: buildSelection/);
-  assert.match(menu, /if \(onCockpit\(\)\) stepCockpit\(dt\);/);
-  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup' \|\| screen === 'course';/);
-  assert.doesNotMatch(css, /--lean/, 'R333: the deck stays level between the options');
-});
-
-test('R319: CREDIT is a little bigger', () => {
-  const css = read('src', 'styles', 'wangan.css');
-  assert.match(css, /\.cab-root \.cab-credit, \.cab-root \.cab-credit\.empty \{\n\s*font: 700 calc\(var\(--u\) \* 2\.1\) \/ 1/);
-  assert.ok(2.1 > 1.7);
+  assert.match(menu, /photo\.src = image/);
+  assert.match(theme, /\.cab-feature-body > \.cab-selection-deck \{[\s\S]*?flex-direction: column/);
 });
 
 test('R320: the strip\'s pitch puts a card cut in half at each edge on every screen shape', () => {
@@ -78,7 +71,7 @@ test('R320: the strip loops from edge to edge on a full-width bar, with arrows a
   assert.match(menu, /window\.addEventListener\('resize', \(\) => \{ if \(screen === 'car' && built === 'car'\) renderGarage\(\); \}\);/);
   assert.match(menu, /<button class="cab-arrow prev" data-strip="-1"[^>]*><\/button>\n\s*<div class="cab-strip-view">/);
   assert.match(menu, /<button class="cab-arrow next" data-strip="1"/);
-  assert.match(css, /\.cab-root\[data-screen='car'\] \.cab-strip::before \{ content: ''; position: absolute; inset: 24% 0 0;/, 'the bar spans the screen');
+  assert.match(css, /\.cab-root\[data-screen='car'\] \.cab-strip::before \{ content: ''; position: absolute; inset: [\d.]+% 0 0;/, 'the bar spans the screen');
   assert.match(css, /\.cab-root \.cab-strip-view \{ left: 0; right: 0; \}/, 'no margins');
   assert.match(css, /\.cab-root \.cab-strip-card \{[^}]*transform: translateX\(calc\(var\(--slot, 0\) \* var\(--u\) \* var\(--strip-step, 14\.8\)\)\) scale\(\.92\);/);
   assert.match(css, /\.cab-root \.cab-strip-card\.jump \{ transition: none; \}/);

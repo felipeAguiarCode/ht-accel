@@ -1,4 +1,4 @@
-import { CARS, TAXIS } from '../game';
+import { CARS } from '../game';
 import { vehicleDimensions } from '../content/proceduralGarage';
 
 /**
@@ -36,21 +36,21 @@ export interface HandlingConfig {
 /** The three reference characters: twitchy (F40), balanced (458 Italia) and heavy and fast (Aventador SVJ). */
 const TWITCHY: HandlingConfig = {
   mass: 1250, inertia: 2300, wheelbase: 2.45, gripAccel: 19,
-  betaMin: 26 * DEG, betaMax: 44 * DEG, betaNeutral: 18 * DEG, kick: 1.8, neutralTime: 0.4,
-  entry: { omega: 6.5, zeta: 0.55 }, drift: { omega: 6.0, zeta: 0.75 },
-  recoveryNeutralOmega: 4.5, recoveryCounterOmega: 6.5, carveGain: 2.2, driftAccel: 14,
+  betaMin: 26 * DEG, betaMax: 46 * DEG, betaNeutral: 20 * DEG, kick: 2.0, neutralTime: 0.12,
+  entry: { omega: 6.6, zeta: 0.56 }, drift: { omega: 5.6, zeta: 0.75 },
+  recoveryNeutralOmega: 10, recoveryCounterOmega: 12, carveGain: 2.6, driftAccel: 25,
 };
 const BALANCED: HandlingConfig = {
   mass: 1450, inertia: 2700, wheelbase: 2.65, gripAccel: 21,
-  betaMin: 24 * DEG, betaMax: 40 * DEG, betaNeutral: 18 * DEG, kick: 1.4, neutralTime: 0.55,
-  entry: { omega: 7.0, zeta: 0.7 }, drift: { omega: 6.5, zeta: 0.95 },
-  recoveryNeutralOmega: 5.0, recoveryCounterOmega: 7.5, carveGain: 3.0, driftAccel: 16,
+  betaMin: 24 * DEG, betaMax: 42 * DEG, betaNeutral: 18 * DEG, kick: 1.7, neutralTime: 0.14,
+  entry: { omega: 6.4, zeta: 0.62 }, drift: { omega: 5.6, zeta: 0.8 },
+  recoveryNeutralOmega: 10, recoveryCounterOmega: 12, carveGain: 3.0, driftAccel: 26,
 };
 const HEAVY: HandlingConfig = {
   mass: 1600, inertia: 3300, wheelbase: 2.7, gripAccel: 20,
-  betaMin: 22 * DEG, betaMax: 38 * DEG, betaNeutral: 17 * DEG, kick: 1.3, neutralTime: 0.5,
-  entry: { omega: 6.5, zeta: 0.65 }, drift: { omega: 6.0, zeta: 0.9 },
-  recoveryNeutralOmega: 4.5, recoveryCounterOmega: 7.0, carveGain: 2.6, driftAccel: 15,
+  betaMin: 22 * DEG, betaMax: 40 * DEG, betaNeutral: 17 * DEG, kick: 1.6, neutralTime: 0.16,
+  entry: { omega: 6.2, zeta: 0.64 }, drift: { omega: 5.4, zeta: 0.85 },
+  recoveryNeutralOmega: 8.8, recoveryCounterOmega: 11, carveGain: 2.8, driftAccel: 25,
 };
 
 /** Every other car starts from the closest reference character and changes only what makes it different. */
@@ -151,7 +151,6 @@ export const HANDLING: Record<string, HandlingConfig> = {
   // Rear engine: the tail swings like a pendulum, quick to throw and to catch.
   'porsche-911': { ...TWITCHY, mass: 1075, inertia: 1850, wheelbase: 2.27, gripAccel: 19, betaMax: 46 * DEG, kick: 1.95, neutralTime: 0.38 },
   // Long, soft and heavy: wide, lazy slides that hold for ever.
-  'miami-cab': { ...HEAVY, mass: 1780, inertia: 3400, wheelbase: 2.91, gripAccel: 17.5, betaMin: 26 * DEG, betaMax: 48 * DEG, kick: 1.7, neutralTime: 0.6 },
   // Police: body-on-frame patrol sedans slide wide and lazy like the cab; the modern and V12 interceptors grip more.
   'police-fairheaven': { ...HEAVY, mass: 1700, inertia: 3300, wheelbase: 2.95, gripAccel: 18, betaMin: 25 * DEG, betaMax: 46 * DEG, kick: 1.6, neutralTime: 0.6 },
   'police-negotiator': { ...HEAVY, mass: 1650, inertia: 3200, wheelbase: 2.86, gripAccel: 18, betaMin: 25 * DEG, betaMax: 46 * DEG, kick: 1.6, neutralTime: 0.58 },
@@ -163,10 +162,6 @@ export const HANDLING: Record<string, HandlingConfig> = {
   'mclaren-elva': { ...TWITCHY, mass: 1270, inertia: 2350, wheelbase: 2.67, gripAccel: 21, kick: 1.6, drift: { omega: 6.2, zeta: 0.85 } },
 };
 
-for (const taxi of TAXIS) {
-  if (taxi.taxiBase) HANDLING[taxi.id] = HANDLING[taxi.taxiBase];
-}
-
 for (const [id,edit] of Object.entries(content.cars)) {
   HANDLING[id] = { ...(HANDLING[edit.base] ?? HANDLING['458']), ...edit.drift };
 }
@@ -176,6 +171,12 @@ export const COMMON = {
   maxSteerAngle: 0.52,
   /** Understeer assist: the car runs wide instead of spinning when asked for more than its grip. */
   understeerAssist: 0.95,
+  /** R410: arcade downforce. Share of extra grip at full speed, and the speeds (m/s) it grows between. */
+  aeroGrip: 0.22,
+  aeroFrom: 44,
+  aeroFull: 84,
+  /** The least a slide corners harder than the grip, at any speed. */
+  slideOverGrip: 1.06,
   /** Arcade grip: OutRun-style planted car that still answers the wheel instantly. */
   gripYawGain: 22,
   /** Course alignment with the body while gripping (1/s). */
@@ -184,7 +185,7 @@ export const COMMON = {
   gripCourseLead: 0.6,
   /** Wheel smoothing of the physics model (1/s); the keyboard ramp in input.ts already shapes digital input. */
   steerRateGrip: 18,
-  steerRateDrift: 6.5,
+  steerRateDrift: 11,
   maxYawAccel: 14,
   /** Yaw acceleration limit while gripping (rad/s²); the drift laws keep maxYawAccel. */
   gripMaxYawAccel: 26,
@@ -203,33 +204,67 @@ export const COMMON = {
    */
   straightenRate: 2.4,
   straightenSteerBand: 0.32,
-  maxYawRate: 2.6,
-  lambdaRise: 8,
-  entryTime: 0.35,
+  maxYawRate: 3.2,
+  lambdaRise: 12,
+  entryTime: 0.42,
   counterSteer: -0.2,
   neutralBand: 0.1,
   offThrottleTime: 0.35,
   brakeTime: 0.2,
+  /** Up to this much pedal a slide goes on: past it, held for `brakeTime`, the driver is braking out of it. */
+  brakeInSlide: 0.6,
   minDriftSpeed: 15,
   recaptureSteer: 0.3,
   recaptureAngle: 8 * DEG,
-  recoveryLow: 4 * DEG,
-  recoveryHigh: 12 * DEG,
-  spinGuardAngle: 55 * DEG,
+  /**
+   * R410: the car leaves a slide in about 0.4 s and swings a few degrees past straight before it settles. The slide's
+   * laws let go with what is left of the swing (angle and rate together), so passing through zero does not cut it.
+   */
+  recoveryLow: 1.2 * DEG,
+  recoveryHigh: 4 * DEG,
+  recoveryZeta: 0.54,
+  /** R410: the nose opens further in a tight bend (radians, from this curvature to that one, 1/m) and at high speed (m/s). */
+  tightAngle: 22 * DEG,
+  tightFrom: 0.0055,
+  tightFull: 0.022,
+  fastAngle: 7 * DEG,
+  fastFrom: 58,
+  fastFull: 84,
+  spinGuardAngle: 64 * DEG,
   spinGuardGain: 2.5,
-  spinLimitAngle: 62 * DEG,
-  recoveryZeta: 0.9,
+  spinLimitAngle: 74 * DEG,
   /** Carve: share of the road curvature followed when sliding against the bend, and the look-ahead (s). */
   againstCurveShare: 0.6,
   curvatureLookAhead: 0.35,
-  carveSteerAngle: 0.06,
+  /** R410: 0.11 (was 0.06): sideways, the wheel still carries the car across the road at about 4 m/s at 250 km/h. */
+  carveSteerAngle: 0.11,
   carvePivot: 0.45,
-  /** Deceleration per unit of excess turn demand × speed while sliding. */
-  scrubGain: 1.6,
+  /** Deceleration per unit of excess turn demand × speed while sliding, and its ceiling (m/s²). */
+  scrubGain: 0.8,
+  scrubMax: 9,
   edgeStart: 5.8,
   edgeGain: 0.06,
+  /**
+   * R410: running wide in a slide, the tyres find this much more grip over the last metres before the edge (m) and pay
+   * for it in speed (scrub): the car hangs on to the road instead of sailing into the rail.
+   */
+  edgeCatch: 0.75,
+  edgeCatchWidth: 1.6,
+  /** R410: metres short of the inside edge where holding the wheel down stops tightening the line. */
+  insideRoom: 3,
   /** Physics-model longitudinal tweaks. */
-  driftEngineScale: 0.8,
+  driftEngineScale: 1,
+  /**
+   * R410: speed lost to the slide itself (km/h per s): a bite while the tail steps out, next to nothing while it holds,
+   * and a wall near the top speed, so a long slide keeps pulling like the straight but settles below the car's best.
+   */
+  driftBite: 26,
+  /** The bite of an entry thrown with the gearbox or by swapping sides, which never costs a brake (km/h per s). */
+  flickBite: 6,
+  driftDrag: 1.5,
+  driftWall: 12,
+  driftWallFrom: 0.86,
+  driftWallFull: 0.98,
   offRoadLateral: 7.6,
   offRoadLoss: 15,
 };
@@ -244,8 +279,19 @@ export function getHandling(carId: string): HandlingConfig {
       ...character, wheelbase: vehicle.wheelbase,
       mass: character.mass * wheelRatio, inertia: character.inertia * wheelRatio * wheelRatio,
       gripAccel: carId === 'f40' ? character.gripAccel : character.gripAccel * (car?.handling ?? 1),
-      driftAccel: BALANCED.driftAccel * (car?.driftControl ?? 1),
+      driftAccel: character.driftAccel * (car?.driftControl ?? 1),
     };
   }
   return HANDLING[carId] ?? HANDLING[content.cars[carId]?.base] ?? HANDLING['458'];
+}
+
+/** Lateral grip (m/s²) at a speed (m/s): the faster it goes, the harder the air holds the car on its line (R410). */
+export function gripAt(handling: HandlingConfig, speed: number): number {
+  const t = Math.min(1, Math.max(0, (speed - COMMON.aeroFrom) / (COMMON.aeroFull - COMMON.aeroFrom)));
+  return handling.gripAccel * (1 + COMMON.aeroGrip * t * t * (3 - 2 * t));
+}
+
+/** Lateral budget (m/s²) of a slide at a speed: always a little over the grip's, so sideways is the way round a bend. */
+export function slideAt(handling: HandlingConfig, speed: number): number {
+  return Math.max(handling.driftAccel, COMMON.slideOverGrip * gripAt(handling, speed));
 }

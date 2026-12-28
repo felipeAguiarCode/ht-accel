@@ -16,6 +16,7 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | Técnica | Pedido | Em uma linha |
 | --- | --- | --- |
 | [Pool de corpos e bolha do trânsito](traffic-pool-bubble.md) | R295 | Corpos físicos criados no carregamento e presos só aos carros perto de quem pilota; o passo de física fica 35% a 60% mais barato |
+| [Saltos no referencial da pista](track-frame-jumps.md) | R410 | O carro voa sobre as cristas numa conta de uma dimensão, com o mundo físico ainda plano: mesma altura em qualquer taxa de quadros |
 
 ## CPU e GPU do quadro
 
@@ -31,6 +32,10 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | [Fumaça invisível descartada no vertex shader](smoke-vertex-discard.md) | R293 | Baforadas apagadas não chegam a gerar fragmentos |
 | [HUD em camadas do compositor](hud-compositor-layers.md) | R293 | Ponteiros e contadores em camadas próprias, estilos escritos só quando mudam |
 | [Um material por tipo de malha](material-per-mesh-kind.md) | R294 | Sem trocas de programa do three.js entre malhas comuns e instanciadas: de 12–52 para 10–39 reavaliações por quadro |
+| [Pista desenhada por um só shader](moulded-track-shader.md) | R402 | Peças coloridas, emendas, luzes e listras saem das UVs da pista: três malhas por bloco em vez de sete, com 7 a 29 chamadas de desenho a menos |
+| [Céu HDRI pintado por shader, um ladrilho por quadro](procedural-hdri-sky.md) | R404 | Panorama de 360° com nuvens volumétricas para o céu, a luz e os reflexos, pintado em 256 faixas, uma por quadro |
+| [Luz por dentro do plástico, do gelo e da neve](subsurface-toon.md) | R405 | Espalhamento de luz somado à função de luz do cel-shading, sem textura nem passe novo |
+| [Cor no tone mapping e bloom que não estoura](film-look-bloom.md) | R406, R407, R408 | Correção e gradação numa matriz no lugar da exposição, sem passe extra; brilho por mistura que não passa do branco |
 | [Cenário em blocos com alcance](scenery-chunks.md) | anterior às specs; alcance pelo governador no R293 | Blocos de 300 m visíveis só perto, com o detalhe escondido antes |
 | [Partículas em pools de capacidade fixa](particle-pools.md) | R10, R122, R123, R268, R338 | Fumaça, faíscas, fogo, estilhaços, marcas de pneu, pétalas e os efeitos dos destroços reaproveitados em anel |
 | [Título sobre uma print](title-print-backdrop.md) | R341 | O fundo 2D da carga para quando a print opaca o cobre; sem os raios girando, o título roda mais rápido com a print do que sem ela |
@@ -41,8 +46,9 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 
 | Técnica | Pedido | Em uma linha |
 | --- | --- | --- |
+| [Memória dos carros](car-memory.md) | R413 | O corpo montado fica, a placa esvazia; rivais correm com os carros da garagem; canvases soltos depois do envio |
 | [Liberar o que sai de uso](release-on-unload.md) | R120, R294 | Circuitos, carros e rivais descartados inteiros; o R294 fechou os vazamentos das `InstancedMesh` e da sombra do rival |
-| [Modelo detalhado sob demanda](hires-on-demand.md) | R120 | O modelo leve sempre carregado, o detalhado só quando pode ser visto |
+| [Modelo detalhado sob demanda](hires-on-demand.md) | R120, R411 | O detalhado só enquanto pode ser visto: a frota inteira nos menus, só os carros da corrida na pista |
 | [Cache de materiais de cel-shading](toon-material-cache.md) | R120 | Uma conversão por material, esquecida quando o material sai |
 | [Música em streaming por blocos](music-streaming.md) | R294 | Blocos de 12 s em vez da música inteira: de 61–66 MB para 14–21 MB |
 | [Música dos menus solta fora dos menus](menu-music-release.md) | R347 | Um rádio de streaming só dos menus, montado sob demanda e solto 0,55 s depois do LET'S RACE: 0 blocos na corrida |
@@ -59,7 +65,7 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 
 | Técnica | Pedido | Em uma linha |
 | --- | --- | --- |
-| [Pré-carga e aquecimento](preload-and-warmup.md) | R196, R293, R299 | NOW LOADING com tudo pronto, todos os shaders usados uma vez, as sobreposições aquecidas por trás da tela opaca e os carros vizinhos da garagem preparados |
+| [Pré-carga e aquecimento](preload-and-warmup.md) | R196, R293, R299, R411, R412, R413 | Carregamento antes do título com imagens e carros prontos, e a largada inteira ensaiada, em 3D e no painel, durante o NOW LOADING |
 | [Pipeline dos modelos dos carros](car-model-pipeline.md) | R70, R112 | Malha simplificada, Draco, texturas WebP e um LOD de 9 mil triângulos por carro |
 
 ## Qualidade de imagem

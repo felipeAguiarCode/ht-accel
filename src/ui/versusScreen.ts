@@ -5,7 +5,7 @@
  * header with the course and rule, a solid chrome VS, and the two driver plates below the cars.
  * Confirm skips the introduction after a second and a half.
  */
-import { faceBox, setFaceExpression } from '../battle/faces';
+import { faceBox } from '../battle/faces';
 
 export interface VersusDriver { id: string; name: string; nick: string; nickJp?: string; level?: string; car: string; power: string; color?: string }
 
@@ -18,7 +18,6 @@ export interface VersusData {
   courseJp: string;
   rule: string;
   ruleJp: string;
-  timeJp?: string;
   distance: string;
   confirmKey: string;
   /** Which side of the frame the rival's car is on, seen from behind (its plate goes under it). */
@@ -126,7 +125,7 @@ export function createVersusScreen(root: HTMLElement): VersusScreen {
       root.classList.toggle('flip', data.rivalSide === 'left');
       const band = document.createElement('div');
       band.className = 'vs-band';
-      band.innerHTML = `<b>${[data.circuitJp, data.courseJp, data.ruleJp, data.timeJp ?? '夜'].map(escape).join('<s>／</s>')}</b>`
+      band.innerHTML = `<b>${[data.circuitJp, data.courseJp, data.ruleJp].map(escape).join('<s>／</s>')}</b>`
         + `<small>${[data.circuit, data.course, data.rule, data.distance].map(escape).join(' · ')}</small>`;
       const mark = document.createElement('div');
       mark.className = 'vs-mark';
@@ -148,8 +147,6 @@ export function createVersusScreen(root: HTMLElement): VersusScreen {
       clock += dt;
       skip?.classList.toggle('on', clock >= VERSUS.skipAfter);
       // Swap the portrait on the beat, with a single opaque face in each frame.
-      if (rivalFace && clock >= VERSUS.signatureAt && !beats.has('signature')) { beats.add('signature'); setFaceExpression(rivalFace, 'signature', false); }
-      if (rivalFace && clock >= VERSUS.grinAt && !beats.has('grin')) { beats.add('grin'); setFaceExpression(rivalFace, 'smug', false); }
       if (clock >= VERSUS.seconds) finish();
     },
     hide() { onDone = null; root.classList.add('hidden'); root.replaceChildren(); },

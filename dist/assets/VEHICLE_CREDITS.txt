@@ -1,91 +1,14 @@
 MIDNIGHT MIAMI DRIFT — Créditos dos veículos
 
-Garagem procedural fornecida pelo mantenedor. Revisão e4f4315abe49704adc812d2bc8615c2c211c5a74
-https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74
-
-Mitsubishi 3000GT MR Z15A • 1999 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/3000gt-z15a
-Lamborghini Countach LP400 • 1974 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/countach-lp400
-Ferrari F40 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/f40
-Nissan Fairlady Z • 1970 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/fairlady-z-s30
-Ferrari Enzo • 2002 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/ferrari-enzo
-Ferrari F50 • 1995 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/ferrari-f50
-Ferrari Testarossa • Monospecchio • 1985 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/ferrari-testarossa
-Subaru Impreza 22B STi • 1998 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/impreza-22b
-Honda Integra Type R DC2 • 1998 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/integra-type-r-dc2
-Lamborghini Veneno • 2013 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/lamborghini-veneno
-Toyota Corolla Levin SR AE85 • 1983 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/levin-ae85
-Mitsubishi GTO Twin Turbo Z16A • 1998 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/mitsubishi-gto-1998
-Nissan 350Z • 2003 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/nissan-350z
-Honda NSX NA1 • 1990 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/nsx-na1
-Plymouth Superbird • 1970 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/plymouth-superbird
-Porsche 917K Salzburg 23 • 1970 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/porsche-917k
-Porsche 911 Turbo (930) • 1988 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/porsche-930
-Mazda RX-7 FC3S • 1990 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/rx7-fc3s
-Mazda RX-7 FD3S • 2001 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/rx7-fd3s
-Nissan Silvia K’s S13 • 1991 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/silvia-s13
-Nissan Skyline GT-R R34 • 2000 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/skyline-r34
-Toyota Supra RZ JZA80 • 1994 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/supra-jza80
-Toyota Supra Mk4 • A80 RZ • 1998 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/supra-mk4-a80
-Toyota MR2 AW11 • 1988 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/toyota-mr2-aw11
-Toyota Sprinter Trueno AE86 • 1983 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/trueno-ae86
-Pagani Zonda F — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/zonda-f
-
-FROTA DE TRÂNSITO
-
-Compacto de trânsito — scailman · CC BY 4.0
-https://sketchfab.com/3d-models/low-poly-small-car-ebe7c5e98a7448b5abb2eaf0cb22b766
-https://creativecommons.org/licenses/by/4.0/
-
-Sedã de trânsito — scailman · CC BY 4.0
-https://sketchfab.com/3d-models/low-poly-sedan-car-aeb2699532b4402e8b75ec8888b800b9
-https://creativecommons.org/licenses/by/4.0/
-
-Furgão de trânsito — AFCM · CC BY 4.0
-https://sketchfab.com/3d-models/van-low-poly-26fbad1f08ce454ba02ec6b0e7587303
-https://creativecommons.org/licenses/by/4.0/
-
-Caminhão-baú de trânsito — Daniel Zhabotinsky · CC BY 4.0
-https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052
-https://creativecommons.org/licenses/by/4.0/
-
-Ambulância de trânsito — Andrew Duong · CC BY 4.0
-https://sketchfab.com/3d-models/2007-baird-c-series-ambulance-fcc1aed5629849e6bc6d01bd1ca3c7e6
-https://creativecommons.org/licenses/by/4.0/
-
-Caminhão madeireiro de trânsito — Daniel Zhabotinsky e Kenney · CC BY 4.0
-https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052
-https://creativecommons.org/licenses/by/4.0/
-
-Projetos locais fornecidos pelo mantenedor
-Toyota Celica GT-Four ST205 • 1994 — _to_import/celica-projeto
-Ford GT • 2005 — _to_import/ford-gt-projeto
-Honda NSX Type S-Zero NA2 • 1997 — _to_import/nsx-projeto
-RUF SCR • 2025 — _to_import/ruf-scr-projeto
-Mitsubishi Starion GSR-VR • 1988 — _to_import/starion-projeto
-Honda S2000 AP1 • 2002 — _to_import/honda-s2000-projeto
-Mazda MX-5 Miata NA • 1990 — _to_import/mazda-mx5-projeto
-RUF CTR Yellowbird • 1987 — _to_import/ruf-ctr-projeto
-Lamborghini Huracán LP 610-4 • 2015 — _to_import/lamborghini-huracan-projeto
-Lamborghini Aventador LP 700-4 • 2012 — _to_import/lamborghini-aventador-projeto — SHA-256 2b048eac1d09c9afb8920bb395ac9ac5464259f108d2168307bd74abe7aa62c2
-Lamborghini Diablo 5.7 • 1991 — _to_import/lamborghini-diablo-projeto — SHA-256 ce71a0ab964d0c3b3704c52e876500c2263e94e76551777eac4932e16a470bfc
-Lamborghini Gallardo LP 560-4 • 2009 — _to_import/lamborghini-gallardo-projeto — SHA-256 ce43554a63b29724901456e6311a9ff91bc919112e3fc2f0cc3c1b30a5370acb
-Lamborghini Murciélago LP 640-4 • 2007 — _to_import/lamborghini-murcielago-projeto — SHA-256 7e60dabd421aa016dd321a3b3849348bd82de1e13ce6c75406d9b47b4f890bb4
-Mitsubishi Eclipse GS-T • 1995 — _to_import/eclipse-1995-projeto — SHA-256 5ee0356f5c681750f57cb055de2d0fc988abef64da76859eab485cff1b62c65d
-Subaru Impreza WRX STI GDB • 2006 — _to_import/impreza-wrx-projeto — SHA-256 0df27182b9af6ea2f5fcae94c07e17aa0c3ed3749ac9e015fc1e812886f4c478
-Mazda RX-7 VeilSide Fortune • 1999 — _to_import/rx7-veilside-projeto — SHA-256 ec95571cf9af5d8bef426725fdd6fba4f0692702b845b375979d6d65bf8ebaaf
-Nissan Skyline GT-R R32 • 1991 — _to_import/skyline-r32-projeto — SHA-256 bf3ff53e415d9c85efd1eee9aef7c6942e9dcdf625a74b928b28a9637ff3038d
-Nissan Skyline GT-R R33 • 1997 — _to_import/skyline-r33-projeto — SHA-256 1ebb6f162747864f74d4f7a5ce94b6d310903505044375bba141f2dd05d1ef39
-Dodge Charger R/T 426 HEMI • 1970 — _to_import/charger-1970-projeto — SHA-256 0ef3bb2abd0a59d63bc9a7e21e97bcbc9306dd48fd4b3afb535682b1e251f59b
-Honda Civic Type R EK9 • 1999 — _to_import/civic-ek9-projeto — SHA-256 6dbcdd5df9199a4d84f11ab0fad2ad9fff25e5a46782a303d957dc148aefaf25
-Volkswagen Fusca 1500 • 1967 — _to_import/fusca-1967-v2-projeto — SHA-256 445eeab2095d7100ae2a982ec495c2e3775ee424afafb9f7b054fbc16fb28bd5
-Fiat Uno Mille Fire Economy • 2010 — _to_import/uno-mille-projeto — SHA-256 208d6d9544c0a4fa18a5d253d3354482d77e80f541b6e68950bb259074412c8e
-
-BMW M3 GTR E46 ? 2001 ? _to_import/bmw-m3-gtr-e46-projeto ? SHA-256 9f434e948648c7028e02f4cc32af1c0f3378a5d03b4337c8fb1a6386bc4179c1
-Alpine Vision GT ? 2015 ? _to_import/CONCEPT_alpine-vision-gt-projeto ? SHA-256 925c6e8210f350adcb6acad04e0be28d79d57a3a4635df4bf7ff5958a6a3f68e
-Mercedes-AMG Vision GT ? 2013 ? _to_import/CONCEPT_mercedes-amg-vision-gt-projeto ? SHA-256 3dbcf2799498abd486e504216780f3ccea90b831b2c5d9f67a1faa6849eae77e
-Jaguar Vision Gran Turismo Coup? ? 2019 ? _to_import/CONCEPT_jaguar-vision-gt-coupe-modelos ? SHA-256 235aef6d89c67eccd294370086e3eb641ca65473524abd02b9be48d0dc15a950
-
-Lamborghini Lambo V12 Vision Gran Turismo - 2019 - _to_import/concept_lambo-v12-vision-gt-projeto - SHA-256 81d58e202c2174663f4d395ca603daa0219d0cfad91c253634864a6dbf33d9da
-Mazda LM55 Vision Gran Turismo - 2014 - _to_import/concept_mazda-lm55-vision-gt-projeto - SHA-256 5dedaab912236cbdacfd4a54609f4bda3f61ff77bb40b94037b3a2504671fc1c
-McLaren Ultimate Vision Gran Turismo - 2017 - _to_import/concept_mclaren-ultimate-vision-gt-projeto - SHA-256 00132d95007581ab8cfaf1cbffc2a31563e286b771f8e88a99d3ac141eac3d21
-Peugeot L750R HYbrid Vision Gran Turismo - 2017 - _to_import/concept_peugeot-l750r-vision-gt-projeto - SHA-256 97a73c8968cd0b8f7e03247230b5d8f0582c71427d705a4d12bf78855a8cf903
+Anthracite — _to_import/anthracite-projeto — SHA-256 2d90e3c01ef98df9ea8ab57e73406d3b7ddaeee1428487b92b3cfdff1d751deb
+Bassline — _to_import/bassline-projeto — SHA-256 188c7e01e0f090d18acd8b7bea686079193c2e6f21728a001dd5d8d8874d4166
+Deora II — _to_import/deora-ii-projeto — SHA-256 89f62f8d52bcf9a8038de64ff4f2d53e504b1df56097c6594158151e7fa58ec0
+RD-02 — _to_import/rd-02-projeto — SHA-256 7b0f9fdd2d4ac4481aa853392f06fdd18d3c6f0ce2bee0a8f7a0cce7b48e8130
+Rivited — _to_import/rivited-projeto — SHA-256 d9182ff849a6e93871293b51bb30440543271edaae472f618acb3aa70d7da24c
+Bone Shaker — _to_import/bone-shaker-projeto — SHA-256 59601ef16dc571ba6dec24f8e53715b33c80591f78019cec2e5501972db79771
+Twin Mill — _to_import/twin-mill-projeto (1) — SHA-256 6d6173e6697ae24658a09e984f30390aff75048acc189e259d05d282825e6d3f
+Celero GT — _to_import/celero-gt — SHA-256 ca121990b7f4654d4f2a1a8e2a39d746a835a7d8c32a4c7bb7de29b74eef0b9d
+Chicane — _to_import/chicane — SHA-256 1a01eef6a76e917f9ed42e9f64b53d2c5c0a3f6ca9296975251d2ff6a03b88b8
+Hollowback — _to_import/hollowback — SHA-256 fa0159ded51cea90756318d127ee0a988ed1c2dc7e933c21261f51fdee93ba41
+Porsche 917-RS AI — _to_import/porsche-917-rsai — SHA-256 94e3f8bf701a2142eccea1d0d9e5c5bf166f9b4f6e82c826881a9e9f11b4d0ca
+Power Rage — _to_import/power-rage — SHA-256 688792b2f1fec3e2f139092886892aa4b9c12fd603557a70f77e0f3e2d19dd82

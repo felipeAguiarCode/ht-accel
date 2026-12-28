@@ -1,0 +1,2049 @@
+{
+  "baseUrl": "assets/audio/",
+  "profiles": {
+    "anthracite": {
+      "rev": "proc-anthracite-rev",
+      "layers": [
+        {
+          "id": "proc-anthracite-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-anthracite-4902",
+          "rpm": 4902
+        },
+        {
+          "id": "proc-anthracite-7740",
+          "rpm": 7740
+        }
+      ]
+    },
+    "anthracite-veil": {
+      "rev": "proc-anthracite-veil-rev",
+      "layers": [
+        {
+          "id": "proc-anthracite-veil-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-anthracite-veil-4902",
+          "rpm": 4902
+        },
+        {
+          "id": "proc-anthracite-veil-7740",
+          "rpm": 7740
+        }
+      ]
+    },
+    "anthracite-solar": {
+      "rev": "proc-anthracite-solar-rev",
+      "layers": [
+        {
+          "id": "proc-anthracite-solar-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-anthracite-solar-4902",
+          "rpm": 4902
+        },
+        {
+          "id": "proc-anthracite-solar-7740",
+          "rpm": 7740
+        }
+      ]
+    },
+    "bassline": {
+      "rev": "proc-bassline-rev",
+      "layers": [
+        {
+          "id": "proc-bassline-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-bassline-4332",
+          "rpm": 4332
+        },
+        {
+          "id": "proc-bassline-6840",
+          "rpm": 6840
+        }
+      ]
+    },
+    "bassline-pulse": {
+      "rev": "proc-bassline-pulse-rev",
+      "layers": [
+        {
+          "id": "proc-bassline-pulse-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-bassline-pulse-4332",
+          "rpm": 4332
+        },
+        {
+          "id": "proc-bassline-pulse-6840",
+          "rpm": 6840
+        }
+      ]
+    },
+    "bassline-apex": {
+      "rev": "proc-bassline-apex-rev",
+      "layers": [
+        {
+          "id": "proc-bassline-apex-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-bassline-apex-4332",
+          "rpm": 4332
+        },
+        {
+          "id": "proc-bassline-apex-6840",
+          "rpm": 6840
+        }
+      ]
+    },
+    "deora-ii": {
+      "rev": "proc-deora-ii-rev",
+      "layers": [
+        {
+          "id": "proc-deora-ii-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-deora-ii-4104",
+          "rpm": 4104
+        },
+        {
+          "id": "proc-deora-ii-6480",
+          "rpm": 6480
+        }
+      ]
+    },
+    "deora-ii-teku": {
+      "rev": "proc-deora-ii-teku-rev",
+      "layers": [
+        {
+          "id": "proc-deora-ii-teku-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-deora-ii-teku-4104",
+          "rpm": 4104
+        },
+        {
+          "id": "proc-deora-ii-teku-6480",
+          "rpm": 6480
+        }
+      ]
+    },
+    "deora-ii-sunset": {
+      "rev": "proc-deora-ii-rev",
+      "layers": [
+        {
+          "id": "proc-deora-ii-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-deora-ii-4104",
+          "rpm": 4104
+        },
+        {
+          "id": "proc-deora-ii-6480",
+          "rpm": 6480
+        }
+      ]
+    },
+    "rd-02": {
+      "rev": "proc-rd-02-rev",
+      "layers": [
+        {
+          "id": "proc-rd-02-4800",
+          "rpm": 1200
+        },
+        {
+          "id": "proc-rd-02-20520",
+          "rpm": 5130
+        },
+        {
+          "id": "proc-rd-02-32400",
+          "rpm": 8100
+        }
+      ]
+    },
+    "rd-02-ion": {
+      "rev": "proc-rd-02-ion-rev",
+      "layers": [
+        {
+          "id": "proc-rd-02-ion-4800",
+          "rpm": 1200
+        },
+        {
+          "id": "proc-rd-02-ion-20520",
+          "rpm": 5130
+        },
+        {
+          "id": "proc-rd-02-ion-32400",
+          "rpm": 8100
+        }
+      ]
+    },
+    "rd-02-ember": {
+      "rev": "proc-rd-02-ember-rev",
+      "layers": [
+        {
+          "id": "proc-rd-02-ember-4800",
+          "rpm": 1200
+        },
+        {
+          "id": "proc-rd-02-ember-20520",
+          "rpm": 5130
+        },
+        {
+          "id": "proc-rd-02-ember-32400",
+          "rpm": 8100
+        }
+      ]
+    },
+    "rivited": {
+      "rev": "proc-rivited-rev",
+      "layers": [
+        {
+          "id": "proc-rivited-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-rivited-4104",
+          "rpm": 4104
+        },
+        {
+          "id": "proc-rivited-6480",
+          "rpm": 6480
+        }
+      ]
+    },
+    "rivited-inferno": {
+      "rev": "proc-rivited-inferno-rev",
+      "layers": [
+        {
+          "id": "proc-rivited-inferno-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-rivited-inferno-4104",
+          "rpm": 4104
+        },
+        {
+          "id": "proc-rivited-inferno-6480",
+          "rpm": 6480
+        }
+      ]
+    },
+    "rivited-glacier": {
+      "rev": "proc-rivited-glacier-rev",
+      "layers": [
+        {
+          "id": "proc-rivited-glacier-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-rivited-glacier-4104",
+          "rpm": 4104
+        },
+        {
+          "id": "proc-rivited-glacier-6480",
+          "rpm": 6480
+        }
+      ]
+    },
+    "bone-shaker": {
+      "rev": "proc-bone-shaker-rev",
+      "layers": [
+        {
+          "id": "proc-bone-shaker-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-bone-shaker-4104",
+          "rpm": 4104
+        },
+        {
+          "id": "proc-bone-shaker-6480",
+          "rpm": 6480
+        }
+      ]
+    },
+    "bone-shaker-maniacs": {
+      "rev": "proc-bone-shaker-maniacs-rev",
+      "layers": [
+        {
+          "id": "proc-bone-shaker-maniacs-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-bone-shaker-maniacs-4104",
+          "rpm": 4104
+        },
+        {
+          "id": "proc-bone-shaker-maniacs-6480",
+          "rpm": 6480
+        }
+      ]
+    },
+    "bone-shaker-teku": {
+      "rev": "proc-bone-shaker-teku-rev",
+      "layers": [
+        {
+          "id": "proc-bone-shaker-teku-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-bone-shaker-teku-4104",
+          "rpm": 4104
+        },
+        {
+          "id": "proc-bone-shaker-teku-6480",
+          "rpm": 6480
+        }
+      ]
+    },
+    "twin-mill": {
+      "rev": "proc-twin-mill-rev",
+      "layers": [
+        {
+          "id": "proc-twin-mill-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-twin-mill-3705",
+          "rpm": 3705
+        },
+        {
+          "id": "proc-twin-mill-5850",
+          "rpm": 5850
+        }
+      ]
+    },
+    "twin-mill-teku": {
+      "rev": "proc-twin-mill-teku-rev",
+      "layers": [
+        {
+          "id": "proc-twin-mill-teku-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-twin-mill-teku-3705",
+          "rpm": 3705
+        },
+        {
+          "id": "proc-twin-mill-teku-5850",
+          "rpm": 5850
+        }
+      ]
+    },
+    "twin-mill-metal": {
+      "rev": "proc-twin-mill-metal-rev",
+      "layers": [
+        {
+          "id": "proc-twin-mill-metal-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-twin-mill-metal-3705",
+          "rpm": 3705
+        },
+        {
+          "id": "proc-twin-mill-metal-5850",
+          "rpm": 5850
+        }
+      ]
+    },
+    "celero-gt": {
+      "rev": "proc-celero-gt-rev",
+      "layers": [
+        {
+          "id": "proc-celero-gt-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-celero-gt-4788",
+          "rpm": 4788
+        },
+        {
+          "id": "proc-celero-gt-7560",
+          "rpm": 7560
+        }
+      ]
+    },
+    "celero-gt-teku": {
+      "rev": "proc-celero-gt-teku-rev",
+      "layers": [
+        {
+          "id": "proc-celero-gt-teku-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-celero-gt-teku-4788",
+          "rpm": 4788
+        },
+        {
+          "id": "proc-celero-gt-teku-7560",
+          "rpm": 7560
+        }
+      ]
+    },
+    "celero-gt-apex": {
+      "rev": "proc-celero-gt-apex-rev",
+      "layers": [
+        {
+          "id": "proc-celero-gt-apex-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-celero-gt-apex-4788",
+          "rpm": 4788
+        },
+        {
+          "id": "proc-celero-gt-apex-7560",
+          "rpm": 7560
+        }
+      ]
+    },
+    "chicane": {
+      "rev": "proc-chicane-rev",
+      "layers": [
+        {
+          "id": "proc-chicane-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-chicane-4560",
+          "rpm": 4560
+        },
+        {
+          "id": "proc-chicane-7200",
+          "rpm": 7200
+        }
+      ]
+    },
+    "chicane-team": {
+      "rev": "proc-chicane-team-rev",
+      "layers": [
+        {
+          "id": "proc-chicane-team-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-chicane-team-4560",
+          "rpm": 4560
+        },
+        {
+          "id": "proc-chicane-team-7200",
+          "rpm": 7200
+        }
+      ]
+    },
+    "chicane-sakura": {
+      "rev": "proc-chicane-sakura-rev",
+      "layers": [
+        {
+          "id": "proc-chicane-sakura-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-chicane-sakura-4560",
+          "rpm": 4560
+        },
+        {
+          "id": "proc-chicane-sakura-7200",
+          "rpm": 7200
+        }
+      ]
+    },
+    "hollowback": {
+      "rev": "proc-hollowback-rev",
+      "layers": [
+        {
+          "id": "proc-hollowback-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-hollowback-4560",
+          "rpm": 4560
+        },
+        {
+          "id": "proc-hollowback-7200",
+          "rpm": 7200
+        }
+      ]
+    },
+    "hollowback-pulse": {
+      "rev": "proc-hollowback-pulse-rev",
+      "layers": [
+        {
+          "id": "proc-hollowback-pulse-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-hollowback-pulse-4560",
+          "rpm": 4560
+        },
+        {
+          "id": "proc-hollowback-pulse-7200",
+          "rpm": 7200
+        }
+      ]
+    },
+    "hollowback-rally": {
+      "rev": "proc-hollowback-rally-rev",
+      "layers": [
+        {
+          "id": "proc-hollowback-rally-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-hollowback-rally-4560",
+          "rpm": 4560
+        },
+        {
+          "id": "proc-hollowback-rally-7200",
+          "rpm": 7200
+        }
+      ]
+    },
+    "porsche-917-rsai": {
+      "rev": "proc-porsche-917-rsai-rev",
+      "layers": [
+        {
+          "id": "proc-porsche-917-rsai-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-porsche-917-rsai-4788",
+          "rpm": 4788
+        },
+        {
+          "id": "proc-porsche-917-rsai-7560",
+          "rpm": 7560
+        }
+      ]
+    },
+    "porsche-917-rsai-gulf": {
+      "rev": "proc-porsche-917-rsai-gulf-rev",
+      "layers": [
+        {
+          "id": "proc-porsche-917-rsai-gulf-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-porsche-917-rsai-gulf-4788",
+          "rpm": 4788
+        },
+        {
+          "id": "proc-porsche-917-rsai-gulf-7560",
+          "rpm": 7560
+        }
+      ]
+    },
+    "porsche-917-rsai-hippie": {
+      "rev": "proc-porsche-917-rsai-hippie-rev",
+      "layers": [
+        {
+          "id": "proc-porsche-917-rsai-hippie-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-porsche-917-rsai-hippie-4788",
+          "rpm": 4788
+        },
+        {
+          "id": "proc-porsche-917-rsai-hippie-7560",
+          "rpm": 7560
+        }
+      ]
+    },
+    "power-rage": {
+      "rev": "proc-power-rage-rev",
+      "layers": [
+        {
+          "id": "proc-power-rage-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-power-rage-5130",
+          "rpm": 5130
+        },
+        {
+          "id": "proc-power-rage-8100",
+          "rpm": 8100
+        }
+      ]
+    },
+    "power-rage-pulse": {
+      "rev": "proc-power-rage-pulse-rev",
+      "layers": [
+        {
+          "id": "proc-power-rage-pulse-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-power-rage-pulse-5130",
+          "rpm": 5130
+        },
+        {
+          "id": "proc-power-rage-pulse-8100",
+          "rpm": 8100
+        }
+      ]
+    },
+    "power-rage-carbon": {
+      "rev": "proc-power-rage-carbon-rev",
+      "layers": [
+        {
+          "id": "proc-power-rage-carbon-1100",
+          "rpm": 1100
+        },
+        {
+          "id": "proc-power-rage-carbon-5130",
+          "rpm": 5130
+        },
+        {
+          "id": "proc-power-rage-carbon-8100",
+          "rpm": 8100
+        }
+      ]
+    }
+  },
+  "files": [
+    {
+      "id": "proc-anthracite-1100",
+      "file": "engine/procedural/proc-anthracite-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-4902",
+      "file": "engine/procedural/proc-anthracite-4902.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-7740",
+      "file": "engine/procedural/proc-anthracite-7740.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-rev",
+      "file": "engine/procedural/proc-anthracite-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-veil-1100",
+      "file": "engine/procedural/proc-anthracite-veil-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-veil-4902",
+      "file": "engine/procedural/proc-anthracite-veil-4902.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-veil-7740",
+      "file": "engine/procedural/proc-anthracite-veil-7740.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-veil-rev",
+      "file": "engine/procedural/proc-anthracite-veil-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-solar-1100",
+      "file": "engine/procedural/proc-anthracite-solar-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-solar-4902",
+      "file": "engine/procedural/proc-anthracite-solar-4902.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-solar-7740",
+      "file": "engine/procedural/proc-anthracite-solar-7740.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-anthracite-solar-rev",
+      "file": "engine/procedural/proc-anthracite-solar-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-1100",
+      "file": "engine/procedural/proc-bassline-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-4332",
+      "file": "engine/procedural/proc-bassline-4332.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-6840",
+      "file": "engine/procedural/proc-bassline-6840.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-rev",
+      "file": "engine/procedural/proc-bassline-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 2.38,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-pulse-1100",
+      "file": "engine/procedural/proc-bassline-pulse-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-pulse-4332",
+      "file": "engine/procedural/proc-bassline-pulse-4332.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-pulse-6840",
+      "file": "engine/procedural/proc-bassline-pulse-6840.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-pulse-rev",
+      "file": "engine/procedural/proc-bassline-pulse-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 2.38,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-apex-1100",
+      "file": "engine/procedural/proc-bassline-apex-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-apex-4332",
+      "file": "engine/procedural/proc-bassline-apex-4332.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-apex-6840",
+      "file": "engine/procedural/proc-bassline-apex-6840.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bassline-apex-rev",
+      "file": "engine/procedural/proc-bassline-apex-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 2.38,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-deora-ii-1100",
+      "file": "engine/procedural/proc-deora-ii-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-deora-ii-4104",
+      "file": "engine/procedural/proc-deora-ii-4104.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-deora-ii-6480",
+      "file": "engine/procedural/proc-deora-ii-6480.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-deora-ii-rev",
+      "file": "engine/procedural/proc-deora-ii-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 2.38,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-deora-ii-teku-1100",
+      "file": "engine/procedural/proc-deora-ii-teku-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-deora-ii-teku-4104",
+      "file": "engine/procedural/proc-deora-ii-teku-4104.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-deora-ii-teku-6480",
+      "file": "engine/procedural/proc-deora-ii-teku-6480.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-deora-ii-teku-rev",
+      "file": "engine/procedural/proc-deora-ii-teku-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 2.38,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-4800",
+      "file": "engine/procedural/proc-rd-02-4800.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-20520",
+      "file": "engine/procedural/proc-rd-02-20520.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-32400",
+      "file": "engine/procedural/proc-rd-02-32400.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-rev",
+      "file": "engine/procedural/proc-rd-02-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-ion-4800",
+      "file": "engine/procedural/proc-rd-02-ion-4800.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-ion-20520",
+      "file": "engine/procedural/proc-rd-02-ion-20520.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-ion-32400",
+      "file": "engine/procedural/proc-rd-02-ion-32400.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-ion-rev",
+      "file": "engine/procedural/proc-rd-02-ion-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-ember-4800",
+      "file": "engine/procedural/proc-rd-02-ember-4800.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-ember-20520",
+      "file": "engine/procedural/proc-rd-02-ember-20520.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-ember-32400",
+      "file": "engine/procedural/proc-rd-02-ember-32400.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rd-02-ember-rev",
+      "file": "engine/procedural/proc-rd-02-ember-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-1100",
+      "file": "engine/procedural/proc-rivited-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-4104",
+      "file": "engine/procedural/proc-rivited-4104.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-6480",
+      "file": "engine/procedural/proc-rivited-6480.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-rev",
+      "file": "engine/procedural/proc-rivited-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 2.38,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-inferno-1100",
+      "file": "engine/procedural/proc-rivited-inferno-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-inferno-4104",
+      "file": "engine/procedural/proc-rivited-inferno-4104.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-inferno-6480",
+      "file": "engine/procedural/proc-rivited-inferno-6480.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-inferno-rev",
+      "file": "engine/procedural/proc-rivited-inferno-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 2.38,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-glacier-1100",
+      "file": "engine/procedural/proc-rivited-glacier-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-glacier-4104",
+      "file": "engine/procedural/proc-rivited-glacier-4104.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-glacier-6480",
+      "file": "engine/procedural/proc-rivited-glacier-6480.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-rivited-glacier-rev",
+      "file": "engine/procedural/proc-rivited-glacier-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 2.38,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "bassline-radio-teku",
+      "file": "engine/procedural/bassline-radio-teku.ogg",
+      "role": "music",
+      "loop": true,
+      "duration": 15.238095238095237,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "bassline-radio-pulse",
+      "file": "engine/procedural/bassline-radio-pulse.ogg",
+      "role": "music",
+      "loop": true,
+      "duration": 16.842105263157894,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "bassline-radio-apex",
+      "file": "engine/procedural/bassline-radio-apex.ogg",
+      "role": "music",
+      "loop": true,
+      "duration": 12.307692307692308,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-1100",
+      "file": "engine/procedural/proc-bone-shaker-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-4104",
+      "file": "engine/procedural/proc-bone-shaker-4104.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-6480",
+      "file": "engine/procedural/proc-bone-shaker-6480.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-rev",
+      "file": "engine/procedural/proc-bone-shaker-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-maniacs-1100",
+      "file": "engine/procedural/proc-bone-shaker-maniacs-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-maniacs-4104",
+      "file": "engine/procedural/proc-bone-shaker-maniacs-4104.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-maniacs-6480",
+      "file": "engine/procedural/proc-bone-shaker-maniacs-6480.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-maniacs-rev",
+      "file": "engine/procedural/proc-bone-shaker-maniacs-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-teku-1100",
+      "file": "engine/procedural/proc-bone-shaker-teku-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-teku-4104",
+      "file": "engine/procedural/proc-bone-shaker-teku-4104.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-teku-6480",
+      "file": "engine/procedural/proc-bone-shaker-teku-6480.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-bone-shaker-teku-rev",
+      "file": "engine/procedural/proc-bone-shaker-teku-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-1100",
+      "file": "engine/procedural/proc-twin-mill-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-3705",
+      "file": "engine/procedural/proc-twin-mill-3705.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-5850",
+      "file": "engine/procedural/proc-twin-mill-5850.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-rev",
+      "file": "engine/procedural/proc-twin-mill-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-teku-1100",
+      "file": "engine/procedural/proc-twin-mill-teku-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-teku-3705",
+      "file": "engine/procedural/proc-twin-mill-teku-3705.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-teku-5850",
+      "file": "engine/procedural/proc-twin-mill-teku-5850.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-teku-rev",
+      "file": "engine/procedural/proc-twin-mill-teku-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-metal-1100",
+      "file": "engine/procedural/proc-twin-mill-metal-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-metal-3705",
+      "file": "engine/procedural/proc-twin-mill-metal-3705.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-metal-5850",
+      "file": "engine/procedural/proc-twin-mill-metal-5850.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-twin-mill-metal-rev",
+      "file": "engine/procedural/proc-twin-mill-metal-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-1100",
+      "file": "engine/procedural/proc-celero-gt-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-4788",
+      "file": "engine/procedural/proc-celero-gt-4788.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-7560",
+      "file": "engine/procedural/proc-celero-gt-7560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-rev",
+      "file": "engine/procedural/proc-celero-gt-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-teku-1100",
+      "file": "engine/procedural/proc-celero-gt-teku-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-teku-4788",
+      "file": "engine/procedural/proc-celero-gt-teku-4788.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-teku-7560",
+      "file": "engine/procedural/proc-celero-gt-teku-7560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-teku-rev",
+      "file": "engine/procedural/proc-celero-gt-teku-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-apex-1100",
+      "file": "engine/procedural/proc-celero-gt-apex-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-apex-4788",
+      "file": "engine/procedural/proc-celero-gt-apex-4788.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-apex-7560",
+      "file": "engine/procedural/proc-celero-gt-apex-7560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-celero-gt-apex-rev",
+      "file": "engine/procedural/proc-celero-gt-apex-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-1100",
+      "file": "engine/procedural/proc-chicane-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-4560",
+      "file": "engine/procedural/proc-chicane-4560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-7200",
+      "file": "engine/procedural/proc-chicane-7200.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-rev",
+      "file": "engine/procedural/proc-chicane-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-team-1100",
+      "file": "engine/procedural/proc-chicane-team-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-team-4560",
+      "file": "engine/procedural/proc-chicane-team-4560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-team-7200",
+      "file": "engine/procedural/proc-chicane-team-7200.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-team-rev",
+      "file": "engine/procedural/proc-chicane-team-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-sakura-1100",
+      "file": "engine/procedural/proc-chicane-sakura-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-sakura-4560",
+      "file": "engine/procedural/proc-chicane-sakura-4560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-sakura-7200",
+      "file": "engine/procedural/proc-chicane-sakura-7200.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-chicane-sakura-rev",
+      "file": "engine/procedural/proc-chicane-sakura-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-1100",
+      "file": "engine/procedural/proc-hollowback-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-4560",
+      "file": "engine/procedural/proc-hollowback-4560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-7200",
+      "file": "engine/procedural/proc-hollowback-7200.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-rev",
+      "file": "engine/procedural/proc-hollowback-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-pulse-1100",
+      "file": "engine/procedural/proc-hollowback-pulse-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-pulse-4560",
+      "file": "engine/procedural/proc-hollowback-pulse-4560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-pulse-7200",
+      "file": "engine/procedural/proc-hollowback-pulse-7200.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-pulse-rev",
+      "file": "engine/procedural/proc-hollowback-pulse-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-rally-1100",
+      "file": "engine/procedural/proc-hollowback-rally-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-rally-4560",
+      "file": "engine/procedural/proc-hollowback-rally-4560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-rally-7200",
+      "file": "engine/procedural/proc-hollowback-rally-7200.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-hollowback-rally-rev",
+      "file": "engine/procedural/proc-hollowback-rally-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-1100",
+      "file": "engine/procedural/proc-porsche-917-rsai-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-4788",
+      "file": "engine/procedural/proc-porsche-917-rsai-4788.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-7560",
+      "file": "engine/procedural/proc-porsche-917-rsai-7560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-rev",
+      "file": "engine/procedural/proc-porsche-917-rsai-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-gulf-1100",
+      "file": "engine/procedural/proc-porsche-917-rsai-gulf-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-gulf-4788",
+      "file": "engine/procedural/proc-porsche-917-rsai-gulf-4788.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-gulf-7560",
+      "file": "engine/procedural/proc-porsche-917-rsai-gulf-7560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-gulf-rev",
+      "file": "engine/procedural/proc-porsche-917-rsai-gulf-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-hippie-1100",
+      "file": "engine/procedural/proc-porsche-917-rsai-hippie-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-hippie-4788",
+      "file": "engine/procedural/proc-porsche-917-rsai-hippie-4788.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-hippie-7560",
+      "file": "engine/procedural/proc-porsche-917-rsai-hippie-7560.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-porsche-917-rsai-hippie-rev",
+      "file": "engine/procedural/proc-porsche-917-rsai-hippie-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-1100",
+      "file": "engine/procedural/proc-power-rage-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-5130",
+      "file": "engine/procedural/proc-power-rage-5130.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-8100",
+      "file": "engine/procedural/proc-power-rage-8100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-rev",
+      "file": "engine/procedural/proc-power-rage-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-pulse-1100",
+      "file": "engine/procedural/proc-power-rage-pulse-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-pulse-5130",
+      "file": "engine/procedural/proc-power-rage-pulse-5130.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-pulse-8100",
+      "file": "engine/procedural/proc-power-rage-pulse-8100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-pulse-rev",
+      "file": "engine/procedural/proc-power-rage-pulse-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-carbon-1100",
+      "file": "engine/procedural/proc-power-rage-carbon-1100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-carbon-5130",
+      "file": "engine/procedural/proc-power-rage-carbon-5130.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-carbon-8100",
+      "file": "engine/procedural/proc-power-rage-carbon-8100.ogg",
+      "role": "engine",
+      "loop": true,
+      "duration": 1,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    },
+    {
+      "id": "proc-power-rage-carbon-rev",
+      "file": "engine/procedural/proc-power-rage-carbon-rev.ogg",
+      "role": "ui-rev",
+      "loop": false,
+      "duration": 5,
+      "gainDb": 0,
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "credit": "Pacotes autorais da garagem"
+    }
+  ]
+}

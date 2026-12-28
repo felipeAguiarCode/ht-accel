@@ -563,3 +563,49 @@ São até 2.400 pétalas deitadas no asfalto numa janela de 30 m atrás a 150 m 
 - [x] Três faixas lado a lado e pelo menos 10 km de traçado físico em cada circuito do Point-to-Point. Conferir o marcador do rival e o céu em corrida.
 
 **Como ficou:** Os treze percursos completos têm de três a seis faixas. Tsukimi percorre 10,4 km no duelo e a Hanshin segue até Kujō, totalizando 12,881 km. O céu usa luz direcional nas nuvens e névoa baixa. O marcador do rival combina R, reflexo animado e seta dourada. A câmera e as sondas conferiram as vias reformadas.
+
+## R402 · 2026-12-27 11:39 · ✅ Feito
+
+> https://youtu.be/iduVyPmzb_E?is=lO1VSiYGnnT7w7po
+>
+> Análise quadro a quadro e veja como são as pistas, guardrails e checkpoints 
+>
+> Adaptar ao nosso jogo, lembre se de tudo ser procedural
+
+**Critérios de aceite:**
+- [x] Estudo quadro a quadro do vídeo: superfície e perfil da pista, guard-rails e checkpoints, com medidas
+- [x] Pista, guard-rails e checkpoints do jogo adaptados a esse estilo, com desenho próprio
+- [x] Tudo gerado por código (geometria e texturas procedurais), sem imagem ou modelo de terceiros
+- [x] Varredura de superfície e espaço livre das pistas aprovada (rosso-validate-track), sem perda de FPS
+
+**Como ficou:** Pistas, guard-rails, placas de curva e checkpoints refeitos nos cinco circuitos a partir do estudo quadro a quadro do vídeo. Tudo gerado por código em `src/procedural/orangeTrack/`, com desenho próprio.
+
+- Pista de plástico em peças coloridas de cerca de 76 m, com emendas, riscos finos e discos azuis.
+- Guard-rail que sobe em curva da própria pista, com traços de luz e faixa amarela e preta em algumas curvas. A linha de contato do carro não mudou.
+- Placas de quatro setas verdes que piscam a cada 0,6 s.
+- Checkpoint com torre de um lado, placa acesa e chamas; largada e chegada com pórtico de duas torres.
+
+As setas verdes de impulso do vídeo ficaram de fora, porque mudariam a corrida. Fotos dos menus, do carregamento e vídeo do título refeitos com a pista nova.
+
+Também corrigido um defeito antigo: o contorno de tinta marcava faixas escuras no chão ao longe. Sobra um pouco de pontilhado na crista das subidas.
+
+Varredura de superfície e espaço livre: 57.836 sondagens, 0 achados. Trechos pilotados em três circuitos sem batida. O quadro ficou de 0 a 0,6 ms mais caro (6,2 a 7,9 ms antes; 6,4 a 8,4 depois, em Ultra 1920 × 1080), na metade dos 16,7 ms de 60 FPS, com 7 a 29 chamadas de desenho a menos.
+
+Nota técnica: `.docs/technical/moulded-track-shader.md`. Testes: `tests/toy-track.test.ts` (4 novos); `npm test` 525/525.
+
+## R403 · 2026-12-27 13:36 · ✅ Feito
+
+> Crie 3 novas pistas completas, de reinos diferentes e use essas imagens como referência , tudo procedural, se precisar coisas novas geradas procedural gere
+>
+> (Três imagens anexas: 1) Deora II numa pista laranja em meio a selva densa, paredões de rocha e cachoeiras, com uma pista azul descendo junto à queda d'água; 2) complexo de pistas laranja entrelaçadas acima das nuvens, com looping alto, treliças metálicas brancas, arco branco gigante, balões e um pico rochoso; 3) descida íngreme à noite por um cânion de rocha escura, com paredes e ponte de gelo iluminadas de azul e lava acesa no fundo.)
+
+**Critérios de aceite:**
+- [x] Três circuitos novos, cada um de um reino diferente e reconhecível pela imagem de referência: selva com cachoeiras, estádio nas nuvens, cânion de gelo e lava à noite
+- [x] Cada pista completa: traçado próprio com subidas, descidas e curvas peraltadas, trechos com nome, checkpoints, largada, chegada, cenário, céu e luz próprios
+- [x] Aparecem no CIRCUIT SELECT com cartão, mapa e fotos, e correm nos modos de corrida do jogo
+- [x] Tudo gerado por código (geometria, texturas, água, gelo, nuvens, vegetação), sem imagem, modelo ou logotipo de terceiros
+- [x] Varredura de superfície e espaço livre aprovada nas três (rosso-validate-track), capturas de elevação e cenário conferidas, FPS comparável ao dos circuitos atuais
+
+**Como ficou:** Três circuitos ponto a ponto, todos por código: Reino da Selva (12.480 m), Reino das Nuvens (11.920 m) e Reino do Gelo (10.560 m), cada um com quatro trechos, cenário, céu, relógios, fotos de cartão e de carregamento. Peças novas em `src/procedural/kingdoms/`; nenhuma imagem de referência entrou no jogo. Os loopings são cenário: o modelo de pista não permite dirigir de cabeça para baixo.
+
+Varredura de superfície e espaço livre dos oito circuitos: 68.273 sondagens, 0 achados. Capturas de elevação e de posicionamento do cenário conferidas. Memória estável em três voltas por cinco circuitos. Testes: `tests/kingdoms.test.ts` (5). Detalhes em `docs/verification.md`, R403.

@@ -8,6 +8,7 @@ interface Optics {
   exhaust: readonly CarPoint[];
   exhaustBySkin?: Readonly<Record<string, readonly CarPoint[]>>;
   exhaustYawBySkin?: Readonly<Record<string, number>>;
+  exhaustDirections?: readonly CarPoint[];
   cover?: string;
   popup?: { node: string; lens: CarPoint; nativeFlare?: boolean };
 }
@@ -26,7 +27,29 @@ const amgPipes = [.155, .477].flatMap(z => [1, -1].flatMap(row =>
   pair(2.408 - .054 * (z / .688) ** 2, .614 + .051 * row, z)));
 const v12VisionPipes = [...pair(2.136, .34, .377), ...pair(2.145, .292, .297), ...pair(2.127, .292, .457)];
 
+// The headers exit on both sides. Match their mouth and angle in the authoring space.
+const boneShakerPipes = Array.from({ length: 4 }, (_, port) => pair(-1.0891 + .182 * port, .4452, .86857)).flat();
+const twinMillPipes = Array.from({ length: 4 }, (_, port) =>
+  pair(.410 + .139 * port, .245 + .067 * port, 1.103)).flat();
+const hollowbackPipes = Array.from({ length: 4 }, (_, port) => pair(.3763 + .139 * port, .224, 1.2081)).flat();
+const sideDirections = (x: number, y: number, z: number) => Array.from({ length: 4 }, () => pair(x, y, z)).flat();
+
 export const PROCEDURAL_OPTICS: Record<string, Optics> = {
+  anthracite: { ...optics([-2.386, .583, .61], [[2.295, .785, .56]], pair(2.409, .405, .32)), high: [-2.407, .56, .34] },
+  bassline: { ...optics([-2.417, .686, .719], [[2.589, .733, .62]], pair(2.659, .301, .532)), high: [-2.429, .61, .719] },
+  'bone-shaker': { ...optics([-2.045, .542, .504], [[1.97, .514, .505]], boneShakerPipes),
+    exhaustDirections: sideDirections(.00815, .54103, .84096) },
+  'deora-ii': { ...optics([-2.057, .821, 1.054], [[2.365, .663, .658]], [...pair(2.456, .252, .15), ...pair(2.443, .252, .45)]), high: [-2.195, .836, .902] },
+  'rd-02': optics([-2.25, .476, .828], [[2.052, .739, 0]], pair(2.102, .531, .28)),
+  rivited: { ...optics([-2.413, .565, .754], [[2.506, .685, .62]], pair(2.727, .691, .104)), high: [-2.545, .287, .115] },
+  'twin-mill': { ...optics([-2.4529, .3242, .6259], [[2.57, .606, .503], [2.545, .673, .777]], twinMillPipes),
+    high: [-2.428, .3496, .7633], exhaustDirections: sideDirections(.726, .229, .648) },
+  'celero-gt': { ...optics([-1.905, .669, .717], [[2.202, .476, .379], [2.124, .493, .666]], pair(2.238, .26, .354)), high: [-1.692, .803, .856] },
+  chicane: { ...optics([-2.325, .501, .661], [[2.273, .798, .676]], pair(2.319, .273, .516)), high: [-2.308, .542, .648] },
+  hollowback: { ...optics([-2.382, .64, .832], [[2.309, .807, .379], [2.308, .8, .59], [2.297, .793, .801]], hollowbackPipes),
+    high: [-2.412, .642, .603], exhaustDirections: sideDirections(.438, 0, .899) },
+  'porsche-917-rsai': { ...optics([-2.301, .185, .792], [[2.366, .355, .18], [2.362, .357, .45]], pair(2.38, .221, .22)), high: [-2.335, .185, .632] },
+  'power-rage': { ...optics([-2.304, .676, .76], [[2.273, .798, .676]], pair(2.319, .273, .516)), high: [-2.324, .669, .631] },
   'bmw-m3-gtr-e46': {
     ...optics([-2.057, .621, .625], [[2.143, .684, .73], [2.173, .684, .445]],
       [...pair(2.246, .158, .282), ...pair(2.246, .158, .376)]),

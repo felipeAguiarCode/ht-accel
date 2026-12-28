@@ -1,17 +1,13 @@
 /**
- * The menus' song (R347): an original eurobeat of the project's generator in its select style (a character-select
- * feel: jazz-funk piano, brass, a sing-along hook), pre-rendered like the radio's songs by
- * `npm run music -- --menu` (development/audio-studio/eurobeat/render-music.mjs, MENU_SONG in playlist.ts) into
- * dist/assets/audio/music/ with its own manifest (menu.json). It plays on the music bus (SOM and the MÚSICA volume)
- * from the title to the setup, streamed in pieces by a radio of its own (src/audio/music.ts, one song that loops from
- * its riff), and goes away when the menus are left, so a race never holds its decoded pieces.
+ * The music from the title to the transmission menu uses its own rock playlist and the shared music bus.
+ * Its decoded pieces are released when the player enters a race.
  *
  * Starting a race fades the menu song through a lowpass before releasing its radio.
  * Returning to the menus restarts the song.
  */
 import { createEurobeatRadio, type EurobeatRadio } from './music';
 
-export const MENU_MANIFEST_URL = 'assets/audio/music/menu.json';
+export const MENU_MANIFEST_URL = 'assets/audio/music/rock-menu.json';
 
 /**
  * The start-of-race cut: `dive` s from full to silence, the lowpass falling from

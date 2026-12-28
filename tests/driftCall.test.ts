@@ -72,12 +72,11 @@ test('R202: the louder lines only come in a very long drift; every word has its 
       if (shown.call.king) { assert.ok(shown.driftTime >= DRIFT_CALL.kingAt); continue; }
       assert.equal(shown.call.strong, shown.driftTime >= DRIFT_CALL.strongAt);
       const pool = shown.call.strong ? DRIFT_CALL_WORDS.strong : DRIFT_CALL_WORDS.normal;
-      assert.ok(pool.some(word => word.text === shown.call.text && word.jp === shown.call.jp));
+      assert.ok(pool.some(word => word.text === shown.call.text));
     }
   }
   for (const word of [...DRIFT_CALL_WORDS.normal, ...DRIFT_CALL_WORDS.strong, ...DRIFT_CALL_WORDS.king]) {
     assert.ok(word.text.length > 0 && word.text === word.text.toUpperCase());
-    assert.match(word.jp, /[぀-ヿ一-鿿]/);
   }
 });
 
@@ -101,7 +100,6 @@ test('R353: a much bigger repertoire, every line original-looking, uppercase, wi
   for (const word of all) assert.ok(word.text.length <= 24, `${word.text}: too long for a call`);
   // R354: LET'S GO! took YOU ARE THE DRIFT KING!'s place; the drift king lives in the skill chain box now.
   assert.equal(LETS_GO.text, "LET'S GO!");
-  assert.equal(LETS_GO.jp, 'レッツゴー!');
   assert.equal(DRIFT_CALL_WORDS.king[0], LETS_GO);
   assert.ok(!all.some(word => /DRIFT KING/.test(word.text)), 'YOU ARE THE DRIFT KING! is not a side call any more');
   assert.ok(DRIFT_CALL.kingAt >= DRIFT_CALL.strongAt && DRIFT_CALL.kingLife > DRIFT_CALL.life);
@@ -119,7 +117,7 @@ test('R353: the drift that reaches ×5 always gets one king\'s line; the first o
     for (const item of crowned) {
       assert.ok(item.driftTime >= DRIFT_CALL.kingAt);
       assert.equal(item.call.tone, 'king');
-      assert.ok(DRIFT_CALL_WORDS.king.some(word => word.text === item.call.text && word.jp === item.call.jp));
+      assert.ok(DRIFT_CALL_WORDS.king.some(word => word.text === item.call.text));
     }
     assert.equal(crowned[0].call.text, LETS_GO.text, `seed ${seed}: the first king's line`);
     crowned.slice(1).forEach(item => kings.add(item.call.text));

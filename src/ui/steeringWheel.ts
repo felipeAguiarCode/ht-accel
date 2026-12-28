@@ -209,6 +209,6 @@ export function pedalHtml(kind: 'brake' | 'accel'): string {
       ${mount}
       <g class="cp-press"><path class="cp-plate" fill="url(#cp-metal-${kind})" d="${plate(0)}"/><path class="cp-rubber" d="${plate(4)}"/>${ribs}${screws}</g>
     </svg>
-    <span class="cab-pedal-cap"><kbd data-r="${kind}Key"></kbd><b>${accel ? 'ACCEL' : 'BRAKE'}</b><em>${accel ? '決定' : '戻る'}</em></span>
+    <span class="cab-pedal-cap"><kbd data-r="${kind}Key"></kbd><b>${accel ? 'ACCEL' : 'BRAKE'}</b></span>
   </div>`;
 }

@@ -1,29 +1,23 @@
 /**
  * Arcade cabinet sounds, composed for Midnight Miami Drift (original, synthesized in Web Audio): tuned menu blips,
- * FM bells and analog synth-brass stabs in the style of late-90s/2000s Japanese racing cabinets — coin, cursor,
+ * FM bells and analog synth-brass stabs in the style of late-90s/2000s Japanese racing cabinets — cursor,
  * confirm, countdown, checkpoint fanfare, GOAL fanfare, TIME UP, rank-up and drift skill-chain stingers.
- * CC0 UI clicks and finish jingles (Kenney / MintoDog) are layered quietly underneath when decoded; the coin drop
- * is a CC0 recording (Krokulator) with the cabinet's credit chime; a coin that buys credits (R346) ends on the
- * cabinet's new-credits ring instead (a pip per credit counting up, then a bright run and bells, all original). The start's GO! (R227) is the announcer's voice
- * (Kenney Voiceover Pack, CC0) with a short slap echo over the synth stab. The rival's anime stings (R226) are
- * synthesized here too.
+ * CC0 UI clicks and finish jingles (Kenney / MintoDog) are layered quietly underneath when decoded.
+ * The start's GO! uses the Kenney Voiceover Pack (CC0) with a short slap echo over the synth stab.
  */
 import type { AudioLibrary } from './assets';
-import type { AnimeSting } from '../battle/mood';
 import type { WarningTone } from '../curveWarnings';
 import { frequencyForNote as hz, playBrass, playFm, playNoise, playTone, type SynthKit } from './core';
-import { COIN_CREDITS } from '../ui/credits';
 
 /** rev / rev-move: a short real engine blip when something is chosen / the selection moves in the main menus (R168). */
-/** credit (R346): a coin that goes in and buys credits: the coin falling, then the new-credits ring (coin: the chime). */
-export type UiCue = 'cursor' | 'change' | 'confirm' | 'cancel' | 'error' | 'coin' | 'credit' | 'start' | 'shutter' | 'wipe' | 'rev' | 'rev-move' | 'count' | 'count-last';
+export type UiCue = 'cursor' | 'change' | 'confirm' | 'cancel' | 'error' | 'start' | 'shutter' | 'wipe' | 'rev' | 'rev-move' | 'count' | 'count-last';
 export type ResultCue = 'goal' | 'record' | 'timeup';
 /**
- * OUTRUN cues (R204, R210, R212): the headlight relay clicking twice (the rival's flash at the line), the
+ * Rival race cues (R204, R210, R212): the headlight relay clicking twice (the rival's flash at the line), the
  * tyre screech of its arrival, the license card's stinger, the VS screen's impact, YOU WIN / YOU LOSE, the
  * low-SP warning and the lead. All original.
  */
-export type BattleCue = 'flash' | 'screech' | 'card' | 'versus' | 'vs-draw' | 'win' | 'lose' | 'sp-low' | 'lead' | 'overtaken' | 'phone' | 'message' | 'talk' | 'taunt';
+export type BattleCue = 'flash' | 'screech' | 'card' | 'versus' | 'vs-draw' | 'win' | 'lose' | 'lead' | 'overtaken' | 'phone' | 'message' | 'talk';
 
 const WARNING_NOTES: Record<WarningTone, readonly number[]> = {
   blue: [85],
@@ -55,8 +49,6 @@ export interface ArcadeSounds {
    */
   draft(kind: 'in' | 'bank', points?: number): void;
   battle(cue: BattleCue): void;
-  /** The rival's anime sting for some faces (R226): surprise, shock, anger, sweat, panic, sparkle, laugh, despair. */
-  anime(sting: AnimeSting): void;
 }
 
 /** The announcer's GO! (R227): the voice, then two quieter repeats as the cabinet's slap echo. */
@@ -72,17 +64,7 @@ const REV = {
   pick: { volume: 0.42, length: 0.76, minGap: 0 },
 };
 
-/**
- * Coin into the cabinet (R177): a CC0 recording of a coin pushed into a machine slot, rattling down and landing
- * (Freesound #696745 by Krokulator), played a little faster for a snappy arcade feel, with the cabinet's credit
- * chime when the coin mech accepts it. On the very first key press the AudioContext has only just opened: the
- * recording gets `wait` seconds to load; past that (or if it failed) the synthesized coin plays instead.
- */
-const COIN = { id: 'ui-coin-drop', volume: 1, rate: 1.12, chimeAt: 0.3, wait: 0.7 };
-/** R346: the new-credits ring: one pip per credit a coin buys (COIN_CREDITS in src/ui/credits.ts, one since R352), `step` s apart. */
-export const CREDITS_RING = { pips: COIN_CREDITS, step: 0.075 };
-
-export const ARCADE_SAMPLE_IDS = ['ui-cursor', 'ui-confirm', 'ui-cancel', 'ui-tick', 'ui-start', 'ui-error', COIN.id, 'jingle-finish-best', 'jingle-finish-good', 'jingle-finish-bad', GO_VOICE.id, ...REV_BLIPS];
+export const ARCADE_SAMPLE_IDS = ['ui-cursor', 'ui-confirm', 'ui-cancel', 'ui-tick', 'ui-start', 'ui-error', 'jingle-finish-best', 'jingle-finish-good', 'jingle-finish-bad', GO_VOICE.id, ...REV_BLIPS];
 
 /** A-major arcade palette (MIDI notes). */
 const A4 = 69;
@@ -171,60 +153,7 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
     source.onended = () => { if (revVoice === voice) revVoice = null; };
   }
 
-  /** The synthesized coin: a bright clink on the slot, the coin rattling down the chute, the thunk into the box. */
-  function synthCoin(now: number, chime = true): void {
-    clink(2380, now, 0.2, 0.08);
-    clink(3910, now + 0.004, 0.13, 0.05);
-    playNoise(kit, ui, now, 0.018, 0.05, 6500, 'highpass');
-    [0.075, 0.12, 0.155, 0.183, 0.205].forEach((at, index) => clink(2900 + (index % 2 ? 420 : -260) + index * 60, now + at, 0.06, 0.035 * (1 - index * 0.15)));
-    playTone(kit, ui, 190, now + 0.25, 0.1, 0.13, 'sine', 58);
-    playNoise(kit, ui, now + 0.25, 0.07, 0.06, 420, 'lowpass');
-    if (chime) { blip(83, now + 0.38, 0.07, 0.085); blip(88, now + 0.45, 0.34, 0.085); }
-  }
 
-  /**
-   * R346: new credits on the cabinet, as the coin lands: one rising pip per credit (the counter going up), then a
-   * quick bright run up the A-major chord and two bells ringing over it. Composed here, like the other cues.
-   */
-  function creditsRing(at: number): void {
-    for (let index = 0; index < CREDITS_RING.pips; index++) {
-      const pip = at + index * CREDITS_RING.step;
-      blip(A4 + 16 + index * 3, pip, 0.05, 0.075);
-      clink(2500 + index * 380, pip, 0.07, 0.022);
-    }
-    const run = at + CREDITS_RING.pips * CREDITS_RING.step + 0.03;
-    [A4 + 24, A4 + 28, A4 + 31, A4 + 36].forEach((note, index) => blip(note, run + index * 0.028, 0.05, 0.06));
-    const ring = run + 4 * 0.028;
-    bell(A4 + 36, ring, 0.75, 0.075);
-    bell(A4 + 31, ring + 0.012, 0.6, 0.05);
-    blip(A4 + 36, ring, 0.22, 0.045);
-  }
-
-  /**
-   * Coin drop: the recording as soon as it is decoded, else the synthesized coin; then the credit chime, or with
-   * `credits` (R346, a coin that buys credits) the new-credits ring.
-   */
-  function coinDrop(credits = false): void {
-    const asked = context.currentTime;
-    const play = (buffer: AudioBuffer | null) => {
-      const now = t();
-      if (!buffer || now - asked > COIN.wait || kit.pool.full) { synthCoin(now, !credits); if (credits) creditsRing(now + 0.36); return; }
-      const source = context.createBufferSource();
-      const gain = context.createGain();
-      source.buffer = buffer;
-      source.playbackRate.value = COIN.rate;
-      gain.gain.value = COIN.volume;
-      source.connect(gain).connect(ui);
-      source.start(now);
-      kit.pool.track(source, [gain], now + buffer.duration / COIN.rate + 0.05);
-      if (credits) creditsRing(now + COIN.chimeAt);
-      else { blip(83, now + COIN.chimeAt, 0.07, 0.07); blip(88, now + COIN.chimeAt + 0.07, 0.32, 0.07); }
-    };
-    const ready = library.peek(COIN.id);
-    if (ready) { play(ready); return; }
-    const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), COIN.wait * 1000));
-    Promise.race([library.load(COIN.id), timeout]).then(play, () => play(null));
-  }
 
   return {
     stopRev() { stopRev(0.06); },
@@ -268,27 +197,6 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
         case 'error':
           playTone(kit, ui, 110, now, 0.18, 0.09, 'square'); playTone(kit, ui, 104, now + 0.09, 0.2, 0.08, 'square');
           layer('ui-error', 0.3);
-          break;
-        case 'coin':
-          // Coin into the cabinet: the recorded coin drop and the credit chime (R177).
-          coinDrop();
-          break;
-        case 'credit':
-          // R346: a coin that buys credits: the recorded coin drop, then the new-credits ring.
-          coinDrop(true);
-          break;
-        case 'wipe':
-          // Screen change on the cabinet: the panels sweep across with an air whoosh and close with a soft thud.
-          sweep(now, 0.24, 0.045);
-          playNoise(kit, ui, now + 0.17, 0.05, 0.05, 380, 'lowpass');
-          playTone(kit, ui, 155, now + .16, .11, .065, 'sine', 64);
-          clink(1460, now + .16, .07, .031);
-          break;
-        case 'shutter':
-          // Camera shutter: click, clack.
-          playNoise(kit, ui, now, 0.022, 0.09, 3800, 'bandpass', 2200, 1.4);
-          playNoise(kit, ui, now + 0.085, 0.035, 0.07, 2600, 'bandpass', 1500, 1.2);
-          playTone(kit, ui, 900, now + 0.085, 0.03, 0.03, 'square', 400);
           break;
         case 'start':
           brass(chord(A4 + 12), now, 0.32, 0.22, 4200);
@@ -463,7 +371,7 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
           break;
         }
         case 'phone':
-          // The rival's phone (R230): two buzzes of the vibration motor, then a short two-note chime.
+          // The arrival phone: two buzzes of the vibration motor, then a short two-note chime.
           for (const at of [0, 0.45]) {
             playTone(kit, ui, 150, now + at, 0.3, 0.045, 'square');
             playTone(kit, ui, 157, now + at, 0.3, 0.03, 'square');
@@ -478,12 +386,6 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
           playTone(kit, ui, 1320, now, 0.06, 0.13, 'sine', 760);
           playTone(kit, ui, 1760, now + 0.085, 0.075, 0.12, 'sine', 1040);
           playTone(kit, ui, 3520, now + 0.085, 0.035, 0.025, 'triangle', 2600);
-          break;
-        case 'taunt':
-          // The crash cut-in slides in (R229): a swish, a soft thump and a glint.
-          sweep(now, 0.28, 0.06);
-          kick(now + 0.05, 0.18);
-          bell(A4 + 24, now + 0.08, 0.3, 0.03);
           break;
         case 'versus':
           // VS impact: sub thump, a noise crack and a falling low brass hit.
@@ -512,11 +414,6 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
           playTone(kit, jingles, hz(50), now + 0.9, 1.1, 0.06, 'sawtooth', hz(43));
           break;
         }
-        case 'sp-low':
-          // Warning: two low square pulses.
-          blip(A4 - 7, now, 0.09, 0.08, jingles);
-          blip(A4 - 7, now + 0.16, 0.12, 0.08, jingles);
-          break;
         case 'lead':
           arp([81, 88, 93], now, .052, .072);
           break;
@@ -533,59 +430,5 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
       }
     },
 
-    anime(sting) {
-      // Short, cartoonish and original: never a sample, never long.
-      const now = t();
-      switch (sting) {
-        case 'surprise':
-          // "Pikon!": a quick rising chirp and a bright bell.
-          playTone(kit, ui, 900, now, 0.11, 0.1, 'sine', 2400);
-          playTone(kit, ui, 1800, now + 0.05, 0.08, 0.04, 'square', 3200);
-          bell(A4 + 31, now + 0.07, 0.4, 0.06);
-          break;
-        case 'shock':
-          // "Gaan": a low minor stab with a falling sub and a dark hit.
-          duck(0.4, 0.8);
-          brass(chord(A4 - 24, true), now, 0.6, 0.26, 1700);
-          playTone(kit, jingles, 120, now, 0.7, 0.18, 'sine', 48);
-          playNoise(kit, jingles, now, 0.25, 0.08, 900, 'lowpass', 200, 0.8);
-          bell(A4 - 3, now + 0.02, 0.9, 0.035, jingles);
-          break;
-        case 'anger':
-          // The vein pops: a crisp snap, then a short angry buzz stepping up.
-          playNoise(kit, ui, now, 0.03, 0.09, 4200, 'highpass');
-          playTone(kit, ui, hz(A4 - 27), now + 0.02, 0.09, 0.06, 'sawtooth', hz(A4 - 26));
-          playTone(kit, ui, hz(A4 - 22), now + 0.12, 0.12, 0.06, 'sawtooth', hz(A4 - 20));
-          playTone(kit, ui, 1400, now + 0.01, 0.06, 0.04, 'square', 900);
-          break;
-        case 'sweat':
-          // A drop: a falling whistle, then the plip.
-          playTone(kit, ui, 1900, now, 0.32, 0.05, 'sine', 620);
-          playTone(kit, ui, 1300, now + 0.3, 0.06, 0.07, 'sine', 2600);
-          break;
-        case 'panic':
-          // "Wawawa": a fast wobble between two notes.
-          for (let i = 0; i < 6; i++) blip(i % 2 ? A4 + 5 : A4 + 8, now + i * 0.05, 0.045, 0.035);
-          playTone(kit, ui, 1500, now + 0.3, 0.12, 0.03, 'sine', 700);
-          break;
-        case 'sparkle':
-          // "Kiran": a quick climbing twinkle with a shimmer.
-          [A4 + 24, A4 + 28, A4 + 31, A4 + 36].forEach((note, index) => bell(note, now + index * 0.04, 0.45, 0.045));
-          playNoise(kit, ui, now + 0.05, 0.4, 0.025, 9000, 'highpass');
-          break;
-        case 'laugh':
-          // Two springy hops.
-          playTone(kit, ui, 480, now, 0.08, 0.07, 'triangle', 1150);
-          playTone(kit, ui, 560, now + 0.12, 0.09, 0.07, 'triangle', 1350);
-          bell(A4 + 26, now + 0.2, 0.3, 0.03);
-          break;
-        case 'despair':
-          // "Zuun": a heavy falling drone, slow and dark.
-          playTone(kit, jingles, 320, now, 0.9, 0.06, 'sawtooth', 140);
-          playTone(kit, jingles, 324, now, 0.9, 0.05, 'sawtooth', 142);
-          playTone(kit, jingles, 82, now, 1, 0.12, 'sine', 55);
-          break;
-      }
-    },
   };
 }

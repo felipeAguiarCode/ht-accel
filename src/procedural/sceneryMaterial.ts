@@ -36,7 +36,6 @@ export function createSceneryMaterial(station: boolean, preview = false, compani
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uSceneryDay: { value: daylight },
       uSceneryNight: { value: 0 },
-      uSceneryWet: { value: 0 },
       uSceneryKey: { value: direction },
       uStationBoard: { value: null },
       uCompanySigns: { value: null },
@@ -78,7 +77,6 @@ export function createSceneryMaterial(station: boolean, preview = false, compani
       uniform vec3 uSceneryDay;
       uniform vec3 uSceneryKey;
       uniform float uSceneryNight;
-      uniform float uSceneryWet;
       #ifdef STATION_BOARD
         uniform sampler2D uStationBoard;
       #endif
@@ -161,7 +159,6 @@ export function createSceneryMaterial(station: boolean, preview = false, compani
             glow = sign * uSceneryNight * .54;
           #endif
         }
-        pigment *= 1.0 - uSceneryWet * (.12 + .17 * max(0.0, normal.y));
         gl_FragColor = vec4(pigment + glow, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -178,12 +175,11 @@ export function createSceneryMaterial(station: boolean, preview = false, compani
       if (board) renderer.initTexture(board);
       if (signs) renderer.initTexture(signs);
     },
-    atmosphere(atmosphere: Atmosphere, key: THREE.Vector3, wet: number) {
+    atmosphere(atmosphere: Atmosphere, key: THREE.Vector3) {
       const night = THREE.MathUtils.smoothstep(atmosphere.lamps, .06, .9);
       (material.uniforms.uSceneryDay.value as THREE.Color).setRGB(1 - night * .66, 1 - night * .57, 1 - night * .43);
       (material.uniforms.uSceneryKey.value as THREE.Vector3).copy(key);
       material.uniforms.uSceneryNight.value = night;
-      material.uniforms.uSceneryWet.value = wet;
     },
     dispose() { material.dispose(); },
   };

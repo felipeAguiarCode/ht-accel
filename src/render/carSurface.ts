@@ -127,19 +127,6 @@ function coatReflection(surface: 'paint' | 'glass' | 'metal'): string {
         #endif
         outgoingLight += coat * (reflected * mix(vec3(.51), vec3(.88), diffuseColor.rgb) + glints);
       `}
-      ${surface === 'metal' ? '' : `
-        if (uCoatWet > 0.0) {
-          vec3 wetPosition = vCoatPanel * 3.25;
-          vec3 weights = abs(cross(dFdx(wetPosition), dFdy(wetPosition)));
-          weights /= max(weights.x + weights.y + weights.z, 1e-8);
-          vec3 beads = vec3(texture2D(uCoatBeads, wetPosition.yz).r,
-                            texture2D(uCoatBeads, wetPosition.zx).r,
-                            texture2D(uCoatBeads, wetPosition.xy).r);
-          float focus = 1.0 - smoothstep(13.0, 35.0, length(vViewPosition));
-          float water = dot(weights, beads) * focus * uCoatWet;
-          outgoingLight += water * (.22 + .35 * fresnel) * (reflected + .10 * sky + glints);
-        }
-      `}
     }
     #endif
   `;
@@ -163,13 +150,6 @@ export function addCarSurface(material: THREE.MeshToonMaterial, surface: CarSurf
       shader.uniforms.uCoatStrip = { value: reflections.texture };
       shader.uniforms.uCoatTravel = reflections.travel;
       shader.uniforms.uCoatLight = reflections.light;
-      if (surface !== 'metal') {
-        shader.uniforms.uCoatWet = reflections.wet;
-        shader.uniforms.uCoatBeads = { value: reflections.beads };
-        shader.vertexShader = 'varying vec3 vCoatPanel;\n' + shader.vertexShader.replace(
-          '#include <project_vertex>', panelCoordinates + '\nvCoatPanel = panel;\n#include <project_vertex>');
-        shader.fragmentShader = 'uniform float uCoatWet; uniform sampler2D uCoatBeads; varying vec3 vCoatPanel;\n' + shader.fragmentShader;
-      }
       shader.vertexShader = 'uniform vec3 uCoatTravel; varying float vCoatTravel;\n' + shader.vertexShader.replace(
         '#include <project_vertex>', `#include <project_vertex>
         vec3 alongRoad = mat3(viewMatrix) * vec3(uCoatTravel.x, 0.0, uCoatTravel.y);

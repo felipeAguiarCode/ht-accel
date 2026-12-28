@@ -1,31 +1,15 @@
-/**
- * The car select's turntable garage (R311): the chosen car turns slowly on a lit platform in a closed studio,
- * like a showroom bay, instead of driving down the circuit's straight.
- *
- * Everything here is unlit or self-coloured (MeshBasicMaterial, no fog), so the look does not depend on the
- * circuit's hour or sky: a polished concrete floor with a pool of light under the platform, a round wall of dark
- * panels with tall light strips and a red band at waist height, a ring light overhead and the platform itself
- * (brushed metal with tread rings, a teal LED edge and a red floor ring). The platform's top turns with the car.
- *
- * The renderer hides the world, the sky and the petals while the studio is on (see renderer.ts, `turntable`).
- */
 import * as THREE from 'three';
 
 export interface TurntableStudio {
   readonly group: THREE.Group;
-  /** Put the studio on the road point under the car (y = road surface), facing `heading`; the top turns by `spin`. */
   update(centre: THREE.Vector3, heading: number, spin: number): void;
   dispose(): void;
 }
 
-/** Platform radius (m): the longest car (~5.2 m) turns inside it with room to spare. */
 export const TURNTABLE_RADIUS = 3.4;
-/** Height of the platform above the studio floor (m); its top sits just under the tyres. */
-const PLATFORM = 0.12;
-/** Top of the platform relative to the road surface under the car (the car rides 0.045 above it). */
-const TOP = 0.012;
+const TOP = .012;
 
-function canvasTexture(width: number, height: number, draw: (g: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+function paint(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -36,170 +20,99 @@ function canvasTexture(width: number, height: number, draw: (g: CanvasRenderingC
   return texture;
 }
 
-/** Polished concrete: a pool of light under the platform fading to the dark edges, with faint tile joints. */
-function floorTexture(): THREE.CanvasTexture {
-  return canvasTexture(1024, 1024, g => {
-    const pool = g.createRadialGradient(512, 512, 40, 512, 512, 512);
-    pool.addColorStop(0, '#6b7178');
-    pool.addColorStop(0.16, '#4c5157');
-    pool.addColorStop(0.45, '#26292e');
-    pool.addColorStop(1, '#0b0c0e');
-    g.fillStyle = pool;
-    g.fillRect(0, 0, 1024, 1024);
-    // Tile joints every ~2 m (the disc is 60 m across: 1024 px / 30 tiles).
-    g.strokeStyle = 'rgba(0, 0, 0, 0.28)';
-    g.lineWidth = 1.2;
-    for (let x = 0; x <= 1024; x += 1024 / 30) {
-      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1024); g.stroke();
-      g.beginPath(); g.moveTo(0, x); g.lineTo(1024, x); g.stroke();
-    }
-    // A soft sheen ring where the overhead ring light reflects in the polish.
-    g.strokeStyle = 'rgba(210, 225, 235, 0.08)';
-    g.lineWidth = 10;
-    g.beginPath(); g.arc(512, 512, 72, 0, Math.PI * 2); g.stroke();
-  });
-}
-
-/** The platform's top: brushed metal with tread rings, radial joints and an inner red ring. */
-function topTexture(): THREE.CanvasTexture {
-  return canvasTexture(1024, 1024, g => {
-    const metal = g.createRadialGradient(512, 512, 0, 512, 512, 512);
-    metal.addColorStop(0, '#5a5f66');
-    metal.addColorStop(0.7, '#3d4147');
-    metal.addColorStop(1, '#2b2e33');
-    g.fillStyle = metal;
-    g.fillRect(0, 0, 1024, 1024);
-    // Fine brushed rings.
-    for (let r = 20; r < 512; r += 3) {
-      g.strokeStyle = `rgba(255, 255, 255, ${0.012 + 0.018 * ((r * 7919) % 5) / 5})`;
-      g.lineWidth = 1;
-      g.beginPath(); g.arc(512, 512, r, 0, Math.PI * 2); g.stroke();
-    }
-    // Tread rings (raised grip strips) and radial joints between the platform's plates.
-    g.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-    g.lineWidth = 5;
-    for (const r of [170, 300, 420]) { g.beginPath(); g.arc(512, 512, r, 0, Math.PI * 2); g.stroke(); }
-    g.lineWidth = 3;
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      g.beginPath();
-      g.moveTo(512 + Math.cos(a) * 170, 512 + Math.sin(a) * 170);
-      g.lineTo(512 + Math.cos(a) * 506, 512 + Math.sin(a) * 506);
-      g.stroke();
-    }
-    // Inner red ring and a white index mark so the turn reads even under a dark car.
-    g.strokeStyle = '#c4001c';
-    g.lineWidth = 9;
-    g.beginPath(); g.arc(512, 512, 470, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#e9edf0';
-    g.fillRect(500, 18, 24, 52);
-  });
-}
-
-/** One bay of the round wall (repeated around): dark panels, tall light strips, a red band and a teal line. */
-function wallTexture(): THREE.CanvasTexture {
-  const texture = canvasTexture(512, 512, g => {
-    const shade = g.createLinearGradient(0, 0, 0, 512);
-    shade.addColorStop(0, '#060709');
-    shade.addColorStop(0.45, '#15181d');
-    shade.addColorStop(0.86, '#24282e');
-    shade.addColorStop(1, '#1a1d22');
-    g.fillStyle = shade;
-    g.fillRect(0, 0, 512, 512);
-    // Panel joints.
-    g.fillStyle = 'rgba(0, 0, 0, 0.5)';
-    g.fillRect(0, 0, 3, 512);
-    g.fillRect(255, 0, 2, 512);
-    // Tall light strips with a soft halo (the wall is 10 m tall: the strips run from ~2.4 m to ~7 m).
-    for (const x of [128, 384]) {
-      const halo = g.createLinearGradient(x - 40, 0, x + 40, 0);
-      halo.addColorStop(0, 'rgba(200, 220, 235, 0)');
-      halo.addColorStop(0.5, 'rgba(200, 220, 235, 0.22)');
-      halo.addColorStop(1, 'rgba(200, 220, 235, 0)');
-      g.fillStyle = halo;
-      g.fillRect(x - 40, 140, 80, 260);
-      g.fillStyle = '#eef3f6';
-      g.fillRect(x - 7, 152, 14, 236);
-    }
-    // Red band at waist height and a thin teal line over it.
-    g.fillStyle = '#b3001a';
-    g.fillRect(0, 438, 512, 14);
-    g.fillStyle = '#2fd3c6';
-    g.fillRect(0, 430, 512, 3);
-  });
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.repeat.set(8, 1);
-  return texture;
-}
-
 export function createTurntableStudio(): TurntableStudio {
   const group = new THREE.Group();
   group.name = 'turntable-studio';
   group.visible = false;
-  const textures = [floorTexture(), topTexture(), wallTexture()];
-  const [floorMap, topMap, wallMap] = textures;
-  const basic = (options: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial({ fog: false, ...options });
-  const materials: THREE.Material[] = [];
-  const geometries: THREE.BufferGeometry[] = [];
-  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, name: string, parent: THREE.Object3D = group) => {
-    geometry.name = `turntable-${name}`;
-    geometries.push(geometry);
-    materials.push(material);
+
+  const plate = paint(512, 512, ctx => {
+    const wash = ctx.createLinearGradient(30, 480, 460, 0);
+    wash.addColorStop(0, '#072b72');
+    wash.addColorStop(.50, '#1277bf');
+    wash.addColorStop(.71, '#48a7e5');
+    wash.addColorStop(.84, '#247dc3');
+    wash.addColorStop(1, '#185f9d');
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, 512, 512);
+
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#8fdbff8a';
+    for (const radius of [232, 240]) {
+      ctx.beginPath();
+      ctx.arc(256, 256, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 6;
+    for (let index = 0; index < 4; index++) {
+      const angle = Math.PI * index / 2;
+      ctx.strokeStyle = index === 0 ? '#ffb45d' : '#a1edff';
+      ctx.beginPath();
+      ctx.arc(256, 256, 227, angle, angle + .17);
+      ctx.stroke();
+    }
+  });
+
+  const backdrop = paint(256, 512, ctx => {
+    const sky = ctx.createLinearGradient(0, 0, 0, 512);
+    for (const [position, color] of [[0, '#08182c'], [.35, '#143c5e'], [.48, '#2b6890'], [.51, '#73bbdf'], [.56, '#28577e'], [.75, '#142d49'], [1, '#07152a']] as const) {
+      sky.addColorStop(position, color);
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 256, 512);
+  });
+
+  const contact = paint(256, 256, ctx => {
+    const light = ctx.createRadialGradient(128, 128, 5, 128, 128, 128);
+    light.addColorStop(0, '#79d8ff3a');
+    light.addColorStop(.62, '#2b95ed25');
+    light.addColorStop(1, '#139eff00');
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, 256, 256);
+  });
+
+  const add = (name: string, geometry: THREE.BufferGeometry, material: THREE.Material) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = `turntable-${name}`;
-    parent.add(mesh);
+    group.add(mesh);
     return mesh;
   };
-  const floorY = TOP - PLATFORM;
+  const basic = (options: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial({ fog: false, ...options });
+  const wall = add('wall', new THREE.CylinderGeometry(16, 16, 13, 64, 1, true), basic({ map: backdrop, side: THREE.BackSide }));
+  wall.position.y = 3.3;
 
-  const floor = add(new THREE.CircleGeometry(30, 72), basic({ map: floorMap }), 'floor');
+  const base = add('stage-base', new THREE.CircleGeometry(16, 64), basic({ color: '#0b2742' }));
+  base.rotation.x = -Math.PI / 2;
+  base.position.y = -1.5;
+  const floor = add('lower-light', new THREE.CircleGeometry(6, 56), basic({ map: contact, transparent: true, depthWrite: false }));
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = floorY;
+  floor.position.y = -1.48;
 
-  const wall = add(new THREE.CylinderGeometry(15, 15, 10, 96, 1, true), basic({ map: wallMap, side: THREE.BackSide }), 'wall');
-  wall.position.y = floorY + 5;
-
-  const ceiling = add(new THREE.CircleGeometry(15.2, 72), basic({ color: '#06070a' }), 'ceiling');
-  ceiling.rotation.x = Math.PI / 2;
-  ceiling.position.y = floorY + 10;
-
-  // Overhead ring light: bright enough to bloom (HDR colour above the car select's bloom threshold).
-  const ringLight = add(new THREE.TorusGeometry(4.2, 0.07, 8, 120), basic({ color: new THREE.Color(2.7, 2.75, 2.8) }), 'ring-light');
-  ringLight.rotation.x = Math.PI / 2;
-  ringLight.position.y = floorY + 6.6;
-
-  // The platform: a dark metal drum, its turning top, the teal LED edge and the red ring on the floor around it.
-  const drum = add(
-    new THREE.CylinderGeometry(TURNTABLE_RADIUS + 0.02, TURNTABLE_RADIUS + 0.08, PLATFORM, 120, 1, true),
-    new THREE.MeshStandardMaterial({ color: '#202327', metalness: 0.75, roughness: 0.35, fog: false }),
-    'drum',
-  );
-  drum.position.y = floorY + PLATFORM / 2;
-  const turning = new THREE.Group();
-  turning.name = 'turntable-top';
-  group.add(turning);
-  const top = add(new THREE.CircleGeometry(TURNTABLE_RADIUS - 0.06, 120), basic({ map: topMap }), 'plate', turning);
+  const silhouette = [[0, -.42], [2.5, -.42], [3.04, -.33], [3.31, -.16], [3.43, -.045], [3.38, TOP]] as const;
+  const edge = add('suspended-body', new THREE.LatheGeometry(silhouette.map(([x, y]) => new THREE.Vector2(x, y)), 104),
+    new THREE.MeshStandardMaterial({ color: '#1263af', metalness: .54, roughness: .33, fog: false }));
+  edge.material.side = THREE.DoubleSide;
+  const top = add('plate', new THREE.CircleGeometry(TURNTABLE_RADIUS, 104), basic({ map: plate }));
   top.rotation.x = -Math.PI / 2;
   top.position.y = TOP;
-  const led = add(new THREE.RingGeometry(TURNTABLE_RADIUS - 0.06, TURNTABLE_RADIUS + 0.02, 160), basic({ color: new THREE.Color(1.5, 2.6, 2.7) }), 'led');
-  led.rotation.x = -Math.PI / 2;
-  led.position.y = TOP + 0.001;
-  const floorRing = add(new THREE.RingGeometry(TURNTABLE_RADIUS + 0.3, TURNTABLE_RADIUS + 0.38, 160), basic({ color: new THREE.Color(2.2, 0.2, 0.3) }), 'floor-ring');
-  floorRing.rotation.x = -Math.PI / 2;
-  floorRing.position.y = floorY + 0.004;
+
+  const rim = add('rim-light', new THREE.TorusGeometry(3.397, .026, 6, 104), basic({ color: '#61c9f7' }));
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.y = -.053;
 
   return {
     group,
     update(centre, heading, spin) {
       group.position.copy(centre);
       group.rotation.set(0, heading, 0);
-      turning.rotation.y = spin;
+      top.rotation.z = spin;
     },
     dispose() {
       group.removeFromParent();
-      for (const geometry of geometries) geometry.dispose();
-      for (const material of materials) material.dispose();
-      for (const texture of textures) texture.dispose();
+      for (const object of group.children) if (object instanceof THREE.Mesh) {
+        object.geometry.dispose();
+        (object.material as THREE.Material).dispose();
+      }
+      for (const texture of [plate, backdrop, contact]) texture.dispose();
     },
   };
 }

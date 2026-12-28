@@ -29,8 +29,7 @@ export default async function rearLamps(game, { cars = 'fiat-uno,volkswagen-fusc
       assert.ok(Date.now() < deadline, car + ' loading');
       await game.debug('skipLoading'); await game.debug('auditStart'); await game.sleep(120);
     }
-    for (const time of ['day', 'night']) {
-      await game.debug('lighting', time);
+    for (const time of ['day']) {
       await game.debug('teleport', 560, 90, 3, 0);
       const lightDeadline = Date.now() + 15000;
       let running;

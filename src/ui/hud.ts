@@ -1,46 +1,28 @@
 /**
- * Race HUD: Wangan-style cabinet gauges with the Miami arcade palette, plus the drift skill chain.
- *
- * Layout (kept off the car, which sits low in the middle of the frame):
- * - top-left: stage line (stage, route progress with checkpoints, km run and km left), challenge, corner sign;
- * - top-centre: TIME, and under it the skill chain (Forza Horizon-style): chain points and multiplier counting
- *   up, the bank timer, the drift balance bar (angle in the sweet zone), the skill feed ("GEAR DRIFT +200",
- *   "NEAR MISS +250"): one line that replaces itself. Now and then a short hype line ("YOU ARE VERY COOL!")
- *   takes that line over for a moment, then the techniques come back. Small race notes (line broken, back on
- *   track) show discreetly in the same line;
- * - top-right: SCORE, under it the style rank (D DRIFTER → SSS) with its colour and effects per rank (R183:
- *   hidden by default to keep the screen clean, back from the pause menu; the rank is still counted);
- * - bottom-left: an H-pattern gearbox with the car's own number of gears (the knob slides through the gate on
- *   every shift, AT/MT under it) and, beside it, a square minimalist route map; bottom-right: the analogue
- *   speedometer (needle in km/h) with the digital speed and the gear, and at its upper-left corner a smaller,
- *   discreet tachometer with the red zone and the shift light, as on the highway cabinets (R186). Both are the
- *   car's own meter (R200, src/ui/meters.ts): its dashboard's style, its speed scale and tach scale, needles on
- *   springs that flutter on the limiter and sweep at the start; or the one racing meter for every car.
+ * Race HUD. The route map and compact instrument cluster occupy opposite bottom corners, with race
+ * information and the drift skill chain above the road view.
  */
-import type { TaxiView } from '../taxiRush';
-import { taxiRatingText } from './taxiStars';
-import { createHeartPhone, type HeartForkView } from './heartPhone';
-import { createHeartRoutePreview, type HeartRoutePreview } from './heartRoutePreview';
 import { STAGES, TOTAL_DISTANCE, type GameState } from '../game';
-import { getRoadSample, ROSSO_TRACK, createFlatSample } from '../track';
 import type { CurveWarning, WarningShape } from '../curveWarnings';
 import { STYLE_RANKS, chainTimeLeft, chainTotal, styleProgress, type SkillChain, type SkillEvent } from '../skills';
-import { carMeter, limiterRpm, stepNeedle, sweepShare, type CarMeter, type MeterStyle, type MeterType, type Needle } from './meters';
+import type { MeterType } from './meters';
+import { createRaceGauges, GAUGE_MARKUP } from './raceGauges';
+import { drawRaceMap, type MapRival } from './raceMap';
 import { routeCheckpoints } from './routeProgress';
 
 export interface RaceHud {
-  /** Builds the gauges for this car: its own meter (style, speedometer scale, tachometer scale and red zone). */
+  readonly rpmAngle: number | null;
+  /** Set the tachometer scale and gear rail for this car. */
   setCar(state: GameState): void;
   /** The car's standard meter or the racing meter for every car (R200); rebuilds the gauges. */
   setMeterType(type: MeterType): void;
-  /** The opening sweep: both needles to full scale and back, as a real cluster does at the start (R200). */
+  /** Sweep the tachometer at the start. */
   sweep(): void;
   /** Shows or hides the stylish rank (D → SSS) on the HUD; it is still counted either way. */
   setStyleVisible(visible: boolean): void;
   setDriftBox(visible: boolean): void;
   reset(): void;
-  prepareHeartPhone(): Promise<void>;
-  update(state: GameState, chain: SkillChain, dt: number, options: { countdown: boolean; warning?: CurveWarning | null; heart?: TaxiView; heartBranch?: string; fork?: HeartForkView; heartPreview?: HeartRoutePreview }): void;
+  update(state: GameState, chain: SkillChain, dt: number, warning?: CurveWarning | null): void;
   onSkillEvent(event: SkillEvent): void;
   /** A maneuver name in the skill feed's style, without points (two-wheel driving). */
   maneuver(name: string): void;
@@ -53,11 +35,8 @@ export interface RaceHud {
   /** "Now playing" tag for a few seconds when a song starts (title and its katakana reading). */
   nowPlaying(title: string, reading: string, seconds?: number): void;
   /** `rival`: the OUTRUN rival's dot (its distance, lateral and colour). */
-  drawMap(state: GameState, rival?: MapRival | null): void;
+  drawMap(state: GameState, finish: number, rival?: MapRival): void;
 }
-
-/** The duel rival on the minimap. */
-export interface MapRival { distance: number; lateral: number; color: string }
 
 /** One line of the skill feed; `value` and `count` let a repeated skill stack on its line ("DRIFT ×3"). */
 export interface FeedLine { label: string; points: string; tone: string; value?: number; count?: number }
@@ -87,21 +66,6 @@ export function queueFeedLine(queue: FeedLine[], line: FeedLine): void {
     if (skip < 0) break;
     queue.splice(skip, 1);
   }
-}
-
-/**
- * H-pattern gate for `gears` forward gears: odd gears on top, even ones below, one column per pair, the neutral
- * rail across the middle (viewBox 120 × 96). Positions are the centres of the gear circles.
- */
-export function gearGate(gears: number): { columns: number; neutralY: number; radius: number; positions: { gear: number; x: number; y: number }[] } {
-  const count = Math.max(1, Math.min(8, Math.round(gears)));
-  const columns = Math.ceil(count / 2);
-  // The box never grows: 6 to 8 gears (four columns) use tighter margins and smaller circles in the same width.
-  const dense = columns >= 4;
-  const left = dense ? 12 : 16, right = dense ? 108 : 104;
-  const x = (column: number) => columns === 1 ? 60 : left + (right - left) * column / (columns - 1);
-  const positions = Array.from({ length: count }, (_, index) => ({ gear: index + 1, x: x(Math.floor(index / 2)), y: index % 2 === 0 ? 15 : 81 }));
-  return { columns, neutralY: 48, radius: dense ? 9.5 : 11, positions };
 }
 
 const formatPoints = (value: number) => Math.round(value).toLocaleString('en-US');
@@ -148,47 +112,12 @@ const MARKUP = `
   </div>
   <div class="rh-dash">
     <div class="rh-np" data-k="np" aria-live="polite"><i aria-hidden="true">♪</i><span><strong data-k="npTitle"></strong><em data-k="npReading"></em></span></div>
-    <div class="rh-gearbox" data-k="gearbox"><svg viewBox="0 0 120 96" data-k="gearSvg" aria-hidden="true"></svg><span class="rh-gearbox-mode" data-k="gearMode">MT</span></div>
     <div class="rh-map" aria-label="Navegação">
-      <div class="rh-nav-distance"><small>DESTINO</small><b data-k="navRemaining"></b></div>
-      <canvas id="minimap" width="200" height="312" aria-label="Mapa da rota"></canvas>
-      <span class="rh-nav-road" data-k="navRoad"></span></div>
-  </div>
-  <div class="rh-revs" data-k="revs"><svg viewBox="0 0 140 140" data-k="revsSvg" aria-hidden="true"></svg><svg class="rh-live" viewBox="0 0 140 140" data-k="revsLive" aria-hidden="true"></svg><svg class="rh-needle" viewBox="0 0 140 140" data-k="revsNeedle" aria-hidden="true"></svg></div>
-  <div class="rh-tach" data-k="tach">
-    <svg viewBox="0 0 280 280" data-k="tachSvg" aria-hidden="true"></svg>
-    <svg class="rh-live" viewBox="0 0 280 280" data-k="tachLive" aria-hidden="true"></svg>
-    <svg class="rh-needle" viewBox="0 0 280 280" data-k="tachNeedle" aria-hidden="true"></svg>
-    <div class="rh-tach-readout">
-      <strong data-k="speed">0</strong><small>km/h</small>
-      <div class="rh-gear"><b data-k="gear">1</b><span data-k="trans">MT</span></div>
+      <canvas id="minimap" width="288" height="288" aria-label="Mapa da rota"></canvas>
+      <div class="rh-nav-distance" aria-label="Distância até a chegada"><i aria-hidden="true"></i><b data-k="navRemaining"></b></div>
     </div>
-    <div class="rh-shift" data-k="shift"></div>
-  </div>`;
-
-/** Dial geometry: zero at 225°, full scale at −45° (clockwise sweep of 270°). */
-interface Dial { cx: number; cy: number; radius: number; start: number; sweep: number }
-/** The big dial (now the speedometer) and the small tachometer at its corner. */
-const TACH: Dial = { cx: 140, cy: 140, radius: 118, start: 225, sweep: 270 };
-const REVS: Dial = { cx: 70, cy: 70, radius: 58, start: 225, sweep: 270 };
-
-/** Speedometer scale for a car (before R200; the HUD now uses `meterSpeedScale` in src/ui/meters.ts). */
-export function speedScale(maxSpeed: number): { max: number; label: number; tick: number } {
-  const max = Math.max(200, Math.ceil((maxSpeed + 15) / 20) * 20);
-  return max <= 240 ? { max, label: 20, tick: 10 } : { max: Math.ceil(max / 40) * 40, label: 40, tick: 10 };
-}
-
-function dialPoint(dial: Dial, value: number, max: number, radius: number): [number, number] {
-  const angle = (dial.start - (value / max) * dial.sweep) * Math.PI / 180;
-  return [dial.cx + Math.cos(angle) * radius, dial.cy - Math.sin(angle) * radius];
-}
-
-function dialArc(dial: Dial, from: number, to: number, max: number, radius: number): string {
-  const [x0, y0] = dialPoint(dial, from, max, radius);
-  const [x1, y1] = dialPoint(dial, to, max, radius);
-  const large = (to - from) / max * dial.sweep > 180 ? 1 : 0;
-  return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${radius} ${radius} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
-}
+  </div>
+  ${GAUGE_MARKUP}`;
 
 /** Kilometres with two decimals and a decimal comma. */
 const kmText = (metres: number) => (Math.max(0, metres) / 1000).toFixed(2);
@@ -198,49 +127,19 @@ export function createHud(root: HTMLElement): RaceHud {
   root.setAttribute('aria-label', 'Painel da corrida');
   root.innerHTML = MARKUP;
   const el = Object.fromEntries(Array.from(root.querySelectorAll<HTMLElement>('[data-k]')).map(node => [node.dataset.k!, node])) as Record<string, HTMLElement>;
-  const heartPhone = createHeartPhone(root);
-  const heartRoutePreview = createHeartRoutePreview(root);
   const map = root.querySelector<HTMLCanvasElement>('#minimap')!;
-  // This small map updates six times a second. A CPU-backed canvas keeps its path rasterization off the race's GPU queue.
+  // Keep path rasterization off the race's GPU queue.
   const mapContext = map.getContext('2d', { willReadFrequently: true })!;
-  const mapBlocks = navigationBlocks(mapContext);
+  const gauges = createRaceGauges(el.cluster);
   const text = (key: string, value: string) => { if (el[key].textContent !== value) el[key].textContent = value; };
   /** An inline style written only when it changes (R293: the same value again still restyles the element). */
   const setStyle = (node: HTMLElement, property: 'transform' | 'width' | 'left', value: string) => { if (node.style[property] !== value) node.style[property] = value; };
   let shownProgress = '';
   const challengeSegments = Array.from({ length: 12 }, () => el.challengeSeg.appendChild(document.createElement('i')));
 
-  let maxRpm = 9000;
-  let maxSpeed = 360;
-  let speedStop = 360 * 1.025;
-  // R293: each dial is three layers. The printed face (static, rasterised once), the live parts that change their
-  // drawing (lit arc, shift lamp) and the needle with its hub, which the compositor turns with a CSS rotation around
-  // the dial's centre: moving it repaints nothing (redrawing the dials every frame cost the duel ~5 FPS).
-  const needle = el.tachNeedle as unknown as SVGSVGElement;
-  const revNeedle = el.revsNeedle as unknown as SVGSVGElement;
-  let speedTurn = '';
-  let rpmTurn = '';
-  let speedArc: SVGPathElement | null = null;
-  let rpmArc: SVGPathElement | null = null;
-  /** The car's meter (R200): style and scales; the needles on their springs; the opening sweep's clock. */
-  let meterType: MeterType = 'car';
-  let meter: CarMeter | null = null;
-  let meterCar: GameState['car'] | null = null;
-  const speedNeedle: Needle = { value: 0, velocity: 0 };
-  const rpmNeedle: Needle = { value: 0, velocity: 0 };
-  let sweepTime = -1;
-  let clock = 0;
-  let shownSpeed = 0;
-  /** Gearbox: the knob and the gear it shows. */
-  let knob: SVGGElement | null = null;
-  let knobLabel: SVGTextElement | null = null;
-  let shownGear = 0;
-  let gate = gearGate(5);
-  let redFrom = 8000;
   let shownChain = 0;
   let shownScore = 0;
   let shownMult = 1;
-  let shownRpm = 0;
   let chainVisible = false;
   let rankShown = -2;
   let bankedTimer = 0;
@@ -257,181 +156,6 @@ export function createHud(root: HTMLElement): RaceHud {
   let feedLine: FeedLine | null = null;
   let feedShown = 0;
   let feedRoll = 0;
-
-  /**
-   * A needle pointing straight up from the hub (rotated by the update): a tapered blade with a counterweight
-   * tail, or a thin line; `length` from the hub, `width` at the root.
-   */
-  function needleMarkup(cx: number, cy: number, length: number, width: number, color: string, shape: MeterStyle['needleShape']): string {
-    const tail = length * 0.2;
-    if (shape === 'line') {
-      return `<g data-needle><line x1="${cx}" y1="${cy + tail}" x2="${cx}" y2="${cy - length}" stroke="${color}" stroke-width="${(width * 0.55).toFixed(1)}" stroke-linecap="round"/></g>`;
-    }
-    const w = width / 2;
-    return `<g data-needle><path d="M${cx - w} ${cy}L${cx - w * 0.22} ${cy - length}L${cx + w * 0.22} ${cy - length}L${cx + w} ${cy}L${cx + w * 0.8} ${cy + tail}L${cx - w * 0.8} ${cy + tail}Z" fill="${color}"/></g>`;
-  }
-
-  /** Face and bezel of a dial in a meter style. */
-  function faceMarkup(cx: number, cy: number, radius: number, face: string, alpha: number, style: MeterStyle): string {
-    const bezel = style.bezel === 'chrome'
-      ? `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="url(#rh-chrome-${cx})" stroke-width="${(radius * 0.045).toFixed(1)}"/>`
-      : style.bezel === 'black' ? `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="#050505" stroke-opacity=".85" stroke-width="${(radius * 0.04).toFixed(1)}"/>` : '';
-    return `<defs><linearGradient id="rh-chrome-${cx}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#8d939a"/><stop offset=".55" stop-color="#d9dde2"/><stop offset="1" stop-color="#5d6268"/></linearGradient></defs>`
-      + `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${face}" fill-opacity="${alpha}"/>${bezel}`;
-  }
-
-  /** The colours and type of the current meter on both dials, for the stylesheet (readout, glow, numerals). */
-  function applyMeterVars(style: MeterStyle): void {
-    const light = (hex: string) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) > 150; };
-    for (const node of [el.tach, el.revs]) {
-      const tach = node === el.revs;
-      const ink = tach ? style.tachInk ?? style.ink : style.ink;
-      const face = tach ? style.tachFace ?? style.face : style.face;
-      node.style.setProperty('--m-ink', ink);
-      node.style.setProperty('--m-minor', style.minor);
-      node.style.setProperty('--m-red', style.red);
-      node.style.setProperty('--m-arc', style.arc ?? 'transparent');
-      node.style.setProperty('--m-glow', style.glow);
-      node.style.setProperty('--m-readout', style.readout);
-      node.dataset.font = style.font;
-      node.dataset.face = light(face) ? 'light' : 'dark';
-      node.dataset.meter = style.id;
-    }
-  }
-
-  /** The big dial: speedometer in km/h, full scale just past this car's top speed, in the car's meter style. */
-  function buildSpeedo(current: CarMeter): void {
-    const { style, speed: scale } = current;
-    maxSpeed = scale.max;
-    speedStop = scale.stop;
-    const parts: string[] = [
-      faceMarkup(140, 140, 134, style.face, style.faceAlpha, style),
-      `<path d="${dialArc(TACH, 0, maxSpeed, maxSpeed, TACH.radius)}" fill="none" stroke="${style.minor}" stroke-opacity=".25" stroke-width="6"/>`,
-    ];
-    parts.push('<g class="rh-dial-ink">');
-    for (let speed = 0; speed <= maxSpeed; speed += scale.tick) {
-      // Numbered from the end of the dial down (the last mark always carries its number).
-      const major = speed >= scale.labelFrom && (speed - scale.labelFrom) % scale.label === 0;
-      const medium = !major && speed % 20 === 0;
-      const [x0, y0] = dialPoint(TACH, speed, maxSpeed, TACH.radius - 8);
-      const [x1, y1] = dialPoint(TACH, speed, maxSpeed, TACH.radius - (major ? 20 : medium ? 16 : 13));
-      parts.push(`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${major ? style.ink : style.minor}" stroke-opacity="${major ? 0.95 : medium ? 0.75 : 0.55}" stroke-width="${major ? 3 : 1.5}"/>`);
-      if (major) {
-        const [tx, ty] = dialPoint(TACH, speed, maxSpeed, TACH.radius - 37);
-        parts.push(`<text x="${tx.toFixed(1)}" y="${(ty + 5.5).toFixed(1)}" text-anchor="middle" class="rh-tach-num speed">${speed}</text>`);
-      }
-    }
-    // The stop pin just past the last mark: at top speed the needle rests on it (R201).
-    const [pinX, pinY] = dialPoint(TACH, scale.stop, maxSpeed, TACH.radius - 12);
-    parts.push(`<circle class="rh-speed-pin" cx="${pinX.toFixed(1)}" cy="${pinY.toFixed(1)}" r="2.6" fill="${style.minor}" stroke="${style.bezel === 'chrome' ? '#d9dde2' : '#050505'}" stroke-width=".8"/>`);
-    parts.push('</g>');
-    (el.tachSvg as unknown as SVGSVGElement).innerHTML = parts.join('');
-    // The lit arc lies outside the tick marks (radius 115–121 against 110 and in), so on its own layer above the face
-    // it looks the same as drawn under the ink.
-    el.tachLive.innerHTML = style.arc ? `<path data-speed-arc d="" fill="none" stroke="${style.arc}" stroke-width="6" stroke-linecap="butt"/>` : '';
-    speedArc = el.tachLive.querySelector<SVGPathElement>('[data-speed-arc]');
-    needle.innerHTML = needleMarkup(140, 140, 112, 7, style.needle, style.needleShape)
-      + `<circle cx="140" cy="140" r="8" fill="#0c0e12" stroke="${style.bezel === 'chrome' ? '#c9ced4' : style.minor}" stroke-width="2"/>`;
-    speedTurn = '';
-  }
-
-  /** The small tachometer at the speedometer's corner: the car's scale, amber band, red zone and shift lamp. */
-  function buildTach(current: CarMeter): void {
-    const { style } = current;
-    maxRpm = current.tach.max;
-    redFrom = current.tach.redFrom;
-    const { cx, cy, radius } = REVS;
-    const ink = style.tachInk ?? style.ink;
-    const parts: string[] = [
-      // A more opaque face on the small dial, so the scene behind it never reads as a second needle.
-      faceMarkup(cx, cy, radius + 8, style.tachFace ?? style.face, style.tachFace ? 0.95 : Math.min(0.95, style.faceAlpha + 0.12), style),
-      `<path d="${dialArc(REVS, 0, maxRpm, maxRpm, radius)}" fill="none" stroke="${style.minor}" stroke-opacity=".25" stroke-width="3.5"/>`,
-    ];
-    if (style.warn) parts.push(`<path d="${dialArc(REVS, current.tach.warnFrom, redFrom, maxRpm, radius)}" fill="none" stroke="${style.warn}" stroke-opacity=".9" stroke-width="3.5"/>`);
-    parts.push(`<path d="${dialArc(REVS, redFrom, maxRpm, maxRpm, radius)}" fill="none" stroke="${style.red}" stroke-opacity=".95" stroke-width="3.5"/>`);
-    parts.push('<g class="rh-dial-ink">');
-    for (let rpm = 0; rpm <= maxRpm; rpm += 500) {
-      const major = rpm % 1000 === 0;
-      const red = rpm >= redFrom;
-      const [x0, y0] = dialPoint(REVS, rpm, maxRpm, radius - 4);
-      const [x1, y1] = dialPoint(REVS, rpm, maxRpm, radius - (major ? 11 : 8));
-      parts.push(`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${red ? style.red : major ? ink : style.minor}" stroke-opacity="${major ? 0.95 : 0.6}" stroke-width="${major ? 2 : 1}"/>`);
-      if (major) {
-        const [tx, ty] = dialPoint(REVS, rpm, maxRpm, radius - 21);
-        parts.push(`<text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" text-anchor="middle" class="rh-revs-num${red ? ' red' : ''}">${rpm / 1000}</text>`);
-      }
-    }
-    // Under the hub, between the ends of the scale (clear of the 0 and the last number).
-    parts.push(`<text x="${cx}" y="${cy + 47}" text-anchor="middle" class="rh-revs-unit">×1000 r/min</text>`);
-    parts.push('</g>');
-    (el.revsSvg as unknown as SVGSVGElement).innerHTML = parts.join('');
-    // Live layer: the lit arc (outside the ticks) and the shift lamp, which pulses while it is lit.
-    el.revsLive.innerHTML = (style.arc ? `<path data-rpm-arc d="" fill="none" stroke="${style.arc}" stroke-width="3.5" stroke-linecap="butt"/>` : '')
-      + `<circle data-shift-lamp cx="${cx}" cy="${cy - 24}" r="4"/>`;
-    rpmArc = el.revsLive.querySelector<SVGPathElement>('[data-rpm-arc]');
-    revNeedle.innerHTML = needleMarkup(cx, cy, radius - 6, 4, style.tachNeedle ?? style.needle, style.needleShape)
-      + `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#0c0e12" stroke="${style.bezel === 'chrome' ? '#c9ced4' : style.minor}" stroke-width="1.5"/>`;
-    rpmTurn = '';
-  }
-
-  /** Builds both dials for the car with the chosen meter type. */
-  function buildMeter(car: GameState['car']): void {
-    meterCar = car;
-    meter = carMeter(car, meterType);
-    applyMeterVars(meter.style);
-    buildSpeedo(meter);
-    buildTach(meter);
-  }
-
-  /** Draws the H-pattern for this car: rails, numbered gear circles and the red knob. */
-  function buildGearbox(gears: number): void {
-    gate = gearGate(gears);
-    const { positions, neutralY, radius } = gate;
-    el.gearbox.classList.toggle('dense', radius < 11);
-    const parts: string[] = [];
-    const xs = [...new Set(positions.map(position => position.x))];
-    // The gate: the neutral rail and one slot per column (up to the odd gear, down to the even one).
-    parts.push(`<path class="rh-gate" d="M${xs[0]} ${neutralY}H${xs[xs.length - 1]}${xs.map(x => {
-      const top = positions.find(p => p.x === x && p.y < neutralY);
-      const bottom = positions.find(p => p.x === x && p.y > neutralY);
-      return `M${x} ${top ? top.y : neutralY}V${bottom ? bottom.y : neutralY}`;
-    }).join('')}"/>`);
-    for (const { gear, x, y } of positions) {
-      parts.push(`<circle class="rh-gate-dot" cx="${x}" cy="${y}" r="${radius}"/><text class="rh-gate-num" x="${x}" y="${y + radius * 0.41}" text-anchor="middle">${gear}</text>`);
-    }
-    parts.push(`<g class="rh-knob" data-knob><circle r="${radius + 1.5}"/><text y="${(radius * 0.45).toFixed(1)}" text-anchor="middle" data-knob-label>1</text></g>`);
-    (el.gearSvg as unknown as SVGSVGElement).innerHTML = parts.join('');
-    knob = el.gearSvg.querySelector<SVGGElement>('[data-knob]');
-    knobLabel = el.gearSvg.querySelector<SVGTextElement>('[data-knob-label]');
-    shownGear = 0;
-  }
-
-  const gearPoint = (gear: number) => gate.positions[Math.max(0, Math.min(gate.positions.length - 1, gear - 1))];
-
-  /**
-   * Moves the knob to `gear`. On a shift it slides through the gate like a real lever (out of the slot to the
-   * neutral rail, across, into the new slot) and clunks home with a small overshoot.
-   */
-  function showGear(gear: number, animate: boolean): void {
-    if (!knob || gear === shownGear) return;
-    const to = gearPoint(gear);
-    const from = shownGear ? gearPoint(shownGear) : to;
-    shownGear = gear;
-    if (knobLabel) knobLabel.textContent = String(gear);
-    const end = `translate(${to.x}px, ${to.y}px)`;
-    knob.style.transform = end;
-    if (!animate || from === to || typeof knob.animate !== 'function') return;
-    const neutral = gate.neutralY;
-    const overshoot = to.y + (to.y < neutral ? -2.2 : 2.2);
-    knob.animate([
-      { transform: `translate(${from.x}px, ${from.y}px)` },
-      { transform: `translate(${from.x}px, ${neutral}px)`, offset: 0.32 },
-      { transform: `translate(${to.x}px, ${neutral}px)`, offset: 0.62 },
-      { transform: `translate(${to.x}px, ${overshoot}px)`, offset: 0.88 },
-      { transform: end },
-    ], { duration: 230, easing: 'cubic-bezier(.3,.7,.3,1)' });
-    restart(el.gearbox, 'clunk');
-  }
 
   function restart(node: HTMLElement, className: string): void {
     node.classList.remove(className);
@@ -546,64 +270,48 @@ export function createHud(root: HTMLElement): RaceHud {
   }
 
   return {
-    setCar(state) {
-      buildMeter(state.car);
-      text('trans', state.transmission === 'manual' ? 'MT' : 'AT');
-      buildGearbox(state.car.gears);
-      text('gearMode', state.transmission === 'manual' ? 'MT' : 'AT');
-      showGear(state.gear, false);
-    },
-    setMeterType(type) {
-      if (type === meterType) return;
-      meterType = type;
-      if (meterCar) buildMeter(meterCar);
-    },
-    sweep() {
-      sweepTime = 0;
-      for (const node of [el.tach, el.revs]) { node.classList.remove('waking'); void node.offsetWidth; node.classList.add('waking'); }
-    },
+    get rpmAngle() { return gauges.rpmAngle; },
+    setCar: gauges.setCar,
+    setMeterType: gauges.setMeterType,
+    sweep: gauges.sweep,
     setStyleVisible(visible) {
       // Hidden by default (R183/R194): the class hides it in the stylesheet and the element itself is `hidden`,
       // so it stays off screen even with a stale stylesheet.
       root.classList.toggle('no-style', !visible);
       el.style.hidden = !visible;
     },
-    prepareHeartPhone: () => heartPhone.prepare(),
     setDriftBox(visible) {
       if (visible === driftBox) return;
       driftBox = visible;
       if (!visible) clearDriftBox();
     },
     reset() {
-      heartPhone.update();
-      heartRoutePreview();
       clearDriftBox();
-      shownScore = 0; rankShown = -2; shownSpeed = 0;
-      speedNeedle.value = speedNeedle.velocity = rpmNeedle.value = rpmNeedle.velocity = 0; sweepTime = -1;
+      shownScore = 0; rankShown = -2;
+      gauges.reset();
       el.style.classList.remove('on', 'up', 'down');
       el.np.classList.remove('on');
       nowPlayingUntil = 0;
       checkUntil = 0;
       updateWarnings(null);
+      // A one-shot animation still on its element would play again whenever the panel is shown.
+      for (const [node, name] of [[el.challenge, 'flash'], [el.check, 'pop'], [el.corner, 'pop'], [el.chainPoints, 'punch'], [el.chainMult, 'bump']] as const) node.classList.remove(name);
       // The circuit may have changed since the last race: stage count and checkpoint ticks.
       text('stageCount', `/${STAGES.length}`);
       el.route.querySelectorAll('i').forEach(tick => tick.remove());
       el.route.querySelector('[data-k="routeFill"]')?.insertAdjacentHTML('afterend', stageMarkers());
     },
-    update(state, chain, dt, options) {
+    update(state, chain, dt, warning) {
       const step = Math.min(Math.max(dt, 0), 0.1);
-      const heart = options.heart;
-      const fork = options.fork;
       // Stage line.
       const stage = STAGES[state.stageIndex];
       text('stageNo', String(state.stageIndex + 1));
-      text('stageName', (options.heartBranch ?? stage.name).toUpperCase());
+      text('stageName', stage.name.toUpperCase());
       text('stageJp', stage?.jp ?? '');
       // Only the distance: km run on the left, km left to the goal on the right (R191).
       const run = clamp(state.distance, 0, TOTAL_DISTANCE);
-      const elapsed = Math.floor(state.elapsed);
-      text('distance', heart ? `TIME ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}` : `${kmText(run)} KM DRIVEN`);
-      text('remaining', fork ? `FORK IN ${Math.ceil(fork.distance)} M` : `${kmText(TOTAL_DISTANCE - run)} KM LEFT`);
+      text('distance', `${kmText(run)} KM DRIVEN`);
+      text('remaining', `${kmText(TOTAL_DISTANCE - run)} KM LEFT`);
       // Written only when it moves a tenth of a percent (R293: a new width every frame redrew the panel each frame).
       const progress = `${(clamp(state.distance / TOTAL_DISTANCE, 0, 1) * 100).toFixed(1)}%`;
       if (progress !== shownProgress) {
@@ -619,64 +327,21 @@ export function createHud(root: HTMLElement): RaceHud {
       const score = state.score;
       shownScore += (score - shownScore) * (1 - Math.exp(-8 * step));
       if (Math.abs(score - shownScore) < 1) shownScore = score;
-      text('scoreLabel', heart ? '★ AVG RATING' : 'SCORE');
-      text('score', heart ? taxiRatingText(heart.average) : String(Math.round(shownScore)).padStart(6, '0'));
+      text('score', String(Math.round(shownScore)).padStart(6, '0'));
       // Challenge.
       const challenge = state.challenge;
       const done = Math.min(challenge.target, challenge.progress);
-      el.challenge.hidden = !!heart;
-      heartPhone.update(heart, fork);
-      heartRoutePreview(options.heartPreview);
-      if (!heart) {
-        text('challengeTitle', challenge.title);
-        text('challengeText', challenge.description);
-        text('challengeCount', String(state.challengesCompleted).padStart(2, '0'));
-        const decimals = challenge.unit === 's' ? 1 : 0;
-        text('challengeValue', `${done.toFixed(decimals)} / ${challenge.target.toLocaleString('en-US', { maximumFractionDigits: decimals })} ${challenge.unit}`);
-        const lit = Math.round(done / challenge.target * challengeSegments.length);
-        challengeSegments.forEach((segment, index) => segment.classList.toggle('lit', index < lit));
-        el.challenge.classList.toggle('complete', challenge.complete);
-      }
+      text('challengeTitle', challenge.title);
+      text('challengeText', challenge.description);
+      text('challengeCount', String(state.challengesCompleted).padStart(2, '0'));
+      const decimals = challenge.unit === 's' ? 1 : 0;
+      text('challengeValue', `${done.toFixed(decimals)} / ${challenge.target.toLocaleString('en-US', { maximumFractionDigits: decimals })} ${challenge.unit}`);
+      const lit = Math.round(done / challenge.target * challengeSegments.length);
+      challengeSegments.forEach((segment, index) => segment.classList.toggle('lit', index < lit));
+      el.challenge.classList.toggle('complete', challenge.complete);
       // Corner sign.
-      updateWarnings(options.warning ?? null);
-      // Speedometer (the big dial) and the small tachometer at its corner (R200): mechanical needles on springs.
-      // On the limiter the tach flutters with the fuel cut; at the start both sweep to full scale and back.
-      clock += step;
-      let speedTarget = state.speed;
-      let rpmTarget = state.rpm >= state.car.redline - 1 ? limiterRpm(state.car.redline, clock) : state.rpm;
-      if (sweepTime >= 0) {
-        sweepTime += step;
-        const share = sweepShare(sweepTime);
-        if (share === null) sweepTime = -1;
-        else { speedTarget = share * maxSpeed; rpmTarget = share * maxRpm; }
-      }
-      const style = meter?.style;
-      if (style) {
-        stepNeedle(speedNeedle, speedTarget, step, style.speed, maxSpeed, speedStop);
-        stepNeedle(rpmNeedle, rpmTarget, step, style.tach, maxRpm);
-      } else { speedNeedle.value = speedTarget; rpmNeedle.value = rpmTarget; }
-      shownSpeed = speedNeedle.value;
-      shownRpm = rpmNeedle.value;
-      const speedAngle = (shownSpeed / maxSpeed) * TACH.sweep - TACH.sweep / 2;
-      const nextSpeedTurn = `rotate(${speedAngle.toFixed(1)}deg)`;
-      if (nextSpeedTurn !== speedTurn) { needle.style.transform = nextSpeedTurn; speedTurn = nextSpeedTurn; }
-      speedArc?.setAttribute('d', shownSpeed > 0.5 ? dialArc(TACH, 0, Math.min(shownSpeed, maxSpeed), maxSpeed, TACH.radius) : '');
-      const angle = (shownRpm / maxRpm) * REVS.sweep - REVS.sweep / 2;
-      const nextRpmTurn = `rotate(${angle.toFixed(1)}deg)`;
-      if (nextRpmTurn !== rpmTurn) { revNeedle.style.transform = nextRpmTurn; rpmTurn = nextRpmTurn; }
-      rpmArc?.setAttribute('d', shownRpm > 50 ? dialArc(REVS, 0, Math.min(shownRpm, maxRpm), maxRpm, REVS.radius) : '');
-      text('speed', String(Math.floor(state.speed)));
-      text('gear', String(state.gear));
-      showGear(state.gear, true);
-      const nextShift = state.car.shiftSpeeds[state.gear - 1];
-      const shiftNow = state.transmission === 'manual' && !!nextShift && state.rpm >= state.car.shiftRpm * 0.96;
-      el.tach.classList.toggle('shift-now', shiftNow);
-      el.tach.classList.toggle('redzone', state.rpm >= redFrom);
-      el.revs.classList.toggle('shift-now', shiftNow);
-      el.revs.classList.toggle('redzone', state.rpm >= redFrom);
-      const perfect = state.shiftFeedbackTime > 0 && state.shiftFeedback === 'TROCA PERFEITA';
-      text('shift', perfect ? 'PERFECT SHIFT!' : shiftNow ? 'SHIFT UP!' : '');
-      el.shift.classList.toggle('perfect', perfect);
+      updateWarnings(warning ?? null);
+      gauges.update(state, step, warning ?? null);
 
       // Skill chain.
       const visible = driftBox && (chain.active || state.drifting);
@@ -739,10 +404,10 @@ export function createHud(root: HTMLElement): RaceHud {
       nowPlayingUntil = performance.now() + seconds * 1000;
       el.np.classList.add('on');
     },
-    drawMap(state, rival) {
-      drawMinimap(mapContext, mapBlocks, state, rival ?? null);
-      text('navRemaining', ((Math.max(0, TOTAL_DISTANCE - state.distance)) / 1000).toFixed(1) + ' km');
-      text('navRoad', STAGES[state.stageIndex]?.name ?? '');
+    drawMap(state, finish, rival) {
+      drawRaceMap(mapContext, state, finish, rival);
+      const remaining = Math.max(0, finish - state.distance) / 1000;
+      text('navRemaining', remaining.toFixed(1) + ' km');
     },
   };
 
@@ -784,83 +449,3 @@ const WARNING_ICONS: Record<WarningShape, { path: string; label: string }> = {
   hazard: { path: 'M28 12v20m0 11h.1', label: 'Obstáculo à frente' },
   divider: { path: 'M17 44V17m-6 7 6-7 6 7m16 20V17m-6 7 6-7 6 7M28 44V28', label: 'Divisória à frente' },
 };
-
-/** The HUD's light accent (hud.css --accent): player arrow and checkpoint rings on the radar. */
-const MAP_ACCENT = '#4fdcff';
-
-/** Cache a schematic street tile; the route and both cars use actual track coordinates. */
-function navigationBlocks(ctx: CanvasRenderingContext2D) {
-  const tile = document.createElement('canvas');
-  tile.width = tile.height = 160;
-  const ink = tile.getContext('2d')!;
-  ink.fillStyle = '#f4f3ee';
-  ink.fillRect(0, 0, 160, 160);
-  const columns = [0, 43, 110, 160], rows = [0, 71, 109, 160];
-  for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) {
-    ink.fillStyle = x === 0 && y === 1 ? '#ccdfcf' : '#e0e2dc';
-    ink.fillRect(columns[x] + 2, rows[y] + 2, columns[x + 1] - columns[x] - 4, rows[y + 1] - rows[y] - 4);
-  }
-  return ctx.createPattern(tile, 'repeat');
-}
-
-function drawMinimap(ctx: CanvasRenderingContext2D, blocks: CanvasPattern | null, state: GameState, rival: MapRival | null): void {
-  const { width, height } = ctx.canvas;
-  const cx = width / 2, cy = height * 0.71, scale = 0.25;
-  const current = getRoadSample(state.distance);
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(current.heading);
-  const xOffset = (current.position.x * scale) % 160, zOffset = (current.position.z * scale) % 160;
-  ctx.translate(xOffset, zOffset);
-  ctx.fillStyle = blocks ?? '#eeeee8';
-  ctx.fillRect(-550, -550, 1100, 1100);
-  ctx.restore();
-  const forward = current.forward;
-  const right = current.right;
-  const sample = createFlatSample();
-  const project = (distance: number) => {
-    ROSSO_TRACK.sampleInto(distance, sample);
-    const x = sample.x - current.position.x, y = sample.y - current.position.y, z = sample.z - current.position.z;
-    return { x: cx + (x * right.x + z * right.z) * scale, y: cy - (x * forward.x + y * forward.y + z * forward.z) * scale };
-  };
-  const behind: { x: number; y: number }[] = [];
-  const ahead: { x: number; y: number }[] = [];
-  const behindMetres = Math.ceil((height - cy) / scale / 12) * 12;
-  const aheadMetres = Math.ceil(cy / scale / 12) * 12;
-  for (let offset = -behindMetres; offset <= 0; offset += 12) behind.push(project(Math.max(0, state.distance + offset)));
-  for (let offset = 0; offset <= aheadMetres; offset += 12) ahead.push(project(Math.min(TOTAL_DISTANCE, state.distance + offset)));
-  const stroke = (points: { x: number; y: number }[], lineWidth: number, color: string) => {
-    ctx.beginPath();
-    points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
-    ctx.lineWidth = lineWidth;
-    ctx.strokeStyle = color;
-    ctx.stroke();
-  };
-  ctx.lineJoin = ctx.lineCap = 'round';
-  // The bright route is the remaining drive.
-  stroke(behind, 8, '#a9a6b1');
-  stroke(ahead, 10, '#fcfbff');
-  stroke(ahead, 6.5, '#743be5');
-  // Checkpoints and the finish ahead.
-  for (const stage of STAGES) {
-    const offset = stage.end - state.distance;
-    if (offset < 0 || offset > aheadMetres) continue;
-    const point = project(stage.end);
-    ctx.beginPath(); ctx.arc(point.x, point.y, 7, 0, Math.PI * 2);
-    ctx.fillStyle = '#0c0e12'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = MAP_ACCENT; ctx.stroke();
-    ctx.beginPath(); ctx.arc(point.x, point.y, 2.5, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
-  }
-  // The duel rival: a dot in its colour on the route (held at the edge of the map when it is out of range).
-  if (rival) {
-    const offset = clamp(rival.distance - state.distance, -behindMetres, aheadMetres);
-    const point = project(clamp(state.distance + offset, 0, TOTAL_DISTANCE));
-    const x = clamp(point.x + rival.lateral * 0.5, 8, width - 8), y = clamp(point.y, 8, height - 8);
-    ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2);
-    ctx.fillStyle = rival.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(8,10,14,.9)'; ctx.stroke();
-  }
-  // Keep the driver visible against the route and the rival.
-  ctx.save(); ctx.translate(cx + state.lateral * 0.5, cy); ctx.rotate(state.yawOffset);
-  ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(11.5, 10); ctx.lineTo(0, 6); ctx.lineTo(-11.5, 10); ctx.closePath();
-  ctx.lineWidth = 6; ctx.strokeStyle = '#496878'; ctx.stroke();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#26bde6'; ctx.fill(); ctx.restore();
-}

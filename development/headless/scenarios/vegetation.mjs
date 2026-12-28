@@ -34,13 +34,11 @@ export default async function vegetation(game, { quality = 'high', capture = 'tr
   await game.debug('load', 0, false);
   const report = [];
   for (const [circuit, first, second, lighting, weather] of SITES) {
-    await game.debug('weather', weather);
     await game.debug('race', { circuit, course: 'free' });
     await game.debug('skipLoading');
     const start = await waitForRaceStart(game);
     assert.ok(start.renderer.vegetation.atlases > 0, `${circuit} prepared an atlas on the loading screen`);
     assert.equal(start.renderer.weather.choice, weather);
-    await game.debug('lighting', lighting);
     await game.debug('panel', false);
     await game.debug('view', { ahead: -14, up: 5, left: 5.5, lookAhead: 32, road: true });
     const visit = async distance => {

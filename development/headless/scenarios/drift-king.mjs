@@ -139,7 +139,6 @@ export default async function driftKing(game, { circuit = 'underground', at = '3
   if (!crowned.length) problems.push('no king\'s side call at ×5');
   else {
     if (crowned[0].text !== "LET'S GO!") problems.push(`the first king's side call was ${crowned[0].text}`);
-    if (crowned[0].jp !== 'レッツゴー!') problems.push(`its Japanese line was ${crowned[0].jp}`);
     if (crowned[0].tone !== 'king') problems.push(`LET'S GO! not in the king's chrome (${crowned[0].tone})`);
     if (crowned[0].driftTime < 10) problems.push(`LET'S GO! at ${crowned[0].driftTime} s`);
     const [left, top, right, bottom] = crowned[0].box ?? [NaN, NaN, NaN, NaN];

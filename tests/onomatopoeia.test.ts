@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SFX_LAYOUT, SFX_WORDS, layoutSfxWord } from '../src/ui/onomatopoeia';
+import { SFX_WORDS, layoutSfxWord } from '../src/ui/onomatopoeia';
 
 /** Repeatable "random" numbers for the layout. */
 function sequence(seed = 7): () => number {
@@ -8,32 +8,21 @@ function sequence(seed = 7): () => number {
   return () => { state = (state * 16807) % 2147483647; return state / 2147483647; };
 }
 
-test('sound effect words are short and the pool is large', () => {
+test('sound effect words are recognizable Latin engine and tyre sounds', () => {
   const words = Object.values(SFX_WORDS).flat();
-  assert.ok(words.length >= 80, `${words.length} words`);
-  for (const word of words) assert.ok([...word].length >= 2 && [...word].length <= 4, word);
+  assert.ok(words.includes('VRUMM'));
+  assert.ok(words.includes('SKRRR'));
+  for (const word of words) assert.match(word, /^[A-Z]{3,7}$/);
 });
 
-test('a sound effect climbs from the tyre on a slight diagonal, letters growing towards the top', () => {
-  for (const word of ['キキッ', 'ドギャン', 'ガリガリ', 'ブン']) {
-    for (const side of [1, -1]) {
-      const { letters, height } = layoutSfxWord(word, side, sequence());
-      assert.equal(letters.map(letter => letter.char).join(''), word);
-      // Reading order is top to bottom: the first letter is the highest and the largest, the last sits on the tyre.
-      for (let index = 1; index < letters.length; index++) {
-        assert.ok(letters[index - 1].y > letters[index].y, `${word}: letter ${index} is below the one before`);
-        assert.ok(letters[index - 1].size > letters[index].size, `${word}: letters shrink towards the tyre`);
-      }
-      const foot = letters[letters.length - 1], top = letters[0];
-      assert.equal(foot.size, SFX_LAYOUT.footSize);
-      assert.equal(top.size, SFX_LAYOUT.topSize);
-      assert.ok(height > 1.2 && height < 4);
-      // Leaning out over the car's side: x grows with height, on the side the tail swings out to.
-      assert.ok(Math.sign(top.x) === side && Math.abs(top.x) > Math.abs(foot.x));
-      const angle = Math.atan2(Math.abs(top.x - foot.x), top.y - foot.y) * 180 / Math.PI;
-      assert.ok(angle > 20 && angle < 48, `${word}: ${angle.toFixed(1)}° from vertical`);
-      // Letters lean along the column.
-      assert.ok(Math.sign(top.turn) === side);
-    }
+test('the tyre sound keeps reading order on both sides of the car', () => {
+  for (const side of [1, -1]) {
+    const letters = layoutSfxWord('VRUMM', side, sequence());
+    assert.equal(letters.map(letter => letter.char).join(''), 'VRUMM');
+    assert.ok(letters.every((letter, index) => !index || letter.x > letters[index - 1].x));
+    const [foot, ...etc] = side > 0 ? letters : letters.slice().reverse();
+    const tip = etc.at(-1)!;
+    assert.ok(Math.abs(tip.x) > Math.abs(foot.x));
+    assert.ok(tip.y > foot.y && tip.size > foot.size);
   }
 });

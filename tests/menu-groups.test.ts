@@ -19,10 +19,10 @@ test('the pause exposes the photo mode together with the race controls', () => {
   assert.match(main, /kind: 'page', id: 'options', \.\.\.PAUSE_TEXT\.options, page: 'game'/);
 });
 
-test('R301 (R331, R344): OPTIONS has the PS2-style groups (and DEVELOPER since R344) with their Japanese captions; in the pause they are tabs', () => {
-  assert.deepEqual(OPTION_GROUPS.map(group => [group.id, group.label, group.jp]), [
-    ['game', 'GAME SETTINGS', 'ゲーム設定'], ['camera', 'CAMERA', 'カメラ設定'], ['controller', 'CONTROLLER', '操作設定'],
-    ['sound', 'SOUND', 'サウンド設定'], ['display', 'DISPLAY', '画面設定'], ['developer', 'DEVELOPER', '開発者設定'],
+test('Options groups have one label and appear as tabs in the pause menu', () => {
+  assert.deepEqual(OPTION_GROUPS.map(group => [group.id, group.label]), [
+    ['game', 'GAME SETTINGS'], ['camera', 'CAMERA'], ['controller', 'CONTROLLER'],
+    ['sound', 'SOUND'], ['display', 'DISPLAY'], ['developer', 'DEVELOPER'],
   ]);
   const pause = read('ui', 'pauseMenu.ts');
   // R331: in the pause the groups are tabs along the top of OPTIONS (Q/E, LB/RB), and ESC on a tab is the way back.
@@ -70,7 +70,7 @@ test('R301: every row draws its own line icon on the left', () => {
   for (const icon of icons) assert.ok(MENU_ICONS[icon], icon);
   assert.equal(new Set(icons).size, icons.length, 'each item has its own icon');
   const pause = read('ui', 'pauseMenu.ts');
-  const actionIcons = [...pause.matchAll(/: \['[^']+', '[^']+', '(\w+)'\]/g)].map(match => match[1]).filter((_, index) => index !== 7); // PAUSA is not a menu row
+  const actionIcons = [...pause.matchAll(/: \['[^']+', '(\w+)'\]/g)].map(match => match[1]).filter((_, index) => index !== 7); // PAUSA is not a menu row
   for (const icon of actionIcons) assert.ok(icon in MENU_ICONS && !icons.includes(icon as never), `key bind icon ${icon}`);
   assert.equal(new Set(actionIcons).size, actionIcons.length);
   for (const path of Object.values(MENU_ICONS)) assert.match(path, /^M[\d.\s,a-zA-Z-]+$/);
@@ -80,7 +80,7 @@ test('R301: every row draws its own line icon on the left', () => {
   assert.match(pause, /<li><button type="button" class="pz-card pz-card-\$\{item\.kind\}"[^`]*\n\s*\$\{menuIconHtml\(item\.icon\)\}/);
   assert.match(pause, /\[data-detail-icon\]'\)!\.innerHTML = menuIconHtml\(item\.icon\);/);
   const options = read('ui', 'arcadeMenu.ts');
-  assert.equal(options.match(/\$\{menuIconHtml\(/g)?.length, 3, 'groups, settings and VOLTAR');
+  assert.equal(options.match(/\$\{menuIconHtml\(/g)?.length, 4, 'selection entries, option groups, settings and back');
   const css = read('styles', 'cabinet.css');
   assert.match(css, /\.cab-row-icon svg \{[^}]*fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;/);
   assert.match(css, /\.cab-row-icon \+ span, \.cab-row-icon \+ \.cab-row-label \{ margin-right: auto; \}/);
@@ -97,7 +97,6 @@ test('R301: ENTER opens a level and ESC goes back one, in the pause and in OPTIO
   assert.match(options, /if \(optionsGroup < 0\) \{ host\.playUi\('confirm'\); decide\('\.cab-row\.selected', \(\) => openOptionsGroup\(row\)\); return; \}/);
   assert.match(options, /row = up \? optionsGroupRow : 0;/);
   // The title follows the level and the breadcrumb says where it is.
-  assert.match(options, /const heading = group \? \{ title: group\.label, jp: group\.jp \}/);
-  assert.match(options, /taxiSelect \? \{ title: 'TAXI SELECT', jp: HEADINGS\.car\.jp \} : HEADINGS\[screen\]/);
-  assert.match(pause, /tabJp\.textContent = page === 'vehicle' \? 'AÇÕES DO CARRO · TECLADO' : groups\.find\(group => group\.id === page\)\?\.jp/);
+  assert.match(options, /const heading = group\?\.label \?\? HEADINGS\[screen\]/);
+  assert.doesNotMatch(pause, /data-tab-jp|data-detail-jp/);
 });

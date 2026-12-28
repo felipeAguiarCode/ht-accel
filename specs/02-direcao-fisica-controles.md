@@ -1166,3 +1166,21 @@ Cada número só começa com espaço livre na faixa dele (sem trânsito por pert
 - de 340 a 400 m: AKIRA AKIMOTO, NANA F., NAMELESS LEADER;
 - nunca: AGENT WHEEL e NO NAME.
 O número é drift, duas rodas ou os dois alternados. Um rival sem entrada usa um perfil tirado do temperamento. A tabela está no README. `tests/rival-show.test.ts` confere que cada rival tem o seu perfil, que os convencidos começam antes dos frios e que ninguém provoca abaixo da própria vantagem.
+
+## R410 · 2026-12-27 15:19 · ✅ Feito
+
+> Eu quero que você analise quadro a quadro desses dois vídeos abaixo, que são do mesmo jogo, eles Code Game, que eles são jogos mais arcade. Eu quero que você analise a jogabilidade deles, quero que você analise posições da câmera quando ele está correndo, como é o efeito de velocidade, o que tem para dar efeito de velocidade, como a câmera se posiciona num drift, como o drift é fluido, como que a jogabilidade arcade garante a diversão. Quero que você estude quadro a quadro, com base nos vídeos que eu estou te passando, a jogabilidade por completo desse jogo e você adapte e implemente no nosso. Eu quero uma jogabilidade arcade gostosa, fluida, que dê um jeito épico toda vez que ele for fazer alguma coisa tipo um drift, algo do tipo. Então estuda como que esses vídeos aí, quadro a quadro, eles garantem um efeito de velocidade contínua e o drift seja ao mesmo tempo que mentiroso, mas épico e divertido. Analise também o efeito de shake nos carros, de como a carroceria se mexe, se balança, como os drifts são fluidos, e observe também como o salto dos carros em determinados momentos e relevos se comportam, como que As marcas que deixam drift no chão, que deixam marcações, como é feito o grip do carro na própria pista, como as rodas comportam, como elas giram, os efeitos que dão velocidade. Analisa tudo isso, quadro a quadro dos vídeos que eu te mandei anexo, e adapte por completo para a gente deixar essa mecânica arcade focada em alta velocidade e drifts épicos e fluidos. https://youtu.be/DSH-ZQCh15c?is=c8KroPa2o3LyDNrt https://youtu.be/R1_veKpOXsU?is=-VpgacNTvPcIHsNx https://youtu.be/QEzatGFboM8?is=JedTqmo2ZdaWT8kd
+
+**Critérios de aceite:**
+- [x] Os três vídeos são analisados quadro a quadro, com medidas anotadas: câmera em corrida e no drift, entrada, sustentação e saída do drift (ângulo, tempo, perda de velocidade), balanço da carroceria, salto e aterrissagem no relevo, marcas de pneu, giro e esterço das rodas, efeitos de velocidade
+- [x] O drift entra rápido, segura fluido na curva inteira e sai sem tranco, com pouca perda de velocidade, seguindo os tempos e ângulos medidos; funciona no teclado e no controle
+- [x] O grip mantém o carro colado na linha em alta velocidade, e a curva em grip e em drift é comparada antes e depois por uma medição em passo fixo
+- [x] A carroceria rola, mergulha, levanta e assenta como na referência; o carro sai do chão nos relevos, pousa com compressão da suspensão e continua dirigível
+- [x] Rodas giram e esterçam de acordo com a velocidade e com o contraesterço no drift; as marcas de pneu ficam no chão com o desenho medido, também em curva peraltada
+- [x] Efeito de velocidade contínuo, que cresce com a velocidade sem esconder a pista nem o HUD
+- [x] A IA e os modos do jogo continuam funcionando com a nova dirigibilidade: relógios, batidas e voltas conferidos nos oito circuitos
+- [x] Capturas antes e depois nas mesmas situações e FPS antes e depois
+
+**Como ficou:** Direção arcade refeita a partir dos três vídeos: o drift chega a 35° em 0,35 s (antes 0,49 s), perde 6,1% da velocidade (antes 11,4%), ganha velocidade de lado e fecha em 0,44 s (antes 1,35 s). Curva em grip a 310 km/h sem batida. Saltos em cristas nas oito pistas.
+
+A IA ficou de 1% a 7% mais rápida e os relógios não mudaram, então a folga aumentou. FPS na Forja a 250 km/h em drift: 60 antes e depois, com 1% mais lento de 57,5–59,2 para 59,2–59,5. Quatro rivais juntos terminam nas oito pistas sem respawn. Nota técnica: `.docs/technical/track-frame-jumps.md`. Testes: `tests/arcade-handling.test.ts`. Detalhes em `docs/verification.md`, R410.

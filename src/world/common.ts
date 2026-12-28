@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { RAIL_OFFSET, getRoadSample, sceneryPoint } from '../track';
 import type { Atmosphere } from '../render/atmosphere';
-import { reflectRoadside } from '../render/roadSurface';
 import type { RoadClearance } from './clearance';
+import type { RaceGate } from './raceGates';
 import type { CircuitConfig } from '../circuits';
 import { geometryForInstances } from '../render/instanceGeometry';
 import { sharpTexture } from '../render/sharpTextures';
@@ -52,13 +52,14 @@ export const CANOPY_STRIDE = 6;
 export function markGuardrails(chunk: Chunk, ...meshes: (THREE.Object3D | null)[]): void {
   chunk.guardrails ??= [];
   for (const mesh of meshes) if (mesh) chunk.guardrails.push(mesh);
-  reflectRoadside(...meshes);
 }
 
 export type Materials = Record<string, THREE.Material>;
 
 /** What a circuit's look adds to the shared road: background, terrain, props and models. */
 export interface WorldTheme {
+  /** The course, materials and scenery are built entirely by the theme and its generators. */
+  generated?: boolean;
   /** Scenery placement ids for either a GLB in assets/environment/ or a procedural species. */
   models: readonly string[];
   /** Colour overrides per imported model and material name. */
@@ -105,6 +106,10 @@ export interface WorldTheme {
   petalCarpet?: (s: number) => number;
   /** Guardrail posts and rails on both edges (false: the theme draws the wall the cars scrape itself, R305). */
   guardrails?: boolean;
+  /** Moulded toy track (R402): the theme draws walls and hull, and the bend signs are blinking boards on the wall. */
+  toyTrack?: boolean;
+  /** Draws the start, the checkpoints and the goal itself, instead of world/raceGates.ts (R402). */
+  raceGates?(materials: Materials, accent: string): (parent: THREE.Group, gate: RaceGate) => void;
   /** Position of retroreflectors on a custom concrete parapet, relative to RAIL_OFFSET. */
   parapetReflector?: { offset: number; height: number };
   /** Share of the draw distance (R305: an enclosed tube hides whatever is beyond its haze). */
@@ -180,7 +185,7 @@ export interface CityLight {
 export interface BackgroundHooks {
   dispose?(): void;
   update?(elapsed: number, distance: number): void;
-  setAtmosphere?(atmosphere: Atmosphere, glitterDirection: THREE.Vector3, rainExposure: number): void;
+  setAtmosphere?(atmosphere: Atmosphere, glitterDirection: THREE.Vector3): void;
   /** Settles when what the background loads itself is in place (R357: the trains); the world's `ready` waits for it. */
   ready?: Promise<unknown>;
 }
@@ -458,21 +463,18 @@ export function getPoolTexture(): THREE.CanvasTexture {
   });
 }
 
-export function getChevronTexture(background = '#14333a', stroke = '#fff4d8'): THREE.CanvasTexture {
+export function getChevronTexture(): THREE.CanvasTexture {
   return canvasTexture(192, 96, ctx => {
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, 192, 96);
-    ctx.strokeStyle = stroke;
-    ctx.globalAlpha = .68;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(5, 5, 182, 86);
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = 16;
-    for (const x of [44, 102]) {
-      ctx.beginPath(); ctx.moveTo(x, 21); ctx.lineTo(x + 37, 48); ctx.lineTo(x, 75); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(13, 5); ctx.lineTo(156, 5); ctx.lineTo(189, 48);
+    ctx.lineTo(156, 91); ctx.lineTo(13, 91); ctx.lineTo(3, 80); ctx.lineTo(3, 16);
+    ctx.closePath(); ctx.fillStyle = '#103455'; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = '#52cdfc'; ctx.stroke();
+    for (const x of [25, 66, 107]) {
+      ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x + 20, 18); ctx.lineTo(x + 45, 48);
+      ctx.lineTo(x + 20, 78); ctx.lineTo(x, 78); ctx.lineTo(x + 25, 48); ctx.closePath();
+      ctx.fillStyle = x === 107 ? '#fff37c' : '#ffab28'; ctx.fill();
     }
-    ctx.fillStyle = '#b0b4ae';
-    for (const x of [12, 180]) for (const y of [12, 84]) ctx.fillRect(x - 1, y - 1, 2, 2);
   });
 }
 

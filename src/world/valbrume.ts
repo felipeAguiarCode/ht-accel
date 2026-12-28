@@ -206,9 +206,9 @@ export function valbrumeTheme(): WorldTheme {
         update(elapsed) {
           lakeMesh.material.uniforms.time.value = riverMaterial.uniforms.time.value = elapsed;
         },
-        setAtmosphere(atmosphere, glitter, rain) {
-          setWaterAtmosphere(lakeMesh.material, atmosphere, glitter, rain);
-          setWaterAtmosphere(riverMaterial, atmosphere, glitter, rain);
+        setAtmosphere(atmosphere, glitter) {
+          setWaterAtmosphere(lakeMesh.material, atmosphere, glitter);
+          setWaterAtmosphere(riverMaterial, atmosphere, glitter);
           batch.light(atmosphere.lamps);
           for (const houses of villageLighting) houses.light(atmosphere.lamps);
         },

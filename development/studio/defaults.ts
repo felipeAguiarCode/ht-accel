@@ -20,9 +20,7 @@ export async function defaults() {
       width: c.profile.roadHalfWidth * 2,
       lanes: c.lanes,
       stages: c.stages,
-      areas: c.heartRoad?.areas.map((row) => row.map((area) => area.name)),
       checkpoints: c.stages.slice(1).map((s) => s.start),
-      time: c.defaultTime,
     };
   });
   const cars = CARS.map((car) => ({
@@ -68,13 +66,13 @@ export async function defaults() {
         license: cells[3] ? plain(cells[3]) : undefined,
         source: credit.match(/https?:\/\/[^)\s]+/)?.[0] ?? 'docs/environment-assets.md · docs/credits.md',
         lods: files.filter((f) => f.startsWith(id + '-lod') && f.endsWith('.glb')),
-        usage: CIRCUITS.filter((c) => THEMES[c.id].models.includes(id)).map((c) => c.name),
+        usage: CIRCUITS.filter((c) => THEMES[c.id]?.models.includes(id)).map((c) => c.name),
       };
     });
   const plants = Object.values(THEMES).flatMap(theme => theme.models).filter(model => !!vegetationSpecies(model));
   const procedural = [...new Set([...proceduralSceneryIds, ...plants])].map(id => ({
     id, name: id, procedural: true,
-    usage: CIRCUITS.filter(c => THEMES[c.id].models.includes(id)).map(c => c.name),
+    usage: CIRCUITS.filter(c => THEMES[c.id]?.models.includes(id)).map(c => c.name),
   }));
   const radio = JSON.parse(await readFile('dist/assets/audio/music/eurobeat.json', 'utf8'));
   return {

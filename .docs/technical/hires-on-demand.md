@@ -1,6 +1,6 @@
 # Modelo detalhado sob demanda, LOD sempre carregado
 
-> **Área:** memória · carregamento · **Pedido:** R120 · **Código:** `src/renderer.ts` (`lodTemplates`, `templates`, `loadHiRes`, `releaseHiRes`, `showCar`), `src/render/dispose.ts`
+> **Área:** memória · carregamento · **Pedido:** R120, R411, R413 · **Código:** `src/renderer.ts` (`lodTemplates`, `templates`, `loadHiRes`, `releaseHiRes`, `showCar`), `src/render/dispose.ts`
 
 ## O problema
 
@@ -15,6 +15,8 @@
 - **Troca sem buraco.** Enquanto a versão detalhada não chega, o LOD ocupa o lugar.
 
 ## Como está no jogo
+
+> **Desde o R411 a janela é a frota inteira enquanto o jogador está nos menus.** A garagem de hoje tem 12 carros procedurais, sem arquivo de modelo para baixar, e montar um deles custa de 0,38 a 0,72 s de script. `prepareGarage` deixa todos prontos uma vez (`garageFleet`), e nenhum sai da memória até a corrida começar. Desde o R413 a corrida só esvazia a placa de vídeo: os corpos montados ficam guardados, e os rivais correm com eles (veja [Memória dos carros](car-memory.md)). A janela de vizinhos abaixo continua valendo para um carro que ainda não foi preparado. Veja [Pré-carga e aquecimento](preload-and-warmup.md).
 
 **Mapas** em `createRaceRenderer` (`src/renderer.ts`):
 
@@ -63,7 +65,7 @@ Os materiais não recebem `dispose()`: os programas de shader compilados são os
 ## Como verificar
 
 - `window.__rossoCoast.getState().renderer.memory`: `hiResCars` (o tamanho de `templates`), `geometries`, `textures` e `toonMaterials`. Com `?debug&meter`, também `bytes` por tipo.
-- `__rossoDebug.selectCar(id)` (com `?debug`) troca de carro. Percorra a garagem e confira `hiResCars` ≤ 5; comece uma corrida e confira 1 (2 num duelo).
+- `__rossoDebug.selectCar(id)` (com `?debug`) troca de carro. Na garagem, `hiResCars` chega ao total de carros (R411; antes eram no máximo 5); comece uma corrida e confira 1 (2 num duelo).
 - `node development/headless/run.mjs menus --serve` passa pela seleção de carro no Chrome headless, sem som.
 - `tests/cars.test.ts` garante os dois arquivos (detalhado e LOD) de cada carro.
 

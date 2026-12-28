@@ -12,9 +12,9 @@ import { Lensflare, LensflareElement } from 'three/addons/objects/Lensflare.js';
 export const SUN_FLARE = {
   /** Lensflare elements: texture kind, size (px at 720p), position on the axis (0 sun → 1 opposite), tint. */
   elements: [
-    { kind: 'glow', size: 620, distance: 0, color: '#fff2d6' },
-    { kind: 'burst', size: 420, distance: 0, color: '#ffffff' },
-    { kind: 'ring', size: 330, distance: 0, color: '#ffd9a0' },
+    { kind: 'glow', size: 620, distance: 0, color: '#8f7a55' },
+    { kind: 'burst', size: 420, distance: 0, color: '#b8aa92' },
+    { kind: 'ring', size: 330, distance: 0, color: '#5c4526' },
     { kind: 'hex', size: 70, distance: 0.22, color: '#9fe8ff' },
     { kind: 'hex', size: 46, distance: 0.34, color: '#ffc27a' },
     { kind: 'hex', size: 120, distance: 0.52, color: '#c4a6ff' },
@@ -107,6 +107,8 @@ export interface SunFlare {
    */
   update(frame: { sunDirection: THREE.Vector3; day: number; camera: THREE.Camera; car: THREE.Object3D; visibility: number; inOverlay: boolean; mainScene: THREE.Scene; pixelHeight: number }): void;
   setCarLength(length: number): void;
+  /** R412: the flare in the middle of the picture for one drawing of the overlay (its next update puts it back). */
+  rehearse(camera: THREE.Camera): void;
 }
 
 export function createSunFlare(): SunFlare {
@@ -146,6 +148,11 @@ export function createSunFlare(): SunFlare {
   return {
     overlay,
     setCarLength(length) { carLength = length; },
+    rehearse(camera) {
+      overlay.add(lensflare);
+      camera.getWorldDirection(lensflare.position).multiplyScalar(15000).add(camera.position);
+      lensflare.visible = true;
+    },
     update({ sunDirection, day, camera, car, visibility, inOverlay, mainScene, pixelHeight }) {
       // Where the flare lives depends on the render path.
       const host = inOverlay ? overlay : mainScene;

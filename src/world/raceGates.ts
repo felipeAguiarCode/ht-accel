@@ -1,9 +1,8 @@
 import * as THREE from 'three';
-import { reflectRoadside } from '../render/roadSurface';
 import { ROAD_HALF_WIDTH, getRoadSample, sceneryPoint } from '../track';
 import { addInstances, canvasTexture, fitSignFont, getRibbon, type Materials } from './common';
 
-type GateKind = 'start' | 'checkpoint' | 'goal';
+export type GateKind = 'start' | 'checkpoint' | 'goal';
 
 export interface RaceGate {
   distance: number;
@@ -20,7 +19,7 @@ export interface RaceGate {
 const CHECKERS_PER_ROW = 24;
 const START_NEON = '#71ffc3';
 
-function checkers(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, rows: number, columns: number) {
+export function checkers(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, rows: number, columns: number) {
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < columns; col++) {
       ctx.fillStyle = (row + col) % 2 ? '#e8f5f5' : '#16232b';
@@ -29,7 +28,7 @@ function checkers(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   }
 }
 
-function drawTitle(ctx: CanvasRenderingContext2D, title: string): void {
+export function drawTitle(ctx: CanvasRenderingContext2D, title: string): void {
   const style = 'italic 900';
   const maxWidth = 704;
   const size = fitSignFont(ctx, [title], style, 81, maxWidth);
@@ -140,7 +139,7 @@ function paint(kind: GateKind) {
   });
 }
 
-function ribbon(from: number, to: number, height: number): THREE.BufferGeometry {
+export function gateRibbon(from: number, to: number, height: number): THREE.BufferGeometry {
   const width = ROAD_HALF_WIDTH - 0.15;
   const geometry = getRibbon(from, to, -width, width, height, 0.5);
   const uv = geometry.getAttribute('uv');
@@ -150,7 +149,7 @@ function ribbon(from: number, to: number, height: number): THREE.BufferGeometry 
   return geometry;
 }
 
-function neonBand(): THREE.CanvasTexture {
+export function neonBand(): THREE.CanvasTexture {
   return canvasTexture(16, 128, ctx => {
     const gradient = ctx.createLinearGradient(0, 0, 0, 128);
     gradient.addColorStop(0, '#fff0');
@@ -253,7 +252,6 @@ export function createRaceGates(materials: Materials, accent: string, markAsphal
     for (const [material, matrices] of parts) {
       const mesh = addInstances(gate, cube, material, matrices, material === housing);
       if (mesh) mesh.name = gate.name;
-      if (!material.transparent) reflectRoadside(mesh);
     }
 
     const key = [config.kind, config.title, config.subtitle].join('/');
@@ -268,14 +266,13 @@ export function createRaceGates(materials: Materials, accent: string, markAsphal
       face.name = gate.name;
       face.position.set(0, panelY, side * 0.476);
       if (side < 0) face.rotation.y = Math.PI;
-      reflectRoadside(face);
       gate.add(face);
     }
 
     parent.add(gate);
     const line = config.lineDistance ?? distance;
     if (!goal) {
-      const halo = new THREE.Mesh(ribbon(line - 0.85, line + 0.85, 0.053), start ? startLine : checkpointLine);
+      const halo = new THREE.Mesh(gateRibbon(line - 0.85, line + 0.85, 0.053), start ? startLine : checkpointLine);
       halo.name = start ? 'Start line neon' : 'Checkpoint line neon';
       halo.renderOrder = 3;
       parent.add(halo);
@@ -287,7 +284,7 @@ export function createRaceGates(materials: Materials, accent: string, markAsphal
     markings[config.kind] ??= new THREE.MeshBasicMaterial({
       map: paint(config.kind), alphaTest: 0.25, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
-    const stripeMesh = new THREE.Mesh(ribbon(paintFrom, paintTo, 0.045), markings[config.kind]);
+    const stripeMesh = new THREE.Mesh(gateRibbon(paintFrom, paintTo, 0.045), markings[config.kind]);
     stripeMesh.name = goal ? 'Goal road markings' : start ? 'Start road markings' : 'Checkpoint road markings';
     parent.add(stripeMesh);
   };

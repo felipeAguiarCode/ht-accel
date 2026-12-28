@@ -98,13 +98,6 @@ const SIGN_WORDS: [string, string][] = [
   ['DELI', '#ffe14d'], ['PIZZA', '#ff5a36'], ['DINER', '#29e7ff'], ['PAWN', '#ffb21e'],
   ['HOTEL', '#ff2d95'], ['BAR', '#3dff9a'], ['LAUNDRY', '#9fd8ff'], ['BODEGA', '#ff8a1e'],
 ];
-const BOARDS: [string, string, string, string][] = [
-  ['BRICKPORT SAVINGS', 'SINCE 1911 · 煉瓦港銀行', '#ffd36a', '#1d1408'],
-  ['RIVET CITY RADIO', '99.1 FM · 深夜放送', '#29e7ff', '#061620'],
-  ['IRONWORKS COLA', 'ICE COLD · 冷たい', '#ff3b3b', '#240606'],
-  ['NIGHT SHIFT TIRES', 'OPEN 24H · 24時間', '#9cff57', '#0c1806'],
-];
-
 // ------------------------------------------------------------------ textures and materials
 
 /** Ties seen from below or above: dark wood across a 5 m box, eight ties with gaps of night between. */
@@ -184,23 +177,6 @@ function crossbuckTexture(): THREE.CanvasTexture {
       ctx.fillText(angle > 0 ? 'RAILROAD' : 'CROSSING', 0, 1);
       ctx.restore();
     }
-  });
-}
-
-/** A backlit rooftop billboard (made-up ads). */
-function billboard(title: string, sub: string, color: string, dark: string): THREE.CanvasTexture {
-  return canvasTexture(512, 256, ctx => {
-    ctx.fillStyle = dark;
-    ctx.fillRect(0, 0, 512, 256);
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 190, 512, 8);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#f6f1e4';
-    ctx.font = 'italic 900 58px Arial, sans-serif';
-    ctx.fillText(title, 256, 120, 486);
-    ctx.fillStyle = color;
-    ctx.font = '700 32px Arial, sans-serif';
-    ctx.fillText(sub, 256, 236, 480);
   });
 }
 
@@ -785,7 +761,6 @@ export const GHOSTLINE_THEME: WorldTheme = {
       neon: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
       spill: new THREE.MeshBasicMaterial({ map: getPoolTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
       ...Object.fromEntries(SIGN_WORDS.map(([word, color]) => [`sign-${word}`, new THREE.MeshBasicMaterial({ map: neonSign(word, color), toneMapped: false, color: new THREE.Color(1, 1, 1).multiplyScalar(GHOST_LIGHT.signs) })])),
-      ...Object.fromEntries(BOARDS.map(([title, sub, color, dark], index) => [`board-${index}`, new THREE.MeshBasicMaterial({ map: billboard(title, sub, color, dark), toneMapped: false, color: new THREE.Color(1, 1, 1).multiplyScalar(0.9) })])),
       ...Object.fromEntries([0, 1, 2].map(index => [`graffiti${index}`, new THREE.MeshStandardMaterial({ map: graffitiTexture(index + 1), transparent: true, alphaTest: 0.4, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 })])),
     };
     for (let k = 0; k < FLICKER; k++) {
@@ -944,15 +919,10 @@ export const GHOSTLINE_THEME: WorldTheme = {
           tanks.push(getMatrix(at, x, height + 3.2 + 1.9, new THREE.Vector3(radius, 3.8, radius)));
           roofs.push(getMatrix(at, x, height + 3.2 + 3.8 + 0.7, new THREE.Vector3(radius * 1.08, 1.4, radius * 1.08)));
         }
-        // A shop sign over most storefronts; a billboard on some roofs.
+        // A shop sign over the storefront.
         if (n > 0.45) {
           const [word] = SIGN_WORDS[Math.floor(hash(s * 5.7 + side) * SIGN_WORDS.length)];
           (signs[`sign-${word}`] ??= []).push(getMatrix(s + (hash(s * 9.1) - 0.5) * 6, side * (face - 0.2), 4.75, new THREE.Vector3(5.2, 1.4, 1), facing(side)));
-        }
-        if (n > 0.86 && storeys <= 5) {
-          const board = Math.floor(hash(s * 6.3 + side) * BOARDS.length);
-          (signs[`board-${board}`] ??= []).push(getMatrix(s, side * (face + 2), height + 4.4, new THREE.Vector3(12, 6, 1), facing(side)));
-          iron.push(getMatrix(s, side * (face + 2.3), height + 2.2, new THREE.Vector3(0.3, 4.4, 10)));
         }
       }
     }
