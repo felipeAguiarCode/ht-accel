@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#06152f">
+  <meta name="description" content="Corra com a coleção Hot Wheels AcceleRacers na pista Forja Solar.">
+  <title>Hot Wheels AcceleRacers · Drift Arcade</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/ui/favicon.png">
+  <link rel="stylesheet" href="./assets/fonts/fonts.css">
+  <link rel="stylesheet" href="./styles/boot.css?v=36c68698ab">
+  <link rel="stylesheet" href="./style.css?v=36c68698ab">
+  <link rel="stylesheet" href="./styles/cabinet.css?v=36c68698ab">
+  <link rel="stylesheet" href="./styles/hud.css?v=36c68698ab">
+  <link rel="stylesheet" href="./styles/controls.css?v=36c68698ab">
+  <link rel="stylesheet" href="./styles/cover-sfx.css?v=36c68698ab">
+  <link rel="stylesheet" href="./styles/battle.css?v=36c68698ab">
+  <link rel="stylesheet" href="./styles/photo-mode.css?v=36c68698ab">
+  <link rel="stylesheet" href="./styles/garage-showroom.css?v=36c68698ab">
+  <link rel="stylesheet" href="./styles/wangan.css?v=36c68698ab">
+  <link rel="stylesheet" href="./styles/hotwheels.css?v=36c68698ab">
+</head>
+<body class="booting">
+  <div id="boot" class="boot" lang="pt-BR" role="progressbar" aria-label="Carregando o jogo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <img class="boot-logo" src="./assets/ui/acceleracers-logo.webp" width="1480" height="633" alt="" fetchpriority="high">
+    <div class="boot-load">
+      <div class="boot-bar"><i></i></div>
+      <span class="boot-status">Carregando</span><b class="boot-percent">0%</b>
+    </div>
+  </div>
+  <div id="viewport" aria-label="3D racing game"></div>
+  <div class="screen-grain" aria-hidden="true"></div>
+  <div id="speed-vignette" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="wordmark" href="#" id="home-link" aria-label="Hot Wheels AcceleRacers, voltar à garagem"><img class="topbar-logo" src="./assets/ui/acceleracers-logo.webp" alt=""></a>
+    <div class="top-actions">
+      <button class="icon-button" id="sound-button" aria-label="Unmute" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
+      <button class="icon-button" id="fullscreen-button" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+      <button class="icon-button race-only" id="pause-button" aria-label="Pause race" title="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+    </div>
+  </header>
+
+  <main id="garage" class="cab-root" aria-label="Main menu" inert></main>
+  <section id="garage-showroom" aria-label="My Collection" lang="pt-BR" tabindex="-1" hidden></section>
+
+  <div id="sfx-layer" aria-hidden="true"></div>
+  <section id="hud" class="rh hidden"></section>
+
+  <div id="race-banner" class="race-banner hidden" aria-live="polite"><span id="banner-overline">GET READY</span><strong id="banner-main">3</strong><span id="banner-caption">RIVIERA AZZURRA</span></div>
+  <div id="notification" class="notification" role="status"><span id="notification-title"></span><small id="notification-detail"></small></div>
+
+  <div id="touch-controls" class="touch-controls hidden" aria-label="Touch controls"><div class="touch-steering"><button data-input="left" aria-label="Steer left">◁</button><button data-input="right" aria-label="Steer right">▷</button></div><div class="touch-shift"><button id="touch-down" aria-label="Shift down">Q −</button><button id="touch-up" aria-label="Shift up">E +</button></div><div class="touch-pedals"><button data-input="handbrake">DRIFT</button><button data-input="brake">BRAKE</button><button class="touch-gas" data-input="throttle">GAS</button></div></div>
+
+  <div id="pause-overlay" class="overlay cab-overlay hidden"></div>
+  <section id="photo-mode" role="dialog" aria-modal="true" aria-label="Modo Foto" tabindex="-1" hidden></section>
+
+  <div id="cover-overlay" class="mc-root hidden" aria-label="Magazine cover"></div>
+
+  <div id="result-overlay" class="rs-root hidden" aria-label="Result"></div>
+  <div id="versus-overlay" class="vs-root hidden" aria-label="Duel"></div>
+  <div id="battle-result" class="br-root hidden" aria-label="Duel result"></div>
+
+  <dialog id="info-dialog" class="info-dialog"><button id="close-dialog" class="dialog-close" aria-label="Close">×</button><div id="dialog-content"></div></dialog>
+  <div id="error-overlay" class="overlay hidden"><section class="pause-card"><h2>PIT STOP</h2><p id="error-message">The game could not start.</p><button class="start-button" id="reload-button">TRY AGAIN</button></section></div>
+  <script type="module" src="./game.js?v=36c68698ab"></script>
+</body>
+</html>

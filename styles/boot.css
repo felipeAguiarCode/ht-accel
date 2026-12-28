@@ -1,0 +1,41 @@
+/* R411: the first screen (index.html, src/ui/bootScreen.ts), over everything until the menus and the first cars are ready. */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(18px, 4.6vh, 52px);
+  color: #eaf6ff;
+  background:
+    radial-gradient(120% 70% at 50% 108%, #ff7a2433, transparent 62%),
+    radial-gradient(90% 80% at 50% 34%, #14589c, #0a2a56 46%, #06152f 82%);
+  transition: opacity .4s ease;
+}
+.boot.leaving { opacity: 0; pointer-events: none; }
+/* The menus walk by themselves over it, too faint to change a pixel: under it, the browser would not draw them. */
+body.booting #garage { z-index: 201; opacity: .002; pointer-events: none; }
+.boot-logo { display: block; width: min(68vw, 78vh, 760px); height: auto; }
+.boot-load { display: grid; grid-template-columns: 1fr auto; gap: 10px 18px; align-items: baseline; width: min(72vw, 620px); }
+.boot-bar {
+  grid-column: 1 / -1;
+  height: clamp(8px, 1.3vh, 13px);
+  overflow: hidden;
+  background: #06152fb8;
+  box-shadow: inset 0 0 0 1px #89c7fc66;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+.boot-bar i {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #ff7626, #ffd55d);
+  transition: transform .45s cubic-bezier(.2, .7, .3, 1);
+  will-change: transform;
+}
+.boot-status, .boot-percent { font-family: 'Saira', system-ui, sans-serif; line-height: 1.1; }
+.boot-status { overflow: hidden; font-size: clamp(13px, 2.1vh, 19px); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.boot-percent { font-size: clamp(19px, 3.4vh, 32px); font-style: italic; font-weight: 900; font-variant-numeric: tabular-nums; color: #ffcf50; }
+@media (prefers-reduced-motion: reduce) { .boot, .boot-bar i { transition: none; } }

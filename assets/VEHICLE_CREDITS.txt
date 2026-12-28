@@ -1,0 +1,14 @@
+MIDNIGHT MIAMI DRIFT — Créditos dos veículos
+
+Anthracite — _to_import/anthracite-projeto — SHA-256 2d90e3c01ef98df9ea8ab57e73406d3b7ddaeee1428487b92b3cfdff1d751deb
+Bassline — _to_import/bassline-projeto — SHA-256 188c7e01e0f090d18acd8b7bea686079193c2e6f21728a001dd5d8d8874d4166
+Deora II — _to_import/deora-ii-projeto — SHA-256 89f62f8d52bcf9a8038de64ff4f2d53e504b1df56097c6594158151e7fa58ec0
+RD-02 — _to_import/rd-02-projeto — SHA-256 7b0f9fdd2d4ac4481aa853392f06fdd18d3c6f0ce2bee0a8f7a0cce7b48e8130
+Rivited — _to_import/rivited-projeto — SHA-256 d9182ff849a6e93871293b51bb30440543271edaae472f618acb3aa70d7da24c
+Bone Shaker — _to_import/bone-shaker-projeto — SHA-256 59601ef16dc571ba6dec24f8e53715b33c80591f78019cec2e5501972db79771
+Twin Mill — _to_import/twin-mill-projeto (1) — SHA-256 6d6173e6697ae24658a09e984f30390aff75048acc189e259d05d282825e6d3f
+Celero GT — _to_import/celero-gt — SHA-256 ca121990b7f4654d4f2a1a8e2a39d746a835a7d8c32a4c7bb7de29b74eef0b9d
+Chicane — _to_import/chicane — SHA-256 1a01eef6a76e917f9ed42e9f64b53d2c5c0a3f6ca9296975251d2ff6a03b88b8
+Hollowback — _to_import/hollowback — SHA-256 fa0159ded51cea90756318d127ee0a988ed1c2dc7e933c21261f51fdee93ba41
+Porsche 917-RS AI — _to_import/porsche-917-rsai — SHA-256 94e3f8bf701a2142eccea1d0d9e5c5bf166f9b4f6e82c826881a9e9f11b4d0ca
+Power Rage — _to_import/power-rage — SHA-256 688792b2f1fec3e2f139092886892aa4b9c12fd603557a70f77e0f3e2d19dd82

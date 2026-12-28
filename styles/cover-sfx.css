@@ -1,0 +1,472 @@
+/*
+ * Goal photo magazine cover (src/ui/coverShot.ts) and the sound effects shown during drifts
+ * (src/ui/onomatopoeia.ts). Both mastheads ("峠王 TOUGE-OH" and "STREET ANGLE") are invented for this game.
+ */
+
+/* ---------- tyre and engine onomatopoeia ---------- */
+#sfx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Anchored on the top of a rear tyre (left/top set per frame), the word grows up and outward from it. */
+.mm-sfx {
+  position: absolute;
+  width: 0;
+  height: 0;
+  font-family: 'Barlow Condensed', 'Saira', sans-serif;
+  font-weight: 900;
+  --fx-fill: #ffdc23;
+  font-size: clamp(34px, 4.2vw, 72px);
+  line-height: 1;
+  white-space: nowrap;
+}
+/* A zero-size box on the tyre: the letters are placed around it (see layoutSfxWord). */
+.mm-sfx-rise {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  animation: mm-sfx-rise 1.5s cubic-bezier(.16, .8, .3, 1) both;
+}
+/* The full word shakes in place. */
+.mm-sfx-word {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  animation: mm-sfx-shake .12s steps(2, jump-none) infinite;
+}
+.mm-sfx i {
+  position: absolute;
+  left: calc(var(--x, 0) * 1em / var(--s, 1));
+  bottom: calc((var(--y, 0) - var(--s, 1) / 2) * 1em / var(--s, 1));
+  width: 1em;
+  height: 1em;
+  margin-left: -.5em;
+  font-size: calc(var(--s, 1) * 1em);
+  line-height: 1;
+  text-align: center;
+  font-style: italic;
+  color: var(--fx-fill);
+  /* Dark keyline and a pale outer edge keep the word legible over sparks. */
+  -webkit-text-stroke: .1em #0a0814;
+  paint-order: stroke fill;
+  transform: rotate(var(--r, 0deg)) skewX(-10deg);
+  transform-origin: 50% 50%;
+  animation: mm-sfx-letter 1.5s cubic-bezier(.2, .7, .2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+/* Paint both rims with the glyph itself. Each moving letter then has just one bitmap to composite. */
+.mm-sfx i::before {
+  content: attr(data-glyph);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: white;
+  -webkit-text-stroke: .19em white;
+  text-shadow: .07em .09em 0 rgba(10, 8, 20, .7);
+}
+/* Larger words carry the longest drift streaks. */
+.mm-sfx-combo { font-size: clamp(40px, 5vw, 86px); }
+.mm-sfx-transfer, .mm-sfx-shift, .mm-sfx-nearmiss { font-size: clamp(30px, 3.8vw, 64px); }
+@keyframes mm-sfx-rise {
+  0% { transform: translateY(.15em) scale(.35); opacity: 0; }
+  12% { transform: translateY(-.04em) scale(1.08); opacity: 1; }
+  20% { transform: translateY(-.06em) scale(1); }
+  100% { transform: translateY(-.3em) scale(1.04); opacity: 1; }
+}
+@keyframes mm-sfx-shake {
+  0% { translate: .065em -.05em; }
+  50% { translate: -.055em .045em; }
+  100% { translate: .047em .06em; }
+}
+@keyframes mm-sfx-letter {
+  0% { opacity: 0; transform: scale(1.8) rotate(var(--r, 0deg)); }
+  10% { opacity: 1; transform: scale(.92) rotate(var(--r, 0deg)); }
+  18% { transform: scale(1) rotate(var(--r, 0deg)); }
+  62% { opacity: 1; transform: scale(1) rotate(var(--r, 0deg)); filter: blur(0); }
+  /* Dissipate: letters drift apart, grow a little and blur out like ink smoke. */
+  100% {
+    opacity: 0;
+    transform: scale(1.2) translate(calc(var(--dx, 0) * .5em), calc(var(--dy, 0) * .4em - .25em)) rotate(calc(var(--r, 0deg) + var(--dx, 0) * 14deg));
+    filter: blur(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-sfx-word { animation: none; }
+  .mm-sfx i, .mm-sfx-rise { animation-duration: .9s; }
+}
+
+/* ---------- goal photo / magazine cover ---------- */
+.mc-root {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 40%, rgba(16, 10, 30, .35), rgba(4, 3, 10, .82));
+  opacity: 0;
+  transition: opacity .35s ease;
+  font-family: 'Saira', 'Barlow Condensed', sans-serif;
+}
+.mc-root.visible { opacity: 1; }
+.mc-root.hidden { display: none; }
+.mc-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: mc-flash .7s ease-out both;
+}
+@keyframes mc-flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+.mc-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  animation: mc-drop .75s cubic-bezier(.2, 1.3, .4, 1) .12s both;
+}
+@keyframes mc-drop {
+  0% { opacity: 0; transform: translateY(-4%) rotate(-6deg) scale(1.12); }
+  100% { opacity: 1; transform: rotate(-2.2deg) scale(1); }
+}
+.mc-caption {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  color: #fff;
+  letter-spacing: .32em;
+  font-size: 13px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .8);
+  transform: rotate(2.2deg);
+}
+.mc-caption b { color: #ffd23f; font-weight: 800; }
+.mc-caption span { font-family: 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif; font-weight: 700; letter-spacing: .2em; opacity: .8; }
+.mc-hint {
+  position: absolute;
+  right: 28px;
+  bottom: 22px;
+  margin: 0;
+  color: rgba(255, 255, 255, .82);
+  font: 700 14px/1 'Barlow Condensed', sans-serif;
+  letter-spacing: .24em;
+}
+.mc-hint kbd {
+  display: inline-block;
+  min-width: 26px;
+  margin-right: 6px;
+  padding: 4px 7px;
+  border: 1px solid rgba(255, 255, 255, .6);
+  border-radius: 4px;
+  font: inherit;
+  text-align: center;
+}
+
+.mc-cover {
+  --h: min(84vh, 125vw);
+  position: relative;
+  height: var(--h);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  container-type: size;
+  background: #111;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .12);
+}
+/* Glossy paper sheen. */
+.mc-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, .16) 0%, transparent 28%, transparent 62%, rgba(255, 255, 255, .08) 74%, transparent 86%);
+}
+.mc-photo {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: 50% 52%;
+  transform: scale(1.04);
+  filter: saturate(1.18) contrast(1.08);
+}
+.mc-grade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, .55) 0%, transparent 24%, transparent 58%, rgba(0, 0, 0, .78) 100%);
+}
+.mc-barcode {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  height: 7cqh;
+  padding: 1cqh 1.4cqw;
+  background: #fff;
+}
+.mc-barcode i { flex: none; display: block; background: #111; }
+
+/* JP: touge monthly. Red brush masthead, vertical cover lines, yellow tags. */
+.mc-jp-head {
+  position: absolute;
+  top: 2.4cqh;
+  left: 3.6cqw;
+  right: 3.6cqw;
+  display: flex;
+  align-items: flex-start;
+  gap: 2.4cqw;
+}
+.mc-jp-mast {
+  font-family: 'Yuji Syuku', 'Dela Gothic One', serif;
+  font-size: 19cqh;
+  line-height: .86;
+  color: #e8202a;
+  -webkit-text-stroke: .045em #fff;
+  paint-order: stroke fill;
+  text-shadow: .04em .05em 0 rgba(0, 0, 0, .55);
+  letter-spacing: -.04em;
+}
+.mc-jp-romaji {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2cqh;
+  color: #fff;
+  font: italic 900 5.6cqh/1 'Saira', sans-serif;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  text-shadow: 0 .05em .2em rgba(0, 0, 0, .8);
+}
+.mc-jp-romaji small {
+  margin-top: .8cqh;
+  padding: .5cqh 1cqw;
+  background: #ffd23f;
+  color: #111;
+  font: 800 1.8cqh/1 'Barlow Condensed', sans-serif;
+  letter-spacing: .2em;
+  text-shadow: none;
+  align-self: flex-start;
+}
+.mc-jp-issue {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: #fff;
+  font: 700 2.4cqh/1.1 'Dela Gothic One', sans-serif;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
+}
+.mc-jp-issue b { margin-top: .6cqh; color: #ffd23f; font-size: 2cqh; }
+.mc-jp-side {
+  position: absolute;
+  top: 25cqh;
+  right: 3cqw;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 1.6cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-jp-side li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1cqh;
+  /* R305: a long name (INFINITA UNDERGROUND EXPRESSWAY) wraps into a second column instead of running down onto the
+     car's name under it. */
+  max-height: 36cqh;
+  writing-mode: vertical-rl;
+  color: #fff;
+  font: 400 2.6cqh/1.05 'Dela Gothic One', sans-serif;
+  text-shadow: 0 0 .25em rgba(0, 0, 0, .9), 0 .05em .1em rgba(0, 0, 0, .9);
+}
+.mc-jp-side li b {
+  padding: 1cqh .4cqw;
+  font-weight: 400; /* the face has one weight: a faux bold fills dense kanji into blocks */
+  background: #e8202a;
+  color: #fff;
+  font-size: 3.2cqh;
+  text-shadow: none;
+}
+.mc-jp-lead {
+  position: absolute;
+  left: 4cqw;
+  right: 4cqw;
+  bottom: 13cqh;
+}
+.mc-jp-tag {
+  display: inline-block;
+  padding: .7cqh 1.4cqw;
+  background: #ffd23f;
+  color: #111;
+  font: 800 2cqh/1 'Barlow Condensed', sans-serif;
+  letter-spacing: .16em;
+  transform: skewX(-12deg);
+}
+.mc-jp-title {
+  margin: 1.2cqh 0 0;
+  font: 400 9.4cqh/1 'Yuji Syuku', 'Dela Gothic One', serif;
+  color: #fff;
+  -webkit-text-stroke: .06em #120a0a;
+  paint-order: stroke fill;
+  text-shadow: .05em .06em 0 #e8202a;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.mc-jp-title.long { font-size: 7.4cqh; }
+.mc-us-title.long { font-size: 7cqh; }
+.mc-jp-strap {
+  margin: 1cqh 0 0;
+  color: #ffd23f;
+  font: italic 800 2.6cqh/1 'Saira', sans-serif;
+  letter-spacing: .14em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
+}
+.mc-jp-driver {
+  margin: 1.4cqh 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: 1.6cqw;
+  color: #fff;
+  font: italic 900 4.2cqh/1 'Saira', sans-serif;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
+}
+.mc-jp-driver small { font: 700 2cqh/1 'Barlow Condensed', sans-serif; letter-spacing: .18em; opacity: .85; }
+.mc-jp-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  padding: 1.4cqh 3.6cqw;
+  background: linear-gradient(90deg, #e8202a, #b4141c);
+  color: #fff;
+  font: 700 1.7cqh/1 'Barlow Condensed', sans-serif;
+  letter-spacing: .14em;
+}
+.mc-jp-foot span { display: flex; flex-direction: column; gap: .4cqh; }
+.mc-jp-foot b { font: italic 900 3cqh/1 'Saira', sans-serif; letter-spacing: 0; white-space: nowrap; }
+.mc-jp-foot .mc-dvd { margin-left: auto; padding: .6cqh 1cqw; background: #ffd23f; color: #111; font-family: 'Dela Gothic One', sans-serif; letter-spacing: .04em; white-space: nowrap; }
+.mc-jp-foot .mc-dvd b { font-family: 'Dela Gothic One', sans-serif; font-style: normal; font-size: 2.2cqh; }
+/* The numbers never wrap (R285); with a huge score the barcode gives up width instead of running off the edge. */
+.mc-jp-foot .mc-barcode { flex: 0 1 auto; min-width: 8cqw; overflow: hidden; flex-direction: row; gap: 1px; height: 5.6cqh; }
+
+/* US: tuner mag. Huge condensed masthead, left cover lines, starburst, headline at the bottom. */
+.mc-us-head {
+  position: absolute;
+  top: 1.6cqh;
+  left: 3.4cqw;
+  right: 3.4cqw;
+  display: flex;
+  flex-direction: column;
+}
+/* The masthead stays whole on one line (R285: "ANGLE" used to run off the right edge). 11.2cqh fits the cover's
+   width in Saira; coverShot's fitMastheads shrinks it further if a fallback face is wider (data-fit = size in cqh). */
+.mc-us-mast {
+  align-self: flex-start;
+  font: italic 900 11.2cqh/.84 'Saira', 'Barlow Condensed', sans-serif;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: .03em .04em 0 #ff2d6f, 0 .1em .3em rgba(0, 0, 0, .45);
+}
+.mc-us-mast b { color: #ffd23f; margin-left: .12em; font-weight: 900; }
+.mc-us-issue {
+  margin-top: .8cqh;
+  padding: .6cqh 1.2cqw;
+  align-self: flex-start;
+  background: #111;
+  color: #fff;
+  font: 700 1.9cqh/1 'Barlow Condensed', sans-serif;
+  letter-spacing: .22em;
+}
+.mc-us-side {
+  position: absolute;
+  top: 24cqh;
+  left: 3.4cqw;
+  width: 34cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 2.2cqh;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-us-side li {
+  display: flex;
+  flex-direction: column;
+  gap: .4cqh;
+  color: #fff;
+  font: 700 2cqh/1.1 'Barlow Condensed', sans-serif;
+  letter-spacing: .08em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .95);
+}
+.mc-us-side li b {
+  color: #ffd23f;
+  font: italic 900 3.1cqh/1 'Saira', sans-serif;
+  letter-spacing: -.01em;
+}
+.mc-us-burst {
+  position: absolute;
+  top: 23cqh;
+  right: 4cqw;
+  width: 19cqh;
+  height: 19cqh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: #ff2d6f;
+  color: #fff;
+  clip-path: polygon(50% 0%, 61% 13%, 78% 6%, 80% 24%, 97% 27%, 88% 43%, 100% 56%, 84% 64%, 88% 82%, 70% 80%, 62% 97%, 50% 86%, 38% 97%, 30% 80%, 12% 82%, 16% 64%, 0% 56%, 12% 43%, 3% 27%, 20% 24%, 22% 6%, 39% 13%);
+  transform: rotate(10deg);
+  text-align: center;
+}
+.mc-us-burst small { font: 800 2cqh/1 'Barlow Condensed', sans-serif; letter-spacing: .2em; }
+.mc-us-burst b { font: italic 900 8cqh/.9 'Saira', sans-serif; }
+.mc-us-burst b.wide-rank { font-size: 4.7cqh; }
+.mc-us-burst em { font: italic 800 1.5cqh/1 'Barlow Condensed', sans-serif; letter-spacing: .08em; color: #ffd23f; }
+.mc-us-lead {
+  position: absolute;
+  left: 3.4cqw;
+  right: 3.4cqw;
+  bottom: 10cqh;
+}
+.mc-us-title {
+  margin: 0;
+  color: #fff;
+  font: italic 900 8.6cqh/.9 'Saira', 'Barlow Condensed', sans-serif;
+  letter-spacing: -.03em;
+  text-transform: uppercase;
+  text-shadow: .035em .045em 0 #ff2d6f, 0 .1em .4em rgba(0, 0, 0, .6);
+}
+.mc-us-strap {
+  margin: 1.4cqh 0 0;
+  color: #fff;
+  font: 700 2.2cqh/1.2 'Barlow Condensed', sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .95);
+}
+.mc-us-strap b { color: #ffd23f; }
+.mc-us-foot {
+  position: absolute;
+  left: 3.4cqw;
+  right: 3.4cqw;
+  bottom: 2cqh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  color: rgba(255, 255, 255, .78);
+  font: 700 1.5cqh/1 'Barlow Condensed', sans-serif;
+  letter-spacing: .2em;
+}

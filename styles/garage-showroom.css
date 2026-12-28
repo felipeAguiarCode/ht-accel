@@ -1,0 +1,128 @@
+#garage-showroom {
+  --gs-edge: clamp(1rem, 3.2vw, 3.8rem);
+  --gs-line: #8da9d453;
+  --gs-glass: #101326f2;
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  isolation: isolate;
+  color: #f3f7fc;
+  font-family: system-ui, sans-serif;
+  outline: none;
+  pointer-events: none;
+}
+#garage-showroom [hidden], #garage-showroom[hidden] { display: none !important; }
+.gs-surface, .gs-interface { position: absolute; inset: 0; }
+.gs-surface { pointer-events: auto; cursor: grab; touch-action: none; }
+.gs-surface.gs-dragging { cursor: grabbing; }
+.gs-interface {
+  background: linear-gradient(180deg, #060a1190, transparent 26%, transparent 73%, #05080ecb);
+  pointer-events: none;
+}
+.gs-header, .gs-panel, .gs-footer, .gs-dock { position: absolute; }
+.gs-header { top: var(--gs-edge); left: var(--gs-edge); }
+.gs-header h1 {
+  margin: .28em 0 .42em;
+  color: #f4f8ff;
+  font: italic 900 clamp(2.3rem, 5vw, 5rem)/.85 system-ui, sans-serif;
+  letter-spacing: -.075em;
+  text-transform: uppercase;
+  text-shadow: 0 3px 18px #000a;
+}
+#garage-showroom button, #garage-showroom select {
+  min-height: 2.4rem;
+  color: inherit;
+  border: 1px solid var(--gs-line);
+  border-radius: 0;
+  background: var(--gs-glass);
+  font: 650 .78rem/1.2 system-ui, sans-serif;
+  pointer-events: auto;
+}
+#garage-showroom button { padding: .45rem .72rem; cursor: pointer; }
+#garage-showroom select {
+  display: block;
+  width: 100%;
+  padding: .4rem 1.6rem .4rem .55rem;
+  color-scheme: dark;
+  text-overflow: ellipsis;
+}
+#garage-showroom :is(button, select):hover:not(:disabled) { border-color: #daeaf4a0; }
+#garage-showroom :is(button, select):focus-visible { outline: 2px solid #effaff; outline-offset: 2px; }
+#garage-showroom :is(button, select):disabled { opacity: .62; cursor: default; }
+#garage-showroom button[aria-pressed="true"] { background: #743223; color: #fff7ee; border-color: #ffae69; }
+#garage-showroom .gs-back { padding-inline: 0; min-height: 1.8rem; border: 0; background: transparent; }
+.gs-catalog { display: flex; gap: .6rem; }
+.gs-catalog label { min-width: clamp(7rem, 12vw, 13rem); }
+.gs-catalog label, .gs-fields label {
+  display: grid;
+  gap: .2rem;
+  font-size: .71rem;
+  font-weight: 600;
+  color: #e2edf5;
+  text-shadow: 0 1px 4px #000;
+}
+.gs-panel {
+  top: clamp(8.5rem, 22vh, 15rem);
+  right: var(--gs-edge);
+  width: clamp(13rem, 19vw, 19rem);
+  background: var(--gs-glass);
+  border: 1px solid var(--gs-line);
+  box-shadow: 0 1rem 2.5rem #0004;
+  pointer-events: auto;
+}
+.gs-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+#garage-showroom .gs-tabs button { border: 0; border-bottom: 1px solid var(--gs-line); }
+.gs-fields { display: grid; gap: .7rem; max-height: 49vh; overflow: auto; padding: .75rem; }
+.gs-liveries {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem;
+  border: 0; margin: 0; padding: 0; min-width: 0;
+}
+.gs-liveries legend { padding: 0; margin-bottom: .25rem; color: #e2edf5; font-size: .71rem; font-weight: 700; }
+#garage-showroom .gs-liveries button {
+  display: grid; align-content: start; min-width: 0; width: 100%; padding: 0;
+  gap: .2rem; font-size: .67rem; text-align: center; overflow-wrap: anywhere;
+}
+.gs-liveries img { display: block; width: 100%; min-height: 30px; object-fit: contain; background: #223047; }
+.gs-liveries span { padding: 0 .16rem .25rem; }
+.gs-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.gs-parts p { grid-column: 1 / -1; margin: 0; font-size: .8rem; }
+.gs-footer { left: var(--gs-edge); right: calc(var(--gs-edge) + 10rem); bottom: calc(var(--gs-edge) * .72); }
+.gs-angles { display: flex; flex-wrap: wrap; gap: .3rem; }
+.gs-footer p { margin: .7rem 0 0; color: #d8e4ed; font-size: .72rem; text-shadow: 0 1px 3px #000; }
+.gs-dock {
+  right: var(--gs-edge);
+  bottom: calc(var(--gs-edge) * .72);
+  display: grid;
+  gap: .35rem;
+}
+#garage-showroom .gs-dock button { display: flex; gap: .42rem; align-items: center; justify-content: flex-start; }
+.gs-dock kbd { color: #d3e0eb; border: 1px solid #a8bdcf69; padding: .05em .36em; margin-left: auto; }
+#garage-showroom .gs-dock button[aria-pressed="true"] kbd { color: inherit; border-color: currentColor; }
+.gs-dock i { position: relative; width: 1.05rem; height: .7rem; border: 1px solid currentColor; border-radius: 2px; }
+.gs-dock i::after { content: ''; position: absolute; inset: 22% 32%; border: 1px solid currentColor; border-radius: 50%; }
+.gs-status {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: .55rem .85rem;
+  background: #09111de6;
+  border: 1px solid var(--gs-line);
+  font-size: .85rem;
+}
+
+@media (max-width: 950px) {
+  .gs-panel { top: var(--gs-edge); width: min(37vw, 15rem); }
+  .gs-fields { max-height: 29vh; }
+}
+@media (max-width: 630px) {
+  #garage-showroom { --gs-edge: .65rem; }
+  .gs-header h1 { font-size: 2.1rem; }
+  .gs-catalog { flex-direction: column; gap: .32rem; }
+  .gs-catalog label { width: 38vw; }
+  .gs-panel { width: 53vw; }
+  .gs-fields { max-height: 24vh; gap: .4rem; padding: .45rem; }
+  .gs-parts { grid-template-columns: 1fr; }
+  .gs-footer { bottom: 6.5rem; right: var(--gs-edge); }
+  .gs-footer p { display: none; }
+}

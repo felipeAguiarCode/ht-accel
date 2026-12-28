@@ -1,0 +1,152 @@
+Rosso Coast engine recordings
+
+Changes: trimmed, resampled to mono PCM, level-matched and crossfaded for loops.
+
+458-1.wav
+jtvdb
+https://freesound.org/people/jtvdb/sounds/857147/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+458-2.wav, 458-rev.wav
+PritzProductions
+https://freesound.org/people/PritzProductions/sounds/241083/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+458-3.wav
+Heigh-hoo (recording); June Ravenmoon / Speed Dreams (loop edit)
+https://svn.code.sf.net/p/speed-dreams/code/!svn/rvr/9651/trunk/data/data/sound/SoundCredits.txt
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+458-4.wav, f40-4.wav, v8us-4.wav
+Heigh-hoo
+https://freesound.org/people/Heigh-hoo/sounds/128611/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+f40-1.wav, f40-2.wav, f40-rev.wav
+marcelweiss
+https://freesound.org/people/marcelweiss/sounds/505321/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+f40-3.wav, v8us-3.wav
+Ears68 (recording); June Ravenmoon / Speed Dreams (loop edit)
+https://svn.code.sf.net/p/speed-dreams/code/!svn/rvr/9651/trunk/data/data/sound/SoundCredits.txt
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+v10-1.wav, v10-2.wav, v10-4.wav, v10-rev.wav
+kevp888
+https://freesound.org/people/kevp888/sounds/649889/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+v10-3.wav
+kevp888 (recording); June Ravenmoon / Speed Dreams (loop edit)
+https://svn.code.sf.net/p/speed-dreams/code/!svn/rvr/9651/trunk/data/data/sound/SoundCredits.txt
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+aventador-1.wav
+cheesepuff
+https://freesound.org/people/cheesepuff/sounds/112075/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+aventador-2.wav, aventador-3.wav
+cheesepuff (recording); June Ravenmoon / Speed Dreams (loop edit)
+https://svn.code.sf.net/p/speed-dreams/code/!svn/rvr/9651/trunk/data/data/sound/SoundCredits.txt
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+aventador-4.wav, aventador-rev.wav
+cheesepuff
+https://freesound.org/people/cheesepuff/sounds/112076/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+i4-1.wav
+jackthemurray
+https://freesound.org/people/jackthemurray/sounds/433584/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+i4-2.wav, i4-3.wav, i4-4.wav, i4-rev.wav
+biholao
+https://freesound.org/people/biholao/sounds/370278/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+i4t-1.wav, i4t-2.wav, i4t-3.wav, i4t-rev.wav
+prone
+https://commons.wikimedia.org/wiki/File:Mitsubishi_Lancer_Evolution_VI_-_engine_and_exhaust_sound_(YouTube_p2UANOqploM).opus
+CC-BY-3.0 — https://creativecommons.org/licenses/by/3.0/
+
+flat4-air-1.wav, flat4-air-2.wav, flat4-air-3.wav, flat4-air-rev.wav
+be_a_hero_not_a_patriot
+https://freesound.org/people/be_a_hero_not_a_patriot/sounds/331707/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+flat4-1.wav, flat4-2.wav, flat4-3.wav, flat4-rev.wav
+ulose2piranha
+https://freesound.org/people/ulose2piranha/sounds/273334/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+flat4-4.wav
+pawelbas
+https://freesound.org/people/pawelbas/sounds/165076/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+i6t-1.wav, i6t-2.wav, i6t-3.wav, i6t-4.wav, i6t-rev.wav, i6-4.wav, bmw-six-4.wav
+editboy23
+https://freesound.org/people/editboy23/sounds/496171/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+i6-1.wav, i6-2.wav, i6-3.wav, i6-rev.wav
+ninebilly
+https://freesound.org/people/ninebilly/sounds/173005/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+bmw-six-1.wav, bmw-six-2.wav, bmw-six-3.wav, bmw-six-rev.wav
+Andreabarata
+https://freesound.org/people/Andreabarata/sounds/335345/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+v6-1.wav, v6-2.wav, v6-4.wav, v6-rev.wav
+TTTNIS
+https://commons.wikimedia.org/wiki/File:NISSAN_VQ35HR_engine.ogg
+PD-self — https://commons.wikimedia.org/wiki/Template:PD-self
+
+v6-3.wav
+Buildinup6 (recording); June Ravenmoon / Speed Dreams (loop edit)
+https://svn.code.sf.net/p/speed-dreams/code/!svn/rvr/9651/trunk/data/data/sound/SoundCredits.txt
+CC-BY-3.0 — https://creativecommons.org/licenses/by/3.0/
+
+v8us-1.wav, v8us-2.wav, v8us-rev.wav
+timothyd4y
+https://freesound.org/people/timothyd4y/sounds/472610/
+CC0-1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+flat6-1.wav, flat6-2.wav, flat6-3.wav, flat6-4.wav, flat6-rev.wav
+CARSMANIA
+https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_(997)_-_engine_and_exhaust_sound_(YouTube_Eh89UkPfUfA).opus
+CC-BY-3.0 — https://creativecommons.org/licenses/by/3.0/
+
+rotary-1.wav, rotary-1-coast.wav, rotary-2.wav, rotary-2-coast.wav, rotary-3.wav, rotary-3-coast.wav, rotary-4.wav, rotary-4-coast.wav, rotary-5.wav, rotary-5-coast.wav
+Wishlist Project, Arthur Slides, Luciano's Classics and spikederailed (recordings); Antaurora / Vettura (loop edits)
+https://vettura.staticgrove.net/en/vehicles/mazda/rx7
+CC-BY-3.0 — https://creativecommons.org/licenses/by/3.0/
+
+rotary-rev.wav
+Taz Ringer
+https://commons.wikimedia.org/wiki/File:Mazda_RX-7_-_engine_and_exhaust_sound_(YouTube_4z0y1H2REvE).opus
+CC-BY-3.0 — https://creativecommons.org/licenses/by/3.0/
+
+Vettura pack audio attribution
+
+Made from four recordings of the FC3S RX-7's 13B rotary engine:
+    Wishlist Project, "POV RX7 FC3S  - SUNGAI PETANI EVENING STREET DRIVING"
+      https://www.youtube.com/watch?v=xXQT2Roo3zs
+    Arthur Slides, "Driving a 13b FC Rx7"
+      https://www.youtube.com/watch?v=EAJ62X7Gyww
+    Luciano's Classics, "1992 Mazda RX 7 Turbo II Walkaround, Startup and Sound"
+      https://www.youtube.com/watch?v=dIvxqTykHFQ
+    spikederailed, "10*f Cold Start '89 RX7 Tii"
+      https://www.youtube.com/watch?v=DqjvOcBhYnI
+  Licence (all four): Creative Commons Attribution 3.0 (CC BY 3.0)
+    https://creativecommons.org/licenses/by/3.0/
+  Changes: short stretches cut out, held at fixed engine speeds (time-warped), looped with
+  cross-fades and levelled; the two highest off-throttle steps pitch-shifted from the
+  5000 rpm step; the starter and the start taken from the cold start, with a whistle
+  notched out; the idle taken from the warm idle; the shut-off made from the idle slowed
+  down. The files in assets/mazda_rx7_fc/sounds/ are made from them.

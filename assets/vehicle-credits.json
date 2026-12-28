@@ -1,0 +1,335 @@
+{
+  "retrievedAt": "2026-12-20",
+  "vehicles": [
+    {
+      "id": "traffic-compact",
+      "title": "Compacto de trânsito",
+      "name": "traffic-compact",
+      "artist": "scailman",
+      "authorUrl": "https://sketchfab.com/scailman",
+      "sourceUrl": "https://sketchfab.com/3d-models/low-poly-small-car-ebe7c5e98a7448b5abb2eaf0cb22b766",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-148/ebe7c5e98a7448b5abb2eaf0cb22b766.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 3.78,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/traffic-compact-lod.glb",
+          "role": "traffic",
+          "bytes": 44152,
+          "triangles": 4021,
+          "sha256": "44db305537821606ead1f3bf8a79102db2db86f885677453e8a65df80b077f01"
+        }
+      ],
+      "modifications": "Pintura variável e proporções ajustadas. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, vidro fumê, placa e fecho da tampa."
+    },
+    {
+      "id": "traffic-sedan",
+      "title": "Sedã de trânsito",
+      "name": "traffic-sedan",
+      "artist": "scailman",
+      "authorUrl": "https://sketchfab.com/scailman",
+      "sourceUrl": "https://sketchfab.com/3d-models/low-poly-sedan-car-aeb2699532b4402e8b75ec8888b800b9",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-138/aeb2699532b4402e8b75ec8888b800b9.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.62,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/traffic-sedan-lod.glb",
+          "role": "traffic",
+          "bytes": 39764,
+          "triangles": 3972,
+          "sha256": "278f3b8ee50c672ec278cef40cea0fc51b6b54a8846e0f41ab96678a5fad34b2"
+        }
+      ],
+      "modifications": "Pintura variável e proporções ajustadas. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, vidro fumê, placa e grade dianteira."
+    },
+    {
+      "id": "traffic-van",
+      "title": "Furgão de trânsito",
+      "name": "traffic-van",
+      "artist": "AFCM",
+      "authorUrl": "https://sketchfab.com/afcm.contact",
+      "sourceUrl": "https://sketchfab.com/3d-models/van-low-poly-26fbad1f08ce454ba02ec6b0e7587303",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-090/26fbad1f08ce454ba02ec6b0e7587303.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.86,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/traffic-van-lod.glb",
+          "role": "traffic",
+          "bytes": 35612,
+          "triangles": 3266,
+          "sha256": "5f888ed9ae1899d5bebda9b9066ccad97445669eed0290db8c84170e6801455b"
+        }
+      ],
+      "modifications": "Piso de apresentação removido. Cor da carroceria e dos vidros adaptada. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, vidro fumê, placas, frisos e ferragens das portas de carga."
+    },
+    {
+      "id": "traffic-box-truck",
+      "title": "Caminhão-baú de trânsito",
+      "name": "traffic-box-truck",
+      "artist": "Daniel Zhabotinsky",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "sourceUrl": "https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-149/3be03b6a43aa41898c9ca806b8787052.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 6.35,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/traffic-box-truck-lod.glb",
+          "role": "traffic",
+          "bytes": 75852,
+          "triangles": 5865,
+          "sha256": "fe3f137fbff5d50c18953420330895e09e27b1cd23d5bb9ffef37a77cc5f0cd1"
+        }
+      ],
+      "modifications": "Orientado para a pista e preparado para pintura variável. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, pintura independente da cabine, placas e faixas refletivas."
+    },
+    {
+      "id": "traffic-ambulance",
+      "title": "Ambulância de trânsito",
+      "name": "traffic-ambulance",
+      "artist": "Andrew Duong",
+      "authorUrl": "https://sketchfab.com/aduong278",
+      "sourceUrl": "https://sketchfab.com/3d-models/2007-baird-c-series-ambulance-fcc1aed5629849e6bc6d01bd1ca3c7e6",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-101/fcc1aed5629849e6bc6d01bd1ca3c7e6.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 180,
+      "realLengthMeters": 5.96,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/traffic-ambulance-lod.glb",
+          "role": "traffic",
+          "bytes": 74836,
+          "triangles": 6675,
+          "sha256": "4596fdd8d6485e205e24e466eff4e6ffa5a29a93019d22dad5ed92c571195ffc"
+        }
+      ],
+      "modifications": "Pintura original e acabamento fosco da carroceria. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, placas e ferragens das portas traseiras."
+    },
+    {
+      "id": "traffic-logging-truck",
+      "title": "Caminhão madeireiro de trânsito",
+      "name": "traffic-logging-truck",
+      "artist": "Daniel Zhabotinsky e Kenney",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "sourceUrl": "https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-149/3be03b6a43aa41898c9ca806b8787052.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 7.65,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "components": [
+        {
+          "title": "Nature Kit 2.1 / log_stackLarge",
+          "artist": "Kenney",
+          "sourceUrl": "https://kenney.nl/assets/nature-kit",
+          "downloadUrl": "https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        }
+      ],
+      "files": [
+        {
+          "url": "/assets/models/traffic-logging-truck-lod.glb",
+          "role": "traffic",
+          "bytes": 89772,
+          "triangles": 6097,
+          "sha256": "3bb7b61fd1fd3b26a6705fd8102d6565f6b835045aee18b7343c6b9d65b990c0"
+        }
+      ],
+      "modifications": "Caminhão adaptado para plataforma aberta, com toras do Nature Kit 2.1 de Kenney (CC0 1.0), recoloridas e fixadas com fueiros metálicos. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, placas, faixas refletivas, cintas e texturas de casca e anéis nas toras."
+    },
+    {
+      "id": "anthracite",
+      "title": "Anthracite",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/anthracite-projeto",
+      "sourceRevision": "2d90e3c01ef98df9ea8ab57e73406d3b7ddaeee1428487b92b3cfdff1d751deb",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fábrica procedural e três variantes do pacote local. Integração por adaptador e áudio sintetizado a partir do pacote.",
+      "files": []
+    },
+    {
+      "id": "bassline",
+      "title": "Bassline",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/bassline-projeto",
+      "sourceRevision": "188c7e01e0f090d18acd8b7bea686079193c2e6f21728a001dd5d8d8874d4166",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fábrica procedural e três variantes do pacote local. Integração por adaptador e áudio sintetizado a partir do pacote.",
+      "files": []
+    },
+    {
+      "id": "deora-ii",
+      "title": "Deora II",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/deora-ii-projeto",
+      "sourceRevision": "89f62f8d52bcf9a8038de64ff4f2d53e504b1df56097c6594158151e7fa58ec0",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fábrica procedural e três variantes do pacote local. Integração por adaptador e áudio sintetizado a partir do pacote.",
+      "files": []
+    },
+    {
+      "id": "rd-02",
+      "title": "RD-02",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/rd-02-projeto",
+      "sourceRevision": "7b0f9fdd2d4ac4481aa853392f06fdd18d3c6f0ce2bee0a8f7a0cce7b48e8130",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fábrica procedural e três variantes do pacote local. Integração por adaptador e áudio sintetizado a partir do pacote.",
+      "files": []
+    },
+    {
+      "id": "rivited",
+      "title": "Rivited",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/rivited-projeto",
+      "sourceRevision": "d9182ff849a6e93871293b51bb30440543271edaae472f618acb3aa70d7da24c",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fábrica procedural e três variantes do pacote local. Integração por adaptador e áudio sintetizado a partir do pacote.",
+      "files": []
+    },
+    {
+      "id": "bone-shaker",
+      "title": "Bone Shaker",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/bone-shaker-projeto",
+      "sourceRevision": "59601ef16dc571ba6dec24f8e53715b33c80591f78019cec2e5501972db79771",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fabricas procedurais e suas tres variantes, rodas, articulacoes e audio. Ajustados controles, luzes, suspensao e oito saidas de escape por carro.",
+      "files": [],
+      "realLengthMeters": 4.15
+    },
+    {
+      "id": "twin-mill",
+      "title": "Twin Mill",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/twin-mill-projeto (1)",
+      "sourceRevision": "6d6173e6697ae24658a09e984f30390aff75048acc189e259d05d282825e6d3f",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fabricas procedurais e suas tres variantes, rodas, articulacoes e audio. Ajustados controles, luzes, suspensao e oito saidas de escape por carro.",
+      "files": [],
+      "realLengthMeters": 5.26
+    },
+    {
+      "id": "celero-gt",
+      "title": "Celero GT",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/celero-gt",
+      "sourceRevision": "ca121990b7f4654d4f2a1a8e2a39d746a835a7d8c32a4c7bb7de29b74eef0b9d",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fábrica procedural, três variantes, rodas, articulações e áudio do pacote local. Integração por adaptador, com luzes e saídas de escape medidas no modelo.",
+      "files": [],
+      "realLengthMeters": 4.6
+    },
+    {
+      "id": "chicane",
+      "title": "Chicane",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/chicane",
+      "sourceRevision": "1a01eef6a76e917f9ed42e9f64b53d2c5c0a3f6ca9296975251d2ff6a03b88b8",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fábrica procedural, três variantes, rodas, articulações e áudio do pacote local. Integração por adaptador, com luzes e saídas de escape medidas no modelo.",
+      "files": [],
+      "realLengthMeters": 4.95
+    },
+    {
+      "id": "hollowback",
+      "title": "Hollowback",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/hollowback",
+      "sourceRevision": "fa0159ded51cea90756318d127ee0a988ed1c2dc7e933c21261f51fdee93ba41",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fábrica procedural, três variantes, rodas, articulações e áudio do pacote local. Integração por adaptador, com luzes e saídas de escape medidas no modelo.",
+      "files": [],
+      "realLengthMeters": 4.89
+    },
+    {
+      "id": "porsche-917-rsai",
+      "title": "Porsche 917-RS AI",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/porsche-917-rsai",
+      "sourceRevision": "94e3f8bf701a2142eccea1d0d9e5c5bf166f9b4f6e82c826881a9e9f11b4d0ca",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fábrica procedural, três variantes, rodas, articulações e áudio do pacote local. Integração por adaptador, com luzes e saídas de escape medidas no modelo.",
+      "files": [],
+      "realLengthMeters": 4.91
+    },
+    {
+      "id": "power-rage",
+      "title": "Power Rage",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/power-rage",
+      "sourceRevision": "688792b2f1fec3e2f139092886892aa4b9c12fd603557a70f77e0f3e2d19dd82",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Fábrica procedural, três variantes, rodas, articulações e áudio do pacote local. Integração por adaptador, com luzes e saídas de escape medidas no modelo.",
+      "files": [],
+      "realLengthMeters": 4.89
+    }
+  ],
+  "logos": []
+}
