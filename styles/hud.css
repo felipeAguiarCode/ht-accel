@@ -114,6 +114,26 @@
 .rh-corner[data-tone='route'] { --sign-fill: #158b52; --sign-edge: #0c422b; --sign-beat: 1.2s; }
 .rh-corner[data-tone='hazard'] { --sign-fill: #ffe238; --sign-edge: #56370b; --sign-beat: .46s; --sign-dim: .32; color: #1a1811; }
 .rh-corner.pop { animation: rh-sign-in .15s ease-out both, rh-sign-blink var(--sign-beat) .15s infinite; }
+.rh-corner b { display: none; }
+/* R427, R428: a loop or a broken bridge ahead, with the speed it asks for: green when the car has it, red when not. */
+.rh-corner.stunt { --sign-beat: 1.2s; --sign-dim: 1; }
+.rh-corner.stunt.slow { --sign-fill: #d6243b; --sign-edge: #650b21; --sign-beat: .4s; --sign-dim: .45; }
+.rh-corner.stunt b {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  translate: -50% 0;
+  display: block;
+  padding: 2px 9px 3px;
+  border-radius: 4px;
+  background: var(--sign-fill);
+  box-shadow: 0 0 0 2px var(--sign-edge), 0 3px 10px #0008;
+  font-size: clamp(13px, 2.5vh, 23px);
+  font-weight: 800;
+  letter-spacing: .5px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
 @keyframes rh-sign-in { from { scale: .87; opacity: 0; } to { scale: 1; opacity: 1; } }
 @keyframes rh-sign-blink { 0%, 48%, 100% { opacity: 1; } 60%, 88% { opacity: var(--sign-dim); } }
 @media (prefers-reduced-motion: reduce) {
